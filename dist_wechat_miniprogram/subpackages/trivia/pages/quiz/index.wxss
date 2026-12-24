@@ -1,0 +1,28 @@
+.opt-btn {
+  padding: 20rpx 22rpx;
+  border-radius: 18rpx;
+  background: rgba(48, 36, 66, 0.9);
+  border: 2rpx solid rgba(148, 163, 184, 0.28);
+  margin-bottom: 14rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+.opt-btn.ok {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+.opt-btn.wrong {
+  background: rgba(244, 63, 94, 0.25);
+  border-color: #fb7185;
+}
+.fun-box {
+  margin-top: 14rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 16rpx;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1rpx solid rgba(56, 189, 248, 0.4);
+  font-size: 23rpx;
+  line-height: 1.48;
+  color: #e0f2fe;
+}

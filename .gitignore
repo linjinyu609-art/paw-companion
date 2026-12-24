@@ -1,0 +1,69 @@
+# =====================================================================
+# 喵爪桌伴 PAW COMPANION — 多人跨平台 (macOS / Windows / 微信小程序) Git 忽略规则
+# =====================================================================
+
+# 1. 操作系统与编辑器垃圾
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# 2. 严禁入库的私钥、环境变量与开发者个人本地配置
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*credential*
+dist_wechat_miniprogram/project.private.config.json
+
+# 3. Python / Node / NuGet 缓存
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+dist_windows/.nuget_cache/
+
+# 4. 可一键编译生成的打包二进制产物（本地保留使用，不进 Git 库防冲突与膨胀）
+#    需重打双端绿色包时运行: python3 dist_portable/build_portable_all.py
+dist_portable/*.zip
+dist_portable/SHA256SUMS.txt
+dist_portable/portable_build_manifest.json
+dist_macos/PawCompanion.app/
+dist_macos/PawCompanion.icns
+dist_windows/*.exe
+dist_windows/*.dll
+dist_windows/*.ico
+desktop_shell_bakeoff/
+
+# 5. 早期原始未裁切画稿备份、单机本地切图脚本（依赖本机私有画稿路径）、历史旧版坐骑与过程质检大图
+raw_art_brain_a2c50dd0/
+assets_raw/
+qa_*.png
+trivia_sol_raw.md
+minigames/*/assets/raw_sheet_*.jpg
+models_3d/mount_*.glb
+build_3d_glb_assets.py
+build_botanical_flowers_v15.py
+build_cozy_nest_watercolor_v16.py
+build_highart_spine3d_assets.py
+build_mp01_qa_overview.py
+build_nest_garden_assets_v14.py
+build_true3d_bakeoff_and_glbs.py
+build_unified_mounts_v13.py
+process_mounts_alpha.py
+process_sprites_alpha.py
+render_qa_3d_zeroclip.py
+dist_macos/verify_d*.py
+dist_portable/verify_p*.py
+minigames/*/build_*_sprites.py
+minigames/*/verify_e2e_play.mjs
+minigames/shared/mahjong/build_kawaii_avatars.py
+minigames/shared/mahjong/render_kawaii_showcase.mjs

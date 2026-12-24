@@ -1,0 +1,22 @@
+{
+  "package": "Microsoft.Web.WebView2",
+  "version": "1.0.2903.40",
+  "nupkg_sha256": "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74",
+  "files": {
+    "Microsoft.Web.WebView2.Core.dll": {
+      "version": "1.0.2903.40",
+      "size_kb": 589.6,
+      "sha256": "88a3b62f45225a811cdb85df6dfd95c2bff9a0e43e3b04f813b125eaca56cc9f"
+    },
+    "Microsoft.Web.WebView2.WinForms.dll": {
+      "version": "1.0.2903.40",
+      "size_kb": 37.6,
+      "sha256": "29fc954c3fde1749817d158f3dd5ebe9efd3b3ce9708d86092fb1e9f023a1cb0"
+    },
+    "WebView2Loader.dll": {
+      "version": "1.0.2903.40",
+      "size_kb": 162.1,
+      "sha256": "462b36fd1be6ca9f7563466a89e57c41ef4a4def3e0a84fa885d203aea4a3aaf"
+    }
+  }
+}

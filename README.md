@@ -1,0 +1,67 @@
+# 🐾 喵爪桌伴 PAW COMPANION（萌娘桌宠 + 东北红十/软萌双麻将等 9 款游戏 + 微信小程序 & 手机 H5 全家桶）
+
+零内购、零远程服务器依赖的治愈系跨端单机作品集：**三位吉卜力水彩动物萌娘（🐳汐汐 / 🐱奶橘 / 🦊雪团）桌面陪伴 + 温馨小窝插花养鱼 + 后花园种花垂钓 + 253 道动物科学冷知识 + 9 款地方扑克/麻将/休闲小游戏**，一套纯逻辑内核同时驱动 **Web / macOS 右下角透明挂件 / Windows 10·11 托盘挂件 / 原生微信小程序 / 手机触屏 H5**。
+
+---
+
+## 一、 同事首次拉取代码 30 秒极速上手
+
+```bash
+# 1. 克隆仓库并进入目录
+git clone <你的仓库远端地址> paw_companion
+cd paw_companion
+
+# 2. 一键开启本地提交前防呆钩子（防密钥泄漏 + JS 语法自检）并跑通全栈自检
+bash scripts/setup_git_collab.sh
+```
+
+### 四种本地运行与调试方式
+
+| 运行端 | 启动方式 | 适用场景 |
+| :--- | :--- | :--- |
+| **1. 电脑浏览器实时开发预览** | `python3 no_cache_http_server.py` 后访问 `http://localhost:8972/game_c_paw_companion.html` | 调试主窝/花园或单独打开 `minigames/<game_id>/index.html` 调新游戏 |
+| **2. 微信小程序真机扫码玩** | 打开「微信开发者工具」→ 导入 `dist_wechat_miniprogram` 目录（AppID 选**测试号**）→ 点顶部「预览」扫码 | 自己和同事手机微信直接扫码玩全家桶（主包仅 `0.15 MB`） |
+| **3. 手机触屏 H5 局域网直玩** | `bash dist_mobile_h5/手机局域网扫码即玩启动器.sh` | 同一 Wi-Fi 下手机浏览器或微信链接直开 |
+| **4. macOS / Windows 桌面挂件与绿色包** | Mac 直接跑 `bash dist_macos/launch_paw_companion.sh`；双端免安装 `.zip` 打包跑 `python3 dist_portable/build_portable_all.py` | 屏幕右下角无干扰透明陪伴 + 顶部菜单栏/托盘一键搓麻打红十 |
+
+---
+
+## 二、 仓库目录速览（物理隔离 · 多人并行零合并冲突）
+
+```text
+paw_companion/
+├── game_c_paw_companion.html        # 桌面陪伴 + 温馨小窝 + 后花园 3D/2D 主程序
+├── trivia_verified.json             # 253 道科学核查动物冷知识题库
+├── minigames/                       # 【多人并行零冲突区】每款游戏独立一个子目录！
+│   ├── registry.json                # 9 款已上线游戏注册清单（宿主与小程序动态读取）
+│   ├── shared/                      # PawMiniGameBridge/v1 沙盒通信 SDK、离线合成音效、软萌麻将渲染器
+│   ├── _template/                   # 新建第 10 款小游戏的开箱样板
+│   ├── paw_northeast_hongshi/       # ♥️ 萌爪东北红十·亮牌找朋友（54张红十比王大 / 双红十王炸 / 亮牌翻倍 & 暗打）
+│   ├── paw_sichuan_mahjong/         # 🀄 萌爪川麻·血战血流（108张软萌果冻牌 / 血战+血流双模式）
+│   ├── paw_shanxi_koudian/          # 🀅 晋韵萌爪·山西硬扣点（136张无耗子必报听雷达）
+│   ├── paw_reversi/                 # ♟️ 萌爪森林·翻转棋
+│   ├── paw_solitaire/               # 🌸 四季花园·花果纸牌接龙
+│   ├── paw_color_cards/             # 🎴 小窝茶会·彩爪接龙牌
+│   ├── paw_shell_post/              # 🐚 月光贝壳邮局
+│   ├── paw_cloud_hop/               # ☁️ 云端星光跳跳岛
+│   └── paw_garden_tea/              # 🫖 花园午后·双杯花果茶
+├── build_wechat_miniprogram.py      # 一键把纯内核编译进原生微信小程序全家桶
+├── dist_wechat_miniprogram/         # 原生微信小程序工程包（含 verify_wechat_miniprogram.py 无 DOM 沙盒验收器）
+├── build_mobile_h5.py               # 一键生成手机触屏自适应 H5 掌上版
+├── dist_mobile_h5/                  # 手机触屏 H5 静态发行包
+├── dist_macos/                      # macOS 原生透明 NSPanel + WKWebView 挂件源码 (PawCompanionApp.swift)
+├── dist_windows/                    # Windows 10/11 原生 WebView2 + NotifyIcon 托盘挂件源码 (PawCompanionWin.cs)
+├── dist_portable/                   # 双系统 <=30MB 免安装绿色压缩包构建与 /tmp 沙盒验收脚本
+├── .agents/skills/                  # AI 辅助开发技能规范（Cursor / Antigravity / Claude Code 自动识别）
+└── CONTRIBUTING.md                  # 同事分工协作、新增小游戏步骤与分支 PR 指南
+```
+
+---
+
+## 三、 提交代码前的一键自检命令
+
+```bash
+python3 scripts/verify_collab_ci.py
+```
+
+输出 `COLLAB_CI_VERDICT: PASS` 即代表：零密钥/个人路径泄漏、全部 HTML/JS 零语法错误、题库与注册表结构合法、且微信小程序全 15 个页面在纯净无 DOM 沙盒全部跑通！

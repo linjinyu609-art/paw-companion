@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>萌爪森林·翻转棋 — 喵爪桌伴休闲棋牌</title>
+<style>
+  :root {
+    --bg-top: #1f2a24;
+    --bg-btm: #111816;
+    --accent: #fb923c;
+    --panel: rgba(22, 30, 27, 0.88);
+    --text: #fdf8f2;
+    --muted: #cbd5e1;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-btm));
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    transition: background 0.45s ease;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    max-width: 960px; margin: 0 auto; padding: 10px 14px; gap: 8px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid rgba(255, 245, 230, 0.16);
+    border-radius: 14px; padding: 7px 10px; min-width: 0;
+  }
+  .companion-box {
+    display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+  }
+  .avatar-ring {
+    width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12); border: 1.5px solid var(--accent);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .avatar-ring img { width: 34px; height: 34px; object-fit: contain; }
+  .speech-wrap { min-width: 0; flex: 1; }
+  .ai-name { font-size: 11.5px; font-weight: 800; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ai-bubble {
+    font-size: 11.5px; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .score-pill {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    background: rgba(15, 23, 42, 0.68); border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px; padding: 4px 10px; font-size: 12.5px; font-weight: 800;
+  }
+  .score-pill .p-cnt { color: #fdba74; }
+  .score-pill .a-cnt { color: #7dd3fc; }
+  .controls {
+    display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: nowrap;
+  }
+  .tier-group, .act-group { display: flex; align-items: center; gap: 4px; }
+  button {
+    cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 9px;
+    background: rgba(30, 41, 52, 0.82); color: var(--text);
+    font-size: 11.5px; font-weight: 700; padding: 5px 8px; white-space: nowrap;
+    transition: transform 0.1s, border-color 0.12s, background 0.15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+  button:disabled { opacity: 0.42; cursor: default; }
+  button.active-char { border-color: #fde047; background: rgba(250, 204, 21, 0.2); color: #fef9c3; }
+  button.primary {
+    background: linear-gradient(135deg, #fb923c, #f472b6);
+    color: #1f0c14; border: none; font-weight: 800; padding: 7px 14px; font-size: 12.5px;
+  }
+  .stage-box {
+    position: relative; flex: 1; min-height: 220px; min-width: 0;
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(255, 245, 230, 0.15);
+    background: radial-gradient(circle at 50% 35%, rgba(254, 243, 199, 0.1), rgba(10, 15, 18, 0.7) 82%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .result-modal {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    background: rgba(10, 15, 22, 0.84); backdrop-filter: blur(7px);
+    align-items: center; justify-content: center; padding: 10px;
+  }
+  .result-modal.open { display: flex; }
+  .result-card {
+    width: 100%; max-width: 348px; background: linear-gradient(160deg, #252f3f, #131924);
+    border: 1.5px solid rgba(251, 191, 36, 0.48); border-radius: 18px;
+    padding: 14px 16px; text-align: center; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.58);
+  }
+  .result-card h2 { margin: 4px 0 3px; font-size: 18px; color: #fef08a; }
+  .result-sub { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+  .reward-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0;
+  }
+  .reward-cell {
+    background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 11px; padding: 7px 4px;
+  }
+  .reward-cell .val { font-size: 16px; font-weight: 800; color: #4ade80; display: block; }
+  .reward-cell .lbl { font-size: 10.5px; color: #94a3b8; }
+  .sticker-banner {
+    display: none; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(251, 146, 60, 0.16); border: 1px solid rgba(251, 146, 60, 0.5);
+    border-radius: 12px; padding: 6px 9px; margin-bottom: 9px; font-size: 11.5px; color: #ffedd5;
+  }
+  .sticker-banner.show { display: flex; }
+  .sticker-banner img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: #0a0e14; color: #94a3b8;
+    align-items: flex-end; justify-content: space-between; padding: 12px 16px; font-size: 12px;
+  }
+  #boss-overlay.active { display: flex; }
+
+  /* 针对右下角 380x420 紧凑小浮窗精细排布（零溢出、大棋盘） */
+  @media (max-width: 460px), (max-height: 460px) {
+    .app { padding: 6px 7px; gap: 5px; }
+    .hud { padding: 5px 8px; border-radius: 11px; }
+    .avatar-ring { width: 30px; height: 30px; }
+    .avatar-ring img { width: 28px; height: 28px; }
+    .ai-name { font-size: 10.5px; }
+    .ai-bubble { font-size: 10.5px; }
+    .score-pill { padding: 3px 8px; font-size: 11.5px; }
+    button { padding: 4px 6px; font-size: 10.5px; border-radius: 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="companion-box">
+      <div class="avatar-ring"><img id="ui-avatar" alt="陪玩萌娘" src="../../assets_clean/whale_idle.png" /></div>
+      <div class="speech-wrap">
+        <div class="ai-name" id="ui-ai-title">🐳 汐汐 · 温柔入门陪玩</div>
+        <div class="ai-bubble" id="ui-bubble">✨ 随时停手工作也没关系，轮到你落子啦～</div>
+      </div>
+    </div>
+    <div class="score-pill" title="你的肉垫棋 vs 萌娘星光棋">
+      <span>🐾 <b class="p-cnt" id="ui-p-cnt">2</b></span>
+      <span style="color:#64748b;">:</span>
+      <span><b class="a-cnt" id="ui-a-cnt">2</b> 🫧</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="tier-group">
+      <button type="button" data-char="whale" class="active-char" title="呆萌礼让入门档">🐳入门</button>
+      <button type="button" data-char="cat" title="贪吃翻子进阶档">🐱进阶</button>
+      <button type="button" data-char="fox" title="三层深思高手档">🦊高手</button>
+    </div>
+    <div class="act-group">
+      <button type="button" id="btn-undo" disabled title="温和悔一步">↶悔步</button>
+      <button type="button" id="btn-mute" title="音效开关">🔊</button>
+      <button type="button" id="btn-restart" title="重新摆盘">↻新局</button>
+    </div>
+  </div>
+
+  <div class="stage-box" id="stage-box">
+    <canvas id="reversi-canvas"></canvas>
+
+    <div class="result-modal" id="result-modal">
+      <div class="result-card">
+        <div style="font-size:11.5px;color:#fde68a;font-weight:700;" id="res-badge">🌲 萌爪森林茶会棋谱回执</div>
+        <h2 id="res-title">猫爪肉垫棋精彩胜出！</h2>
+        <div class="result-sub" id="res-desc">终局比数 🐾 22 : 14 🫧 · 萌娘为你鼓掌～</div>
+
+        <div class="sticker-banner" id="res-sticker-box">
+          <img id="res-sticker-img" alt="纪念贴纸" src="./assets/sticker_paw_forest_reversi.png" />
+          <div style="text-align:left;">
+            <div style="font-weight:800;color:#fde047;" id="res-sticker-title">✨ 解锁《森林翻转棋贴纸》！</div>
+            <div id="res-sticker-text">已同步回传桌宠收集手账</div>
+          </div>
+        </div>
+
+        <div class="reward-grid">
+          <div class="reward-cell">
+            <span class="val" id="res-coins">+34</span>
+            <span class="lbl">🪙 萌爪币</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-fish">+2</span>
+            <span class="lbl">🐟 小鱼干</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-love">+16</span>
+            <span class="lbl">💗 亲密度</span>
+          </div>
+        </div>
+
+        <button type="button" class="primary" id="btn-play-again">▶ 再来一局休闲棋</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <span>🐾 《萌爪森林·翻转棋》已静默保留棋局</span>
+  <span>按 <b>Tab</b> 键继续</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+  import {
+    GAME_ID,
+    GAME_VERSION,
+    GAME_TITLE,
+    BOARD_SIZE,
+    EMPTY,
+    PLAYER,
+    AI,
+    ReversiSession,
+    countPieces,
+    isCorner,
+    choosePositionalHeuristicMove,
+    simulateSingleGame,
+  } from "./game_core.mjs";
+
+  const AI_PROFILES = {
+    whale: {
+      title: "🐳 汐汐 · 温柔入门档",
+      avatar: "../../assets_clean/whale_idle.png",
+      bgTop: "#172a3a",
+      bgBtm: "#0d1824",
+      accent: "#38bdf8",
+      greet: "🫧 慢慢想不着急，汐汐陪你边工作边下棋～",
+      cornerTakenByPlayer: "哇✨ 角落被你占住啦，好厉害！",
+      bigFlipByPlayer: "噗噜 >﹏< 一口气翻走了好多水滴棋！",
+      aiCorner: "嘿嘿✨ 汐汐捡到一颗海角珍珠～",
+      winLine: "太棒啦！这局是你赢啰，送你双份小鱼干✨",
+      loseLine: "差一点点就翻盘啦，送你安慰黄油小饼干🍪～",
+    },
+    cat: {
+      title: "🐱 奶橘 · 贪吃进阶档",
+      avatar: "../../assets_clean/cat_idle.png",
+      bgTop: "#2c2128",
+      bgBtm: "#161116",
+      accent: "#fb923c",
+      greet: "🐾 喵呜！奶橘最喜欢一口气翻好多棋子啦～",
+      cornerTakenByPlayer: "喵？！>﹏< 四角被你抢先一步占走啦！",
+      bigFlipByPlayer: "呜哇 >﹏< 我的棋子整排变成你的肉垫啦！",
+      aiCorner: "哼哼✨ 这个香喷喷的角落归奶橘啦！",
+      winLine: "喵呜佩服佩服！你的抢角战术太漂亮啦✨",
+      loseLine: "呼噜呼噜～送你猫爪小饼干🍪，抢占四角就能赢我哦！",
+    },
+    fox: {
+      title: "🦊 雪团 · 深思高手档",
+      avatar: "../../assets_clean/fox_idle.png",
+      bgTop: "#201d3a",
+      bgBtm: "#100e22",
+      accent: "#e879f9",
+      greet: "❄️ 雪团已摆好森林茶盘，随时等你落子切磋～",
+      cornerTakenByPlayer: "好棋✨ 这一手占角锁住了整条边线呢！",
+      bigFlipByPlayer: "唔 >﹏< 好犀利的连环夹击！",
+      aiCorner: "✨ 星光落角，雪团守住这片极光阵地啰～",
+      winLine: "能在高手局赢下雪团，你真是翻转棋大师✨！",
+      loseLine: "很精彩的对局呢，递上热茶与小饼干🍪暖暖手～",
+    },
+  };
+
+  const canvas = document.getElementById("reversi-canvas");
+  const ctx = canvas.getContext("2d");
+  const stageBox = document.getElementById("stage-box");
+  const uiAvatar = document.getElementById("ui-avatar");
+  const uiAiTitle = document.getElementById("ui-ai-title");
+  const uiBubble = document.getElementById("ui-bubble");
+  const uiPCnt = document.getElementById("ui-p-cnt");
+  const uiACnt = document.getElementById("ui-a-cnt");
+  const btnUndo = document.getElementById("btn-undo");
+  const btnMute = document.getElementById("btn-mute");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnPlayAgain = document.getElementById("btn-play-again");
+  const resultModal = document.getElementById("result-modal");
+  const bossOverlay = document.getElementById("boss-overlay");
+
+  const audio = new PawSynthAudio(false);
+  const particles = new ParticlePool(100);
+  const floatTexts = new FloatingTextPool(24);
+
+  const ASSET_URLS = {
+    piece_paw: "./assets/piece_paw_cream.png",
+    piece_drop: "./assets/piece_drop_star.png",
+    board_wood: "./assets/board_wood_frame.png",
+    hint_bud: "./assets/hint_acorn_bud.png",
+    cookie: "./assets/cookie_consolation.png",
+    sticker: "./assets/sticker_paw_forest_reversi.png",
+  };
+  const sprites = {};
+  for (const [k, url] of Object.entries(ASSET_URLS)) {
+    const im = new Image();
+    im.src = url;
+    sprites[k] = im;
+  }
+
+  let width = 360;
+  let height = 330;
+  let activeCharId = "whale";
+  let session = new ReversiSession(Date.now() & 0x7fffffff, activeCharId);
+  let startedAt = performance.now();
+  let aiThinkTimer = 0;
+  let settledThisRun = false;
+  let hoverCell = null;
+
+  // 每格棋子翻面 Q 弹动画状态: { active, fromSide, toSide, progress, delay }
+  let flipAnims = Array.from({ length: BOARD_SIZE }, () =>
+    Array.from({ length: BOARD_SIZE }, () => ({ active: false, fromSide: 0, toSide: 0, progress: 1, delay: 0 }))
+  );
+
+  function resetFlipAnims() {
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        flipAnims[r][c] = { active: false, fromSide: 0, toSide: 0, progress: 1, delay: 0 };
+      }
+    }
+  }
+
+  function applyCompanionTheme() {
+    const prof = AI_PROFILES[activeCharId] || AI_PROFILES.whale;
+    document.documentElement.style.setProperty("--bg-top", prof.bgTop);
+    document.documentElement.style.setProperty("--bg-btm", prof.bgBtm);
+    document.documentElement.style.setProperty("--accent", prof.accent);
+    uiAvatar.src = prof.avatar;
+    uiAiTitle.textContent = prof.title;
+    document.querySelectorAll("button[data-char]").forEach((b) => {
+      b.classList.toggle("active-char", b.dataset.char === activeCharId);
+    });
+  }
+
+  function syncHud() {
+    const counts = countPieces(session.board);
+    uiPCnt.textContent = String(counts.player);
+    uiACnt.textContent = String(counts.ai);
+    btnUndo.disabled = !session.canUndo() || aiThinkTimer > 0;
+  }
+
+  const bridge = createPawBridge({
+    gameId: GAME_ID,
+    version: GAME_VERSION,
+    title: GAME_TITLE,
+    onInit(state) {
+      activeCharId = AI_PROFILES[state.charId] ? state.charId : "whale";
+      applyCompanionTheme();
+      startNewGame(state.seed);
+    },
+    onMuteChange(muted) {
+      audio.setMuted(muted);
+      btnMute.textContent = muted ? "🔇" : "🔊";
+    },
+    onBossToggle(hidden) {
+      bossOverlay.classList.toggle("active", hidden);
+    },
+  });
+
+  function startNewGame(customSeed) {
+    const nextSeed = Number.isFinite(Number(customSeed))
+      ? Number(customSeed) >>> 0
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffff)) >>> 0);
+    session.reset(nextSeed, activeCharId);
+    startedAt = performance.now();
+    aiThinkTimer = 0;
+    settledThisRun = false;
+    resultModal.classList.remove("open");
+    resetFlipAnims();
+    uiBubble.textContent = (AI_PROFILES[activeCharId] || AI_PROFILES.whale).greet;
+    syncHud();
+  }
+
+  function computeBoardRect() {
+    const pad = Math.min(width, height) < 350 ? 8 : 16;
+    const outerSide = Math.max(200, Math.min(width - pad * 2, height - pad * 2, 468));
+    const framePad = Math.round(outerSide * 0.055);
+    const gridSide = outerSide - framePad * 2;
+    const cellSize = gridSide / BOARD_SIZE;
+    const ox = (width - outerSide) * 0.5;
+    const oy = (height - outerSide) * 0.5;
+    return {
+      ox,
+      oy,
+      outerSide,
+      gx: ox + framePad,
+      gy: oy + framePad,
+      gridSide,
+      cellSize,
+    };
+  }
+
+  function getCellCenter(bRect, r, c) {
+    return {
+      x: bRect.gx + (c + 0.5) * bRect.cellSize,
+      y: bRect.gy + (r + 0.5) * bRect.cellSize,
+    };
+  }
+
+  function triggerFlipCascade(placedR, placedC, flips, side) {
+    const bRect = computeBoardRect();
+    const placedPt = getCellCenter(bRect, placedR, placedC);
+    particles.burst(placedPt.x, placedPt.y, side === PLAYER ? "#fdba74" : "#7dd3fc", 10, bridge.random);
+    audio.playMarimba(side === PLAYER ? 587.33 : 493.88, 0.55);
+
+    flips.forEach(([fr, fc], idx) => {
+      const dist = Math.hypot(fr - placedR, fc - placedC);
+      flipAnims[fr][fc] = {
+        active: true,
+        fromSide: -side,
+        toSide: side,
+        progress: 0,
+        delay: Math.min(0.24, dist * 0.045),
+      };
+      setTimeout(() => {
+        audio.playComboNote(Math.min(8, idx + 1));
+      }, Math.round(45 + idx * 38));
+    });
+  }
+
+  function triggerGameFinish() {
+    if (settledThisRun) return null;
+    settledThisRun = true;
+    const durSec = Math.max(5, (performance.now() - startedAt) / 1000);
+    const uniqueResultId = `${GAME_ID}_${session.seed}_${Date.now().toString(36)}`;
+    const settlement = session.getSettlement(durSec, true, uniqueResultId);
+    const prof = AI_PROFILES[activeCharId] || AI_PROFILES.whale;
+
+    if (settlement.outcome === "win") {
+      audio.playVictoryChord();
+      uiBubble.textContent = prof.winLine;
+    } else {
+      audio.playSparkle();
+      uiBubble.textContent = prof.loseLine;
+    }
+
+    const packet = bridge.submitResult({
+      resultId: settlement.resultId,
+      score: settlement.score,
+      coins: settlement.coins,
+      fish: settlement.fish,
+      loveDelta: settlement.loveDelta,
+      unlockedStickerId: settlement.unlockedStickerId,
+      durationSec: settlement.durationSec,
+      completed: true,
+    });
+
+    document.getElementById("res-badge").textContent =
+      settlement.outcome === "win"
+        ? "🏆 森林棋会优胜回执"
+        : settlement.outcome === "draw"
+        ? "🤝 森林棋会握手言和回执"
+        : "🍪 萌娘温暖陪练安慰回执";
+    document.getElementById("res-title").textContent =
+      settlement.outcome === "win"
+        ? "猫爪肉垫棋精彩胜出！"
+        : settlement.outcome === "draw"
+        ? "势均力敌的平局好棋！"
+        : "差一点就翻盘啦，收下安慰小饼干～";
+    document.getElementById("res-desc").textContent =
+      `终局比数 🐾 ${settlement.playerCount} : ${settlement.aiCount} 🫧 · 零惩罚治愈结算`;
+    document.getElementById("res-coins").textContent = `+${packet.payload.coins}`;
+    document.getElementById("res-fish").textContent = `+${packet.payload.fish}`;
+    document.getElementById("res-love").textContent = `+${packet.payload.loveDelta}`;
+
+    const stickerBox = document.getElementById("res-sticker-box");
+    const stickerImg = document.getElementById("res-sticker-img");
+    const stickerTitle = document.getElementById("res-sticker-title");
+    const stickerText = document.getElementById("res-sticker-text");
+
+    if (settlement.unlockedStickerId) {
+      let owned = false;
+      try {
+        owned = localStorage.getItem("paw_reversi_sticker_v1") === "1";
+        localStorage.setItem("paw_reversi_sticker_v1", "1");
+      } catch (_) {}
+      stickerImg.src = "./assets/sticker_paw_forest_reversi.png";
+      stickerTitle.textContent = "✨ 解锁《森林翻转棋贴纸》！";
+      stickerText.textContent = owned
+        ? "已典藏该贴纸（宿主按 resultId 幂等去重）"
+        : "首次赢棋解锁，已同步至桌宠收集手账！";
+      stickerBox.classList.add("show");
+    } else {
+      stickerImg.src = "./assets/cookie_consolation.png";
+      stickerTitle.textContent = "🍪 萌娘递来猫爪黄油小饼干";
+      stickerText.textContent = prof.loseLine;
+      stickerBox.classList.add("show");
+    }
+
+    resultModal.classList.add("open");
+    syncHud();
+    return packet;
+  }
+
+  function stepAiIfNeeded() {
+    if (session.finished) {
+      setTimeout(() => triggerGameFinish(), 360);
+      return;
+    }
+    if (session.turn === AI) {
+      aiThinkTimer = 0.42;
+    }
+    syncHud();
+  }
+
+  function executeAiTurnNow() {
+    if (session.finished || session.turn !== AI) return;
+    const prof = AI_PROFILES[activeCharId] || AI_PROFILES.whale;
+    const res = session.playAiMove();
+    if (res.aiMove) {
+      const mv = res.aiMove;
+      triggerFlipCascade(mv.r, mv.c, mv.flips, AI);
+      const bRect = computeBoardRect();
+      const pt = getCellCenter(bRect, mv.r, mv.c);
+      floatTexts.spawn(pt.x, pt.y - 10, `翻 ${mv.flips.length} 子`, "#7dd3fc");
+
+      if (isCorner(mv.r, mv.c)) {
+        uiBubble.textContent = prof.aiCorner;
+      } else if (res.passedSide === PLAYER) {
+        uiBubble.textContent = "🫧 你暂时无处可落子，我再走一手哟～";
+      } else {
+        uiBubble.textContent = "🐾 轮到你落子啦，标着星芽的格子都能走～";
+      }
+    }
+    syncHud();
+    if (session.finished) {
+      setTimeout(() => triggerGameFinish(), 420);
+    } else if (session.turn === AI) {
+      aiThinkTimer = 0.45;
+    }
+  }
+
+  function handleBoardClick(r, c) {
+    if (session.finished || session.turn !== PLAYER || aiThinkTimer > 0 || resultModal.classList.contains("open")) {
+      return false;
+    }
+    const prof = AI_PROFILES[activeCharId] || AI_PROFILES.whale;
+    const res = session.playPlayerMove(r, c);
+    if (!res.accepted) return false;
+
+    triggerFlipCascade(r, c, res.flips, PLAYER);
+    const bRect = computeBoardRect();
+    const pt = getCellCenter(bRect, r, c);
+    floatTexts.spawn(pt.x, pt.y - 10, `+${res.flips.length} 🐾`, "#fef08a");
+
+    if (isCorner(r, c)) {
+      uiBubble.textContent = prof.cornerTakenByPlayer;
+    } else if (res.flips.length >= 4) {
+      uiBubble.textContent = prof.bigFlipByPlayer;
+    } else if (res.passedSide === AI) {
+      uiBubble.textContent = "✨ 萌娘本回合无处可落，礼让你连下一手！";
+    } else {
+      uiBubble.textContent = "🤔 让我想想下一步走哪里好呢…";
+    }
+
+    stepAiIfNeeded();
+    return true;
+  }
+
+  function resizeCanvas() {
+    const rect = stageBox.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(240, rect.width);
+    height = Math.max(210, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageBox);
+  resizeCanvas();
+
+  canvas.addEventListener("pointermove", (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const bRect = computeBoardRect();
+    const c = Math.floor((px - bRect.gx) / bRect.cellSize);
+    const r = Math.floor((py - bRect.gy) / bRect.cellSize);
+    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+      hoverCell = { r, c };
+    } else {
+      hoverCell = null;
+    }
+  });
+
+  canvas.addEventListener("pointerleave", () => {
+    hoverCell = null;
+  });
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (resultModal.classList.contains("open")) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const bRect = computeBoardRect();
+    const c = Math.floor((px - bRect.gx) / bRect.cellSize);
+    const r = Math.floor((py - bRect.gy) / bRect.cellSize);
+    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+      handleBoardClick(r, c);
+    }
+  });
+
+  document.querySelectorAll("button[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCharId = btn.dataset.char;
+      bridge.setCharId(activeCharId);
+      applyCompanionTheme();
+      audio.playSparkle();
+      startNewGame();
+    });
+  });
+
+  btnUndo.addEventListener("click", () => {
+    if (aiThinkTimer > 0) return;
+    if (session.undoLastPlayerTurn()) {
+      resetFlipAnims();
+      audio.playBubble(420, 0.45);
+      uiBubble.textContent = "↶ 已温和退回上一步，慢慢挑个更好的位置吧～";
+      syncHud();
+    }
+  });
+
+  btnMute.addEventListener("click", () => {
+    const next = !bridge.getState().muted;
+    bridge.setMuted(next);
+    if (!next) audio.playMarimba(659.25, 0.45);
+  });
+
+  btnRestart.addEventListener("click", () => {
+    audio.playBubble(460, 0.45);
+    startNewGame();
+  });
+
+  btnPlayAgain.addEventListener("click", () => {
+    audio.playBubble(520, 0.5);
+    startNewGame();
+  });
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawPieceSprite(side, cx, cy, size, scaleX = 1) {
+    const sp = side === PLAYER ? sprites.piece_paw : sprites.piece_drop;
+    ctx.save();
+    ctx.translate(cx, cy);
+    // 棋子柔和投影
+    ctx.fillStyle = "rgba(15, 10, 5, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.1, size * 0.42 * scaleX, size * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.scale(Math.max(0.06, scaleX), 1 + (1 - scaleX) * 0.12);
+    if (sp && sp.complete && sp.naturalWidth > 0) {
+      ctx.drawImage(sp, -size * 0.5, -size * 0.5, size, size);
+    } else {
+      ctx.fillStyle = side === PLAYER ? "#fed7aa" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  bridge.startLoop((dt, now) => {
+    if (aiThinkTimer > 0) {
+      aiThinkTimer -= dt;
+      if (aiThinkTimer <= 0) {
+        aiThinkTimer = 0;
+        executeAiTurnNow();
+      }
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    const bRect = computeBoardRect();
+
+    // 1. 绘制森林温暖橡木茶盘底座
+    ctx.save();
+    drawRoundedRect(bRect.ox, bRect.oy, bRect.outerSide, bRect.outerSide, 18);
+    const woodImg = sprites.board_wood;
+    if (woodImg && woodImg.complete && woodImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.clip();
+      ctx.drawImage(woodImg, bRect.ox, bRect.oy, bRect.outerSide, bRect.outerSide);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#6d4c3d";
+      ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.32)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 2. 绘制 6x6 温暖羊皮纸/浅胡桃木交替棋格
+    const cs = bRect.cellSize;
+    drawRoundedRect(bRect.gx, bRect.gy, bRect.gridSide, bRect.gridSide, 10);
+    ctx.fillStyle = "rgba(48, 34, 26, 0.76)";
+    ctx.fill();
+
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const x = bRect.gx + c * cs;
+        const y = bRect.gy + r * cs;
+        const even = (r + c) % 2 === 0;
+        ctx.fillStyle = even ? "rgba(245, 228, 203, 0.86)" : "rgba(224, 198, 166, 0.84)";
+        ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+
+        // 四角甜点星标底纹
+        if (isCorner(r, c)) {
+          ctx.fillStyle = "rgba(217, 119, 6, 0.16)";
+          ctx.beginPath();
+          ctx.arc(x + cs * 0.5, y + cs * 0.5, cs * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 最近一步高亮框
+        if (session.lastMove && session.lastMove.r === r && session.lastMove.c === c) {
+          ctx.strokeStyle = session.lastMove.side === PLAYER ? "#ea580c" : "#0284c7";
+          ctx.lineWidth = 2.4;
+          ctx.strokeRect(x + 2.5, y + 2.5, cs - 5, cs - 5);
+        }
+      }
+    }
+    ctx.restore();
+
+    // 3. 绘制合法落子提示（星芽花蕾 + 可翻转枚数徽章）
+    const legalMoves = aiThinkTimer <= 0 ? session.getPlayerLegalMoves() : [];
+    for (const mv of legalMoves) {
+      const pt = getCellCenter(bRect, mv.r, mv.c);
+      const isHover = hoverCell && hoverCell.r === mv.r && hoverCell.c === mv.c;
+      const pulse = 1 + 0.08 * Math.sin(now * 0.005 + mv.r + mv.c);
+
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      if (isHover) {
+        ctx.fillStyle = "rgba(251, 146, 60, 0.26)";
+        ctx.fillRect(-cs * 0.48, -cs * 0.48, cs * 0.96, cs * 0.96);
+      }
+      const budImg = sprites.hint_bud;
+      const bSize = cs * 0.46 * pulse;
+      if (budImg && budImg.complete && budImg.naturalWidth > 0) {
+        ctx.globalAlpha = isHover ? 1.0 : 0.86;
+        ctx.drawImage(budImg, -bSize * 0.5, -bSize * 0.56, bSize, bSize);
+      } else {
+        ctx.fillStyle = "rgba(234, 88, 12, 0.55)";
+        ctx.beginPath();
+        ctx.arc(0, 0, cs * 0.16 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#7c2d12";
+      ctx.font = `800 ${Math.max(10, Math.round(cs * 0.21))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(`+${mv.flips.length}`, 0, cs * 0.34);
+      ctx.restore();
+    }
+
+    // 4. 绘制棋子与 Q 弹翻转过渡
+    const pieceDrawSize = cs * 0.86;
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const val = session.board[r][c];
+        if (val === EMPTY) continue;
+        const pt = getCellCenter(bRect, r, c);
+        const anim = flipAnims[r][c];
+
+        if (anim.active) {
+          if (anim.delay > 0) {
+            anim.delay -= dt;
+            drawPieceSprite(anim.fromSide, pt.x, pt.y, pieceDrawSize, 1);
+          } else {
+            anim.progress = Math.min(1, anim.progress + dt * 4.2);
+            const showSide = anim.progress < 0.5 ? anim.fromSide : anim.toSide;
+            const sx = Math.abs(Math.cos(anim.progress * Math.PI));
+            drawPieceSprite(showSide, pt.x, pt.y, pieceDrawSize, sx);
+            if (anim.progress >= 1) anim.active = false;
+          }
+        } else {
+          drawPieceSprite(val, pt.x, pt.y, pieceDrawSize, 1);
+        }
+      }
+    }
+
+    particles.updateAndDraw(ctx, dt);
+    floatTexts.updateAndDraw(ctx, dt);
+  });
+
+  // 暴露无头浏览器真实坐标对弈与万局同源一致性核验接口
+  window.PawReversi = {
+    getStateSummary: () => {
+      const counts = countPieces(session.board);
+      return {
+        turn: session.turn,
+        aiThinking: aiThinkTimer > 0,
+        moveCount: session.moveCount,
+        playerCount: counts.player,
+        aiCount: counts.ai,
+        finished: session.finished,
+        canUndo: session.canUndo(),
+        activeCharId,
+      };
+    },
+    getRecommendedPlayerMoveClientPoint: () => {
+      if (session.finished || session.turn !== PLAYER || aiThinkTimer > 0) return null;
+      const mv = choosePositionalHeuristicMove(session.board, PLAYER);
+      if (!mv) return null;
+      const cRect = canvas.getBoundingClientRect();
+      const bRect = computeBoardRect();
+      const pt = getCellCenter(bRect, mv.r, mv.c);
+      return {
+        r: mv.r,
+        c: mv.c,
+        flips: mv.flips.length,
+        clientX: Math.round(cRect.left + pt.x),
+        clientY: Math.round(cRect.top + pt.y),
+      };
+    },
+    simulateMatch: (seed, playerPolicy, aiCharId) => simulateSingleGame(seed, playerPolicy, aiCharId),
+    restartWithSeed: (seed, charId) => {
+      if (charId && AI_PROFILES[charId]) {
+        activeCharId = charId;
+        applyCompanionTheme();
+      }
+      startNewGame(seed);
+    },
+  };
+
+  applyCompanionTheme();
+  syncHud();
+</script>
+</body>
+</html>

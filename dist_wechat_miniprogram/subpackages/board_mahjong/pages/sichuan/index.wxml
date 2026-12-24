@@ -1,0 +1,21 @@
+<view class="safe-page">
+  <view class="top-strip">
+    <view class="pill">{{headerBadge}}</view>
+    <view style="display:flex;gap:10rpx;">
+      <view class="pill" bindtap="onToggleMode">{{mode === "xuezhan" ? "🔥血战到底" : "🌊血流成河"}}</view>
+      <view class="pill" bindtap="onNewRound">🔄 新局</view>
+    </view>
+  </view>
+  <view class="canvas-card">
+    <canvas type="2d" id="gameCanvas" style="width:100%;height:780rpx;display:block;border-radius:16rpx;" bindtouchstart="onCanvasTouch"></canvas>
+  </view>
+  <view class="toolbar-row">
+    <view class="tool-btn" bindtap="onSmartHint">💡 智能提示/代走一步</view>
+    <view class="tool-btn primary" wx:if="{{primaryLabel}}" bindtap="onPrimaryAction">{{primaryLabel}}</view>
+  </view>
+  <view wx:if="{{settlementText}}" class="result-banner">
+    <view style="font-size:27rpx;font-weight:900;color:#fde68a;">{{settlementTitle}}</view>
+    <view style="font-size:23rpx;color:#ffe4e6;margin-top:6rpx;line-height:1.45;">{{settlementText}}</view>
+    <view class="btn-rose" style="margin-top:14rpx;" bindtap="onNewRound">🐾 再来一局</view>
+  </view>
+</view>

@@ -1,0 +1,12 @@
+<view class="safe-page">
+  <view class="card row-between">
+    <text style="font-size:25rpx;font-weight:800;color:#fde68a;">🏠 点触小窝瓷瓶、生态鱼缸、软窝或留声机互动</text>
+    <view class="pill">🪙 {{coins}}</view>
+  </view>
+  <view class="card" style="padding:12rpx;">
+    <canvas type="2d" id="nestCanvas" style="width:100%;height:720rpx;display:block;border-radius:18rpx;" bindtouchstart="onCanvasTouch"></canvas>
+  </view>
+  <view class="card">
+    <view style="font-size:24rpx;color:#fbcfe8;font-weight:700;">{{statusMsg}}</view>
+  </view>
+</view>

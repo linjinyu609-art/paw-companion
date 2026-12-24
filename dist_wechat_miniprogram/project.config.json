@@ -1,0 +1,45 @@
+{
+  "description": "喵爪桌伴 PAW COMPANION 完整全家桶小程序（三萌娘养成 + 温馨小窝/后花园 + 253题库 + 东北红十/双麻将等9款单机游戏）",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "suffix",
+        "value": ".py"
+      },
+      {
+        "type": "file",
+        "value": "《微信开发者工具3步扫码真机玩说明.txt》"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "preloadBackgroundData": false,
+    "minified": true,
+    "newFeature": true,
+    "coverView": true,
+    "nodeModules": false,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": true,
+    "scopeDataCheck": false,
+    "uglifyFileName": false,
+    "checkInvalidKey": true,
+    "checkSiteMap": true,
+    "uploadWithSourceMap": true,
+    "compileHotReLoad": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.4.0",
+  "appid": "touristappid",
+  "projectname": "paw_companion_wechat_suite",
+  "condition": {}
+}

@@ -1,0 +1,36 @@
+# 跨 macOS 与 Windows 团队协作统一换行符与二进制资产保护
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.command text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.webmanifest text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.wxml text eol=lf
+*.wxss text eol=lf
+*.swift text eol=lf
+*.cs text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制美术、3D 模型与图标严禁 Git 做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.glb binary
+*.icns binary
+*.ico binary
+*.dll binary
+*.exe binary
+*.zip binary

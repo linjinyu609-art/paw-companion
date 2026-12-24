@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>萌爪微游戏沙盒标准样板 — PawMiniGameBridge v1</title>
+<style>
+  :root {
+    --bg-top: #111b2e;
+    --bg-btm: #090f1c;
+    --panel: rgba(17, 26, 46, 0.88);
+    --accent: #38bdf8;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-btm));
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  }
+  .shell {
+    display: flex; flex-direction: column; width: 100%; height: 100%; padding: 12px 16px; gap: 10px;
+  }
+  .hud {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--panel); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px; padding: 9px 14px;
+  }
+  .badge {
+    font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); border: 1px solid var(--accent); color: #fff;
+  }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  button {
+    cursor: pointer; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px;
+    background: rgba(30, 41, 59, 0.85); color: var(--text);
+    font-size: 12.5px; font-weight: 600; padding: 6px 11px; transition: transform 0.12s, border-color 0.12s;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), #2dd4bf);
+    color: #06131f; border: none; font-weight: 800;
+  }
+  .stage-wrap {
+    position: relative; flex: 1; min-height: 240px;
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.14), rgba(8, 13, 24, 0.95) 72%);
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: #0b111e; color: var(--muted);
+    align-items: flex-end; justify-content: space-between; padding: 14px 20px; font-size: 12.5px;
+  }
+  #boss-overlay.active { display: flex; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="hud">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span class="badge" id="char-badge">🐳 小蓝鲸娘·汐汐</span>
+      <span style="font-size:13px;color:var(--muted);" id="perk-label">海盐水泡磁吸 · 容错判定放宽 +15%</span>
+      <span style="font-size:13.5px;font-weight:700;">星泡得分: <b id="score-val" style="color:#fef08a;">0</b></span>
+    </div>
+    <div class="controls">
+      <button type="button" data-char="whale">🐳 汐汐</button>
+      <button type="button" data-char="cat">🐱 奶橘</button>
+      <button type="button" data-char="fox">🦊 雪团</button>
+      <button type="button" id="mute-btn">🔊 音效开</button>
+      <button type="button" class="primary" id="settle-btn">✨ 测试治愈结算回传</button>
+    </div>
+  </div>
+  <div class="stage-wrap" id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <span>🐾 陪伴微游戏已静默暂停（0 GPU 绘制中）</span>
+  <span>按 <b>Tab</b> 键恢复画面</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio, ParticlePool, FloatingTextPool, SpringValue } from "../shared/paw_audio_juice.mjs";
+
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  const stageWrap = document.getElementById("stage-wrap");
+  const scoreEl = document.getElementById("score-val");
+  const badgeEl = document.getElementById("char-badge");
+  const perkEl = document.getElementById("perk-label");
+  const muteBtn = document.getElementById("mute-btn");
+  const settleBtn = document.getElementById("settle-btn");
+  const bossOverlay = document.getElementById("boss-overlay");
+
+  const audio = new PawSynthAudio(false);
+  const particles = new ParticlePool(80);
+  const floatTexts = new FloatingTextPool(20);
+  const pulseSpring = new SpringValue(1, 220, 16);
+
+  let width = 640;
+  let height = 380;
+  let score = 0;
+  let combo = 0;
+  const startedAt = performance.now();
+  const bubbles = [];
+
+  const bridge = createPawBridge({
+    gameId: "paw_sdk_template",
+    version: "1.0.0",
+    title: "萌爪微游戏沙盒标准样板",
+    onInit(state, profile) {
+      document.documentElement.style.setProperty("--accent", profile.accent);
+      badgeEl.textContent = profile.badge;
+      perkEl.textContent = profile.perkLabel;
+    },
+    onMuteChange(muted) {
+      audio.setMuted(muted);
+      muteBtn.textContent = muted ? "🔇 已静音" : "🔊 音效开";
+    },
+    onBossToggle(hidden) {
+      bossOverlay.classList.toggle("active", hidden);
+    },
+  });
+
+  function spawnBubble() {
+    const r = 20 + bridge.random() * 18;
+    return {
+      x: 48 + bridge.random() * Math.max(120, width - 96),
+      y: height + r + bridge.random() * 80,
+      r,
+      vy: 38 + bridge.random() * 42,
+      wobblePhase: bridge.random() * Math.PI * 2,
+    };
+  }
+
+  function resizeCanvas() {
+    const rect = stageWrap.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(300, rect.width);
+    height = Math.max(200, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageWrap);
+  resizeCanvas();
+  for (let i = 0; i < 8; i++) {
+    const b = spawnBubble();
+    b.y = 40 + bridge.random() * (height - 80);
+    bubbles.push(b);
+  }
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const profile = bridge.getCharProfile();
+    const hitBonus = profile.id === "whale" ? 1.15 : 1.0;
+
+    let hit = false;
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      const dist = Math.hypot(px - b.x, py - b.y);
+      if (dist <= b.r * hitBonus) {
+        hit = true;
+        combo = Math.min(8, combo + 1);
+        const pts = profile.id === "cat" ? 12 + combo * 2 : 10 + combo;
+        score += pts;
+        scoreEl.textContent = String(score);
+        pulseSpring.impulse(2.8);
+        audio.playComboNote(combo - 1);
+        particles.burst(b.x, b.y, profile.accent, 12, bridge.random);
+        floatTexts.spawn(b.x, b.y - 8, `+${pts} ✨`, "#fef08a");
+        bubbles[i] = spawnBubble();
+        break;
+      }
+    }
+    if (!hit) {
+      combo = 0;
+      audio.playBubble(340, 0.35);
+      particles.burst(px, py, "#94a3b8", 5, bridge.random);
+    }
+  });
+
+  document.querySelectorAll("button[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      bridge.setCharId(btn.dataset.char);
+      audio.playSparkle();
+    });
+  });
+
+  muteBtn.addEventListener("click", () => {
+    const next = !bridge.getState().muted;
+    bridge.setMuted(next);
+    if (!next) audio.playMarimba(659.25, 0.5);
+  });
+
+  settleBtn.addEventListener("click", () => {
+    audio.playVictoryChord();
+    const dur = (performance.now() - startedAt) / 1000;
+    const coins = Math.max(5, Math.min(80, 8 + Math.floor(score / 8)));
+    const packet = bridge.submitResult({
+      score,
+      coins,
+      fish: score >= 60 ? 1 : 0,
+      loveDelta: 6,
+      unlockedStickerId: null,
+      durationSec: dur,
+      completed: true,
+    });
+    floatTexts.spawn(width * 0.5, height * 0.45, `治愈结算 +${packet.payload.coins} 金币`, "#4ade80");
+  });
+
+  bridge.startLoop((dt, now) => {
+    ctx.clearRect(0, 0, width, height);
+    const profile = bridge.getCharProfile();
+    const s = pulseSpring.update(dt);
+
+    // 中心治愈提示圆环
+    ctx.save();
+    ctx.translate(width * 0.5, height * 0.5);
+    ctx.scale(s, s);
+    ctx.strokeStyle = profile.accentSoft;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 68, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("轻戳漂浮星泡试听五声音阶 · Tab 键老板收起", 0, 4);
+    ctx.restore();
+
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      b.y -= b.vy * dt;
+      b.x += Math.sin(now * 0.002 + b.wobblePhase) * 18 * dt;
+      if (b.y + b.r < -10) {
+        bubbles[i] = spawnBubble();
+        continue;
+      }
+      ctx.save();
+      ctx.fillStyle = profile.accentSoft;
+      ctx.strokeStyle = profile.accent;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.beginPath();
+      ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    particles.updateAndDraw(ctx, dt);
+    floatTexts.updateAndDraw(ctx, dt);
+  });
+</script>
+</body>
+</html>

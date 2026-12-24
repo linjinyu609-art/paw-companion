@@ -1,0 +1,16 @@
+<view class="safe-page">
+  <view class="card row-between">
+    <text style="font-size:24rpx;color:#7dd3fc;font-weight:700;">{{question.tag}} · 已探索 {{unlockedCount}}/{{totalCount}}</text>
+    <view class="pill">🪙 {{coins}} · 连对 {{combo}}</view>
+  </view>
+  <view class="card">
+    <view style="font-size:30rpx;font-weight:800;line-height:1.5;margin-bottom:20rpx;">Q: {{question.q}}</view>
+    <view wx:for="{{question.opts}}" wx:key="index" class="opt-btn {{answered ? (index === question.ans ? 'ok' : (index === picked ? 'wrong' : '')) : ''}}" data-idx="{{index}}" bindtap="onAnswer">
+      {{['A', 'B', 'C'][index]}}. {{item}}
+    </view>
+    <view wx:if="{{answered}}" class="fun-box">
+      💡 科学冷知识：{{question.fun}}
+    </view>
+    <view class="btn-rose" style="margin-top:20rpx;" bindtap="onNext">下一题 →</view>
+  </view>
+</view>

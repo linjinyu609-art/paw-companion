@@ -1,0 +1,46 @@
+{
+  "game_id": "paw_northeast_hongshi",
+  "protocol": "PawMiniGameBridge/v1",
+  "n_runs": 10000,
+  "total_simulated_games": 20000,
+  "elapsed_sec": 6.591,
+  "deadlocks": 0,
+  "zero_sum_errors": 0,
+  "inactive_turn_violations": 0,
+  "hidden_info_unauthorized_reads": 0,
+  "illegal_play_accepted": 0,
+  "red_team_deterministic_audit": {
+    "r01_pairs_checked": 2916,
+    "r01_violations": 0,
+    "r02_illegal_mixed_accepted": 0,
+    "r04_six_states_verified": true,
+    "r09_friendly_fire_bombs": 0
+  },
+  "min_coins": 15,
+  "max_coins": 55,
+  "random_mean_score": 55.56,
+  "skilled_mean_score": 77.84,
+  "strategy_score_ratio": 1.401,
+  "median_duration_sec": 109,
+  "hongshi_metrics": {
+    "solo_1v3_ratio_pct": 23.66,
+    "theoretical_1v3_pct": 23.62,
+    "random_camp_win_rate_pct": 22.26,
+    "heuristic_camp_win_rate_pct": 42.82,
+    "camp_win_rate_gain_pct_points": 20.56,
+    "random_draw_rate_pct": 23.74,
+    "heuristic_draw_rate_pct": 21.64,
+    "random_mean_net_tea_points": -3.367,
+    "heuristic_mean_net_tea_points": 0.434,
+    "net_tea_points_gain": 3.801
+  },
+  "outcome_distribution": {
+    "1v3_SOLO_WIN": 846,
+    "2v2_DRAW_14_23": 2164,
+    "2v2_ALLY_DOUBLE_WIN": 739,
+    "2v2_RED_DOUBLE_WIN": 1933,
+    "1v3_ALLY_WIN": 1520,
+    "2v2_RED_SINGLE_WIN": 1660,
+    "2v2_ALLY_SINGLE_WIN": 1138
+  }
+}

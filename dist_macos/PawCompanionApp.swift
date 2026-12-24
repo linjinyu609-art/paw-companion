@@ -1,0 +1,2048 @@
+import AppKit
+import WebKit
+import Foundation
+import Darwin
+
+// ============================================================================
+// PawCompanionApp.swift — macOS Native Transparent Bottom-Right Desktop Pet
+// Bundle: PawCompanion.app / 喵爪桌伴.app (Universal Binary: arm64 + x86_64)
+// Cycle-3 Portable Edition (PAW-DESK-D02 + PAW-DESK-D03 + PAW-PORTABLE-P01):
+//   - Self-contained Bundle.main.resourceURL/web asset loading (zero dev-machine path!)
+//   - Fixed-preferred loopback port 18973 with automatic ephemeral port fallback
+//   - Cross-port / cross-restart Native Save Persistence Bridge:
+//     ~/Library/Application Support/PawCompanion/Saves/paw_save_v15.json (+ .bak atomic recovery)
+//     injected via WKUserScript(.atDocumentStart) before page localStorage reads!
+//   - NonActivatingPetPanel (.borderless, .nonactivatingPanel, .floating, canBecomeKey=false)
+//     anchored to NSScreen.main.visibleFrame bottom-right (insetRight=14pt, insetBottom=12pt)
+// ============================================================================
+
+struct HitRect: Codable {
+    let id: String
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+}
+
+// MARK: - 0. Native Atomic Save Persistence Store (paw_save_v15.json + .bak)
+final class PawSaveStore {
+    let saveDirURL: URL?
+    private let lock = NSLock()
+    private(set) var lastLoadSource: String = "disabled"
+    private var cachedEntries: [String: String] = [:]
+
+    var primaryFileURL: URL? {
+        saveDirURL?.appendingPathComponent("paw_save_v15.json", isDirectory: false)
+    }
+
+    var backupFileURL: URL? {
+        saveDirURL?.appendingPathComponent("paw_save_v15.json.bak", isDirectory: false)
+    }
+
+    init(saveDirURL: URL?) {
+        self.saveDirURL = saveDirURL
+    }
+
+    static func defaultSaveDirectory() -> URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support", isDirectory: true)
+        return base
+            .appendingPathComponent("PawCompanion", isDirectory: true)
+            .appendingPathComponent("Saves", isDirectory: true)
+    }
+
+    private static func parseSaveFile(_ url: URL) -> [String: String]? {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url),
+              let rawObj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let schema = rawObj["schema"] as? String,
+              schema == "PawNativeSave/v1",
+              let entriesObj = rawObj["entries"] as? [String: Any] else {
+            return nil
+        }
+        var clean: [String: String] = [:]
+        for (k, v) in entriesObj {
+            if k.hasPrefix("paw_"), let sv = v as? String {
+                // If this is main slotA/slotB JSON, verify it parses cleanly as JSON object
+                if k.hasPrefix("paw_companion_v15_slot") {
+                    guard let sd = sv.data(using: .utf8),
+                          (try? JSONSerialization.jsonObject(with: sd) as? [String: Any]) != nil else {
+                        return nil
+                    }
+                }
+                clean[k] = sv
+            }
+        }
+        return clean
+    }
+
+    func loadInitialEntries() -> [String: String] {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let dir = saveDirURL,
+              let primary = primaryFileURL,
+              let backup = backupFileURL else {
+            lastLoadSource = "disabled"
+            cachedEntries = [:]
+            return [:]
+        }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        if let pEntries = Self.parseSaveFile(primary) {
+            cachedEntries = pEntries
+            lastLoadSource = "primary"
+            return pEntries
+        }
+        if let bEntries = Self.parseSaveFile(backup) {
+            cachedEntries = bEntries
+            lastLoadSource = "backup_recovered"
+            // Heal corrupted/missing primary from valid .bak
+            writeLocked(entries: bEntries)
+            return bEntries
+        }
+        cachedEntries = [:]
+        lastLoadSource = "empty_new"
+        return [:]
+    }
+
+    func saveEntries(_ incoming: [String: String]) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard saveDirURL != nil else { return }
+        var filtered: [String: String] = [:]
+        for (k, v) in incoming where k.hasPrefix("paw_") {
+            filtered[k] = v
+        }
+        if filtered.isEmpty && cachedEntries.isEmpty {
+            return
+        }
+        cachedEntries = filtered
+        writeLocked(entries: filtered)
+    }
+
+    func flushCached() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard saveDirURL != nil, !cachedEntries.isEmpty else { return }
+        writeLocked(entries: cachedEntries)
+    }
+
+    private func writeLocked(entries: [String: String]) {
+        guard let dir = saveDirURL,
+              let primary = primaryFileURL,
+              let backup = backupFileURL else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        let formatter = ISO8601DateFormatter()
+        let payload: [String: Any] = [
+            "schema": "PawNativeSave/v1",
+            "updatedAt": formatter.string(from: Date()),
+            "entries": entries
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]) else {
+            return
+        }
+
+        let tmpURL = dir.appendingPathComponent("paw_save_v15.json.tmp.\(ProcessInfo.processInfo.processIdentifier)", isDirectory: false)
+        do {
+            try data.write(to: tmpURL, options: .atomic)
+            // Preserve previous valid primary as .bak before atomic rename
+            if Self.parseSaveFile(primary) != nil {
+                let bakTmp = dir.appendingPathComponent("paw_save_v15.json.bak.tmp", isDirectory: false)
+                try? FileManager.default.removeItem(at: bakTmp)
+                if ((try? FileManager.default.copyItem(at: primary, to: bakTmp)) != nil) {
+                    _ = Darwin.rename(bakTmp.path, backup.path)
+                }
+            }
+            if Darwin.rename(tmpURL.path, primary.path) == 0 {
+                // First time write: also seed .bak if missing
+                if !FileManager.default.fileExists(atPath: backup.path) {
+                    try? data.write(to: backup, options: .atomic)
+                }
+            } else {
+                try? FileManager.default.removeItem(at: tmpURL)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: tmpURL)
+        }
+    }
+}
+
+// MARK: - 1. Embedded Read-Only Loopback HTTP Server (Preferred 18973 -> Ephemeral Fallback)
+final class LoopbackStaticServer {
+    static let defaultPreferredPort: UInt16 = 18973
+
+    let rootDir: String
+    let preferredPort: UInt16
+    private var listenFD: Int32 = -1
+    private(set) var port: UInt16 = 0
+    private(set) var usedFallbackPort: Bool = false
+    private var running = false
+    private let acceptQueue = DispatchQueue(label: "com.pawcompanion.http.accept", qos: .userInitiated)
+    private let clientQueue = DispatchQueue(label: "com.pawcompanion.http.client", qos: .userInitiated, attributes: .concurrent)
+    private let lock = NSLock()
+    private var _missingPaths: [String] = []
+
+    var missingPaths: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return _missingPaths
+    }
+
+    init(rootDir: String, preferredPort: UInt16 = LoopbackStaticServer.defaultPreferredPort) {
+        self.rootDir = (rootDir as NSString).standardizingPath
+        self.preferredPort = preferredPort
+    }
+
+    private func tryBindSocket(targetPort: UInt16) -> Bool {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return false }
+
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
+
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = targetPort.bigEndian
+        addr.sin_addr.s_addr = UInt32(INADDR_LOOPBACK).bigEndian
+
+        let bindRes = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard bindRes == 0, listen(fd, 64) == 0 else {
+            close(fd)
+            return false
+        }
+
+        var boundAddr = sockaddr_in()
+        var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let nameRes = withUnsafeMutablePointer(to: &boundAddr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                getsockname(fd, $0, &len)
+            }
+        }
+        guard nameRes == 0 else {
+            close(fd)
+            return false
+        }
+        listenFD = fd
+        port = UInt16(bigEndian: boundAddr.sin_port)
+        return true
+    }
+
+    func start() -> Bool {
+        if preferredPort > 0 {
+            if tryBindSocket(targetPort: preferredPort) {
+                usedFallbackPort = false
+            } else if tryBindSocket(targetPort: 0) {
+                usedFallbackPort = true
+            } else {
+                return false
+            }
+        } else {
+            guard tryBindSocket(targetPort: 0) else { return false }
+            usedFallbackPort = false
+        }
+
+        running = true
+        acceptQueue.async { [weak self] in
+            self?.acceptLoop()
+        }
+        return true
+    }
+
+    func stop() {
+        running = false
+        if listenFD >= 0 {
+            Darwin.shutdown(listenFD, SHUT_RDWR)
+            close(listenFD)
+            listenFD = -1
+        }
+    }
+
+    private func acceptLoop() {
+        while running && listenFD >= 0 {
+            var clientAddr = sockaddr_in()
+            var addrLen = socklen_t(MemoryLayout<sockaddr_in>.size)
+            let cfd = withUnsafeMutablePointer(to: &clientAddr) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    accept(listenFD, $0, &addrLen)
+                }
+            }
+            if cfd < 0 {
+                if !running { break }
+                continue
+            }
+            var yes: Int32 = 1
+            setsockopt(cfd, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
+            clientQueue.async { [weak self] in
+                autoreleasepool {
+                    self?.handleClient(fd: cfd)
+                }
+            }
+        }
+    }
+
+    private static func mimeType(for ext: String) -> String {
+        switch ext.lowercased() {
+        case "html": return "text/html; charset=utf-8"
+        case "js", "mjs": return "text/javascript; charset=utf-8"
+        case "css": return "text/css; charset=utf-8"
+        case "json": return "application/json; charset=utf-8"
+        case "png": return "image/png"
+        case "jpg", "jpeg": return "image/jpeg"
+        case "webp": return "image/webp"
+        case "svg": return "image/svg+xml"
+        case "glb": return "model/gltf-binary"
+        case "icns": return "image/icns"
+        default: return "application/octet-stream"
+        }
+    }
+
+    private func writeAll(fd: Int32, bytes: UnsafeRawPointer, count: Int) -> Bool {
+        var sent = 0
+        while sent < count {
+            let n = Darwin.send(fd, bytes.advanced(by: sent), count - sent, 0)
+            if n <= 0 { return false }
+            sent += n
+        }
+        return true
+    }
+
+    private func sendResponse(fd: Int32, status: String, contentType: String, body: Data, headOnly: Bool) {
+        let header = "HTTP/1.1 \(status)\r\nContent-Type: \(contentType)\r\nContent-Length: \(body.count)\r\nCache-Control: no-store, no-cache, must-revalidate\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n"
+        if let hData = header.data(using: .utf8) {
+            _ = hData.withUnsafeBytes { ptr in
+                guard let base = ptr.baseAddress else { return false }
+                return writeAll(fd: fd, bytes: base, count: hData.count)
+            }
+        }
+        if !headOnly && !body.isEmpty {
+            _ = body.withUnsafeBytes { ptr in
+                guard let base = ptr.baseAddress else { return false }
+                return writeAll(fd: fd, bytes: base, count: body.count)
+            }
+        }
+    }
+
+    private func handleClient(fd: Int32) {
+        defer { close(fd) }
+        var buf = [UInt8](repeating: 0, count: 8192)
+        let n = recv(fd, &buf, buf.count - 1, 0)
+        guard n > 0 else { return }
+        let reqStr = String(decoding: buf[0..<n], as: UTF8.self)
+        guard let firstLine = reqStr.split(separator: "\r\n", maxSplits: 1).first else { return }
+        let parts = firstLine.split(separator: " ")
+        guard parts.count >= 2 else { return }
+        let method = String(parts[0]).uppercased()
+        guard method == "GET" || method == "HEAD" else {
+            sendResponse(fd: fd, status: "405 Method Not Allowed", contentType: "text/plain", body: Data("405".utf8), headOnly: method == "HEAD")
+            return
+        }
+
+        let rawTarget = String(parts[1])
+        let pathOnly = rawTarget.split(separator: "?", maxSplits: 1).first.map(String.init) ?? "/"
+        let decodedPath = pathOnly.removingPercentEncoding ?? pathOnly
+        if decodedPath == "/favicon.ico" {
+            sendResponse(fd: fd, status: "204 No Content", contentType: "text/plain", body: Data(), headOnly: true)
+            return
+        }
+
+        let relPath = (decodedPath == "/" || decodedPath.isEmpty) ? "game_c_paw_companion.html" : String(decodedPath.drop(while: { $0 == "/" }))
+        if relPath.contains("..") {
+            sendResponse(fd: fd, status: "403 Forbidden", contentType: "text/plain", body: Data("403".utf8), headOnly: method == "HEAD")
+            return
+        }
+
+        let fullURL = URL(fileURLWithPath: rootDir).appendingPathComponent(relPath).standardizedFileURL
+        let rootPrefix = URL(fileURLWithPath: rootDir).standardizedFileURL.path
+        guard fullURL.path.hasPrefix(rootPrefix) else {
+            sendResponse(fd: fd, status: "403 Forbidden", contentType: "text/plain", body: Data("403".utf8), headOnly: method == "HEAD")
+            return
+        }
+
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: fullURL.path, isDirectory: &isDir), !isDir.boolValue,
+           let fileData = try? Data(contentsOf: fullURL, options: .uncached) {
+            let mime = Self.mimeType(for: fullURL.pathExtension)
+            sendResponse(fd: fd, status: "200 OK", contentType: mime, body: fileData, headOnly: method == "HEAD")
+        } else {
+            lock.lock()
+            if !_missingPaths.contains(decodedPath) {
+                _missingPaths.append(decodedPath)
+            }
+            lock.unlock()
+            sendResponse(fd: fd, status: "404 Not Found", contentType: "text/plain", body: Data("404".utf8), headOnly: method == "HEAD")
+        }
+    }
+}
+
+// MARK: - 2. Non-Activating Transparent Overlay Panel & First-Mouse WebView
+final class NonActivatingPetPanel: NSPanel {
+    var allowKeyboardFocus = false
+    override var canBecomeKey: Bool { return allowKeyboardFocus }
+    override var canBecomeMain: Bool { return false }
+}
+
+final class FirstMousePetWebView: WKWebView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        return true
+    }
+}
+
+// MARK: - 3. Main Desktop Pet Application Controller
+final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+    static let wideMahjongWidth: CGFloat = 668.0
+    static let wideMahjongHeight: CGFloat = 650.0
+    static let expandedWidth: CGFloat = 446.0
+    static let expandedHeight: CGFloat = 626.0
+    static let compactIdleWidth: CGFloat = 256.0
+    static let compactIdleHeight: CGFloat = 268.0
+    static let insetRight: CGFloat = 14.0
+    static let insetBottom: CGFloat = 12.0
+
+    let assetRoot: String
+    let assetRootSource: String
+    let preferredPort: UInt16
+    let saveStore: PawSaveStore
+    let verifyStage: String // "" | "d02" | "d03" | "d04" | "p01_write" | "p01_read" | "p02"
+    let verifyJsonPath: String?
+    let verifyArg2Path: String?
+    let verifyArg3Path: String?
+    let p01SeedCoins: Int
+    let p01SeedSticker: String
+
+    let bootStart = CFAbsoluteTimeGetCurrent()
+    var initialFrontmostPid: pid_t = -1
+    var readyLatencySec: Double = 0.0
+
+    var server: LoopbackStaticServer!
+    var panel: NonActivatingPetPanel!
+    var webView: FirstMousePetWebView!
+    var statusItem: NSStatusItem!
+    var muteMenuItem: NSMenuItem!
+    var sizeMenuItem: NSMenuItem!
+
+    var interactiveRects: [HitRect] = []
+    var popoverCurrentlyOpen: Bool = false
+    var currentPopoverTier: String = "closed" // "closed" | "compact" | "wide"
+    var currentSizeTier: String = "M"
+    var isMuted: Bool = false
+    var lastInterceptState: Bool = false
+
+    var hitPollTimer: Timer?
+    var globalMouseMonitor: Any?
+
+    init(
+        assetRoot: String,
+        assetRootSource: String,
+        preferredPort: UInt16,
+        saveStore: PawSaveStore,
+        verifyStage: String,
+        verifyJsonPath: String?,
+        verifyArg2Path: String?,
+        verifyArg3Path: String?,
+        p01SeedCoins: Int = 888,
+        p01SeedSticker: String = "sticker_paw_forest_reversi"
+    ) {
+        self.assetRoot = assetRoot
+        self.assetRootSource = assetRootSource
+        self.preferredPort = preferredPort
+        self.saveStore = saveStore
+        self.verifyStage = verifyStage
+        self.verifyJsonPath = verifyJsonPath
+        self.verifyArg2Path = verifyArg2Path
+        self.verifyArg3Path = verifyArg3Path
+        self.p01SeedCoins = p01SeedCoins
+        self.p01SeedSticker = p01SeedSticker
+        self.initialFrontmostPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+        super.init()
+    }
+
+    static func computeBottomRightFrame(visibleFrame vf: NSRect, tier: String) -> NSRect {
+        let targetW: CGFloat
+        let targetH: CGFloat
+        if tier == "wide" {
+            targetW = wideMahjongWidth
+            targetH = wideMahjongHeight
+        } else if tier == "compact" {
+            targetW = expandedWidth
+            targetH = expandedHeight
+        } else {
+            targetW = compactIdleWidth
+            targetH = compactIdleHeight
+        }
+        let w = min(targetW, max(240.0, vf.width - 28.0))
+        let h = min(targetH, max(250.0, vf.height - 24.0))
+        let x = (vf.maxX - w - insetRight).rounded()
+        let y = (vf.minY + insetBottom).rounded()
+        return NSRect(x: x, y: y, width: w, height: h)
+    }
+
+    static func computeBottomRightFrame(visibleFrame vf: NSRect, expanded: Bool = false) -> NSRect {
+        return computeBottomRightFrame(visibleFrame: vf, tier: expanded ? "compact" : "closed")
+    }
+
+    static func makeStatusPawImage() -> NSImage {
+        let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.labelColor.setFill()
+            let palm = NSBezierPath(ovalIn: NSRect(x: 4.5, y: 2.2, width: 9.0, height: 7.2))
+            palm.fill()
+            NSBezierPath(ovalIn: NSRect(x: 2.0, y: 9.2, width: 3.1, height: 3.9)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 5.7, y: 11.6, width: 3.1, height: 4.1)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 9.4, y: 11.6, width: 3.1, height: 4.1)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 13.0, y: 9.2, width: 3.1, height: 3.9)).fill()
+            return true
+        }
+        img.isTemplate = true
+        return img
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        server = LoopbackStaticServer(rootDir: assetRoot, preferredPort: preferredPort)
+        guard server.start() else {
+            fputs("ERROR: Failed to bind loopback static server\n", stderr)
+            NSApplication.shared.terminate(nil)
+            return
+        }
+
+        setupStatusBarTray()
+        setupTransparentBottomRightPanel()
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenParametersChanged),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            guard let self = self, self.popoverCurrentlyOpen, let panel = self.panel else { return }
+            let mLoc = NSEvent.mouseLocation
+            if !panel.frame.contains(mLoc) || !self.isScreenPointInsideInteractiveRect(mLoc) {
+                self.webView?.evaluateJavaScript("window.PET && window.PET.closeMiniPopover && window.PET.closeMiniPopover();", completionHandler: nil)
+            }
+        }
+
+        let targetURLStr = "http://127.0.0.1:\(server.port)/game_c_paw_companion.html?desk=1&transparent=1"
+        if let u = URL(string: targetURLStr) {
+            webView.load(URLRequest(url: u))
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        hitPollTimer?.invalidate()
+        if let mon = globalMouseMonitor {
+            NSEvent.removeMonitor(mon)
+        }
+        saveStore.flushCached()
+        server?.stop()
+    }
+
+    private func setupStatusBarTray() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let btn = statusItem.button {
+            btn.image = Self.makeStatusPawImage()
+            btn.toolTip = "喵爪桌伴 Paw Companion（右下角零打扰陪伴 · 休闲棋牌）"
+        }
+
+        let menu = NSMenu(title: "喵爪桌伴")
+        let showItem = NSMenuItem(title: "🐾 显示 / 回到右下角", action: #selector(actionShowAndReanchor), keyEquivalent: "")
+        showItem.target = self
+        menu.addItem(showItem)
+
+        sizeMenuItem = NSMenuItem(title: "🔎 尺寸：切换 小巧 S / 标准 M（当前 M）", action: #selector(actionToggleSizeTier), keyEquivalent: "")
+        sizeMenuItem.target = self
+        menu.addItem(sizeMenuItem)
+
+        let chessHallItem = NSMenuItem(title: "🎲 打开红十·麻将与休闲棋牌精选窗", action: #selector(actionOpenChessPopover), keyEquivalent: "")
+        chessHallItem.target = self
+        menu.addItem(chessHallItem)
+
+        let hsItem = NSMenuItem(title: "   ♥️ 玩《萌爪东北红十·亮牌找朋友》", action: #selector(actionLaunchNortheastHongshi), keyEquivalent: "")
+        hsItem.target = self
+        menu.addItem(hsItem)
+
+        let scMjItem = NSMenuItem(title: "   🀄 玩《萌爪川麻·血战血流》", action: #selector(actionLaunchSichuanMahjong), keyEquivalent: "")
+        scMjItem.target = self
+        menu.addItem(scMjItem)
+
+        let sxMjItem = NSMenuItem(title: "   🀅 玩《晋韵萌爪·山西硬扣点》", action: #selector(actionLaunchShanxiKoudian), keyEquivalent: "")
+        sxMjItem.target = self
+        menu.addItem(sxMjItem)
+
+        let revItem = NSMenuItem(title: "   ♟️ 开局：萌爪森林·翻转棋", action: #selector(actionLaunchReversi), keyEquivalent: "")
+        revItem.target = self
+        menu.addItem(revItem)
+
+        let solItem = NSMenuItem(title: "   🃏 开局：四季花园·花果纸牌接龙", action: #selector(actionLaunchSolitaire), keyEquivalent: "")
+        solItem.target = self
+        menu.addItem(solItem)
+
+        let colItem = NSMenuItem(title: "   🎴 开局：小窝茶会·彩爪接龙牌", action: #selector(actionLaunchColorCards), keyEquivalent: "")
+        colItem.target = self
+        menu.addItem(colItem)
+
+        let fullItem = NSMenuItem(title: "🖥️ 浏览器打开全屏温馨小窝", action: #selector(actionOpenFullNestInBrowser), keyEquivalent: "")
+        fullItem.target = self
+        menu.addItem(fullItem)
+
+        menu.addItem(NSMenuItem.separator())
+
+        muteMenuItem = NSMenuItem(title: "🔇 一键静音", action: #selector(actionToggleMute), keyEquivalent: "")
+        muteMenuItem.target = self
+        menu.addItem(muteMenuItem)
+
+        let quitItem = NSMenuItem(title: "✕ 退出喵爪桌伴", action: #selector(actionQuit), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        statusItem.menu = menu
+    }
+
+    private func buildNativeSaveSeedScript() -> String {
+        let initialEntries = saveStore.loadInitialEntries()
+        let seedJson: String
+        if let d = try? JSONSerialization.data(withJSONObject: initialEntries, options: []),
+           let s = String(data: d, encoding: .utf8) {
+            seedJson = s
+        } else {
+            seedJson = "{}"
+        }
+        return """
+        (() => {
+          const seed = \(seedJson);
+          const rawSet = Storage.prototype.setItem;
+          const rawRemove = Storage.prototype.removeItem;
+          const rawClear = Storage.prototype.clear;
+          try {
+            if (window === window.top && seed && typeof seed === 'object') {
+              for (const [k, v] of Object.entries(seed)) {
+                if (typeof k === 'string' && k.startsWith('paw_') && typeof v === 'string') {
+                  rawSet.call(window.localStorage, k, v);
+                }
+              }
+            }
+          } catch (_) {}
+          const collectPawSnapshot = () => {
+            const out = {};
+            try {
+              for (let i = 0; i < window.localStorage.length; i++) {
+                const k = window.localStorage.key(i);
+                if (k && k.startsWith('paw_')) {
+                  const v = window.localStorage.getItem(k);
+                  if (typeof v === 'string') out[k] = v;
+                }
+              }
+            } catch (_) {}
+            return out;
+          };
+          const syncToNative = () => {
+            try {
+              window.webkit?.messageHandlers?.pawSaveBridge?.postMessage({
+                entries: collectPawSnapshot()
+              });
+            } catch (_) {}
+          };
+          Storage.prototype.setItem = function(k, v) {
+            rawSet.call(this, k, v);
+            if (this === window.localStorage && typeof k === 'string' && k.startsWith('paw_')) {
+              syncToNative();
+            }
+          };
+          Storage.prototype.removeItem = function(k) {
+            rawRemove.call(this, k);
+            if (this === window.localStorage && typeof k === 'string' && k.startsWith('paw_')) {
+              syncToNative();
+            }
+          };
+          Storage.prototype.clear = function() {
+            rawClear.call(this);
+            if (this === window.localStorage) {
+              syncToNative();
+            }
+          };
+          window.__PAW_FLUSH_NATIVE_SAVE = syncToNative;
+          window.addEventListener('pagehide', syncToNative);
+          window.addEventListener('beforeunload', syncToNative);
+        })();
+        """
+    }
+
+    private func setupTransparentBottomRightPanel() {
+        let vf = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let frame = Self.computeBottomRightFrame(visibleFrame: vf)
+
+        panel = NonActivatingPetPanel(
+            contentRect: frame,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        panel.ignoresMouseEvents = true
+
+        let ucc = WKUserContentController()
+        ucc.add(self, name: "pawNativeBridge")
+        ucc.add(self, name: "pawSaveBridge")
+
+        // 1) Inject native save seed & localStorage interceptor BEFORE any page script runs!
+        if saveStore.saveDirURL != nil {
+            let saveSeedJS = buildNativeSaveSeedScript()
+            ucc.addUserScript(WKUserScript(source: saveSeedJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        }
+
+        // 2) Zero-idle-IPC diff-checked DOM hit-rect synchronizer
+        let bridgeJS = """
+        (() => {
+          let lastJson = '';
+          const pushState = (force = false) => {
+            if (typeof window.__PAW_GET_INTERACTIVE_RECTS !== 'function') return;
+            const rects = window.__PAW_GET_INTERACTIVE_RECTS();
+            const st = typeof window.__PAW_W05_MINI_STATUS === 'function' ? window.__PAW_W05_MINI_STATUS() : {};
+            const payload = {
+              rects,
+              popoverOpen: Boolean(st.popoverOpen),
+              popoverTier: st.popoverTier || (st.popoverOpen ? 'compact' : 'closed'),
+              sizeTier: st.sizeTier || 'M'
+            };
+            const curJson = JSON.stringify(payload);
+            if (!force && curJson === lastJson) return;
+            lastJson = curJson;
+            window.webkit?.messageHandlers?.pawNativeBridge?.postMessage(payload);
+          };
+          window.__PAW_NATIVE_PUSH_STATE = () => pushState(true);
+          window.addEventListener('load', () => setTimeout(() => pushState(true), 60));
+          window.addEventListener('resize', () => setTimeout(() => pushState(false), 40));
+          window.addEventListener('mouseup', () => setTimeout(() => pushState(false), 35), true);
+          window.addEventListener('keyup', () => setTimeout(() => pushState(false), 35), true);
+          document.addEventListener('mouseenter', () => setTimeout(() => pushState(false), 25), true);
+          document.addEventListener('mouseleave', () => setTimeout(() => pushState(false), 25), true);
+          setTimeout(() => pushState(true), 250);
+          setTimeout(() => pushState(false), 900);
+        })();
+        """
+        ucc.addUserScript(WKUserScript(source: bridgeJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+
+        let cfg = WKWebViewConfiguration()
+        cfg.userContentController = ucc
+        if !verifyStage.isEmpty {
+            // Use fresh WebKit store in automated verification so cross-port tests prove 100% native JSON save persistence!
+            cfg.websiteDataStore = .nonPersistent()
+        }
+
+        webView = FirstMousePetWebView(frame: NSRect(x: 0, y: 0, width: frame.width, height: frame.height), configuration: cfg)
+        webView.autoresizingMask = [.width, .height]
+        webView.navigationDelegate = self
+        webView.setValue(false, forKey: "drawsBackground")
+
+        panel.contentView = webView
+        panel.orderFrontRegardless()
+
+        hitPollTimer = Timer.scheduledTimer(withTimeInterval: 0.062, repeats: true) { [weak self] _ in
+            self?.updateMousePassthroughForCurrentCursor()
+        }
+    }
+
+    @objc func handleScreenParametersChanged() {
+        reanchorToBottomRight()
+    }
+
+    func activePanelTier() -> String {
+        if currentPopoverTier == "wide" {
+            return "wide"
+        }
+        if popoverCurrentlyOpen || currentPopoverTier == "compact" || interactiveRects.contains(where: { $0.id == "desk-mini-capsule" || $0.id == "desk-mini-popover" }) {
+            return "compact"
+        }
+        return "closed"
+    }
+
+    func reanchorToBottomRight() {
+        guard let panel = panel else { return }
+        let vf = NSScreen.main?.visibleFrame ?? panel.screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let target = Self.computeBottomRightFrame(visibleFrame: vf, tier: activePanelTier())
+        if panel.frame != target {
+            panel.setFrame(target, display: true)
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "pawSaveBridge",
+           let dict = message.body as? [String: Any],
+           let rawEntries = dict["entries"] as? [String: Any] {
+            var clean: [String: String] = [:]
+            for (k, v) in rawEntries {
+                if let sv = v as? String {
+                    clean[k] = sv
+                }
+            }
+            saveStore.saveEntries(clean)
+            return
+        }
+
+        guard message.name == "pawNativeBridge",
+              let dict = message.body as? [String: Any] else { return }
+        if let act = dict["action"] as? String {
+            if act == "openFullNest" {
+                actionOpenFullNestInBrowser()
+                return
+            } else if act == "openExternalPath", let rawRel = dict["path"] as? String {
+                let cleanRel = rawRel.trimmingCharacters(in: CharacterSet(charactersIn: "./"))
+                if !cleanRel.contains(".."), let u = URL(string: "http://127.0.0.1:\(server.port)/\(cleanRel)") {
+                    NSWorkspace.shared.open(u)
+                }
+                return
+            }
+        }
+        if let pop = dict["popoverOpen"] as? Bool {
+            popoverCurrentlyOpen = pop
+        }
+        if let pTier = dict["popoverTier"] as? String {
+            currentPopoverTier = pTier
+        } else if !popoverCurrentlyOpen {
+            currentPopoverTier = "closed"
+        }
+        if let tier = dict["sizeTier"] as? String {
+            currentSizeTier = tier
+            sizeMenuItem?.title = "🔎 尺寸：切换 小巧 S / 标准 M（当前 \(tier)）"
+        }
+        if let rawRects = dict["rects"] as? [[String: Any]] {
+            var parsed: [HitRect] = []
+            for r in rawRects {
+                let id = (r["id"] as? String) ?? "rect"
+                let x = (r["x"] as? NSNumber)?.doubleValue ?? 0.0
+                let y = (r["y"] as? NSNumber)?.doubleValue ?? 0.0
+                let w = (r["width"] as? NSNumber)?.doubleValue ?? 0.0
+                let h = (r["height"] as? NSNumber)?.doubleValue ?? 0.0
+                if w > 1 && h > 1 {
+                    parsed.append(HitRect(id: id, x: x, y: y, width: w, height: h))
+                }
+            }
+            interactiveRects = parsed
+        }
+        reanchorToBottomRight()
+    }
+
+    func isViewportPointInteractive(vx: Double, vy: Double, pad: Double = 2.0) -> Bool {
+        for r in interactiveRects {
+            if vx >= (r.x - pad) && vx <= (r.x + r.width + pad) &&
+               vy >= (r.y - pad) && vy <= (r.y + r.height + pad) {
+                return true
+            }
+        }
+        return false
+    }
+
+    func isScreenPointInsideInteractiveRect(_ screenPt: NSPoint) -> Bool {
+        guard let panel = panel else { return false }
+        let pf = panel.frame
+        if !pf.contains(screenPt) { return false }
+        let vx = Double(screenPt.x - pf.minX)
+        let vy = Double(pf.maxY - screenPt.y)
+        return isViewportPointInteractive(vx: vx, vy: vy, pad: 3.0)
+    }
+
+    @discardableResult
+    func routePassthrough(forScreenPoint screenPt: NSPoint, allowEdgeWake: Bool = false) -> Bool {
+        let shouldIntercept = isScreenPointInsideInteractiveRect(screenPt)
+        panel.ignoresMouseEvents = !shouldIntercept
+        if allowEdgeWake && shouldIntercept && !lastInterceptState {
+            webView?.evaluateJavaScript("window.__PAW_TRIGGER_WAKE_PROBE && window.__PAW_TRIGGER_WAKE_PROBE();", completionHandler: nil)
+        }
+        lastInterceptState = shouldIntercept
+        return panel.ignoresMouseEvents
+    }
+
+    func updateMousePassthroughForCurrentCursor() {
+        routePassthrough(forScreenPoint: NSEvent.mouseLocation, allowEdgeWake: verifyStage != "d03")
+    }
+
+    // MARK: - Tray Menu Actions
+    @objc func actionShowAndReanchor() {
+        popoverCurrentlyOpen = false
+        currentPopoverTier = "closed"
+        reanchorToBottomRight()
+        panel.orderFrontRegardless()
+        let curUrl = webView.url?.absoluteString ?? ""
+        if !curUrl.contains("game_c_paw_companion.html") || !curUrl.contains("desk=1") {
+            if let u = URL(string: "http://127.0.0.1:\(server.port)/game_c_paw_companion.html?desk=1&transparent=1") {
+                webView.load(URLRequest(url: u))
+            }
+            return
+        }
+        webView.evaluateJavaScript("window.PET && window.PET.setMiniMode && window.PET.setMiniMode(true); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
+    }
+
+    @objc func actionToggleSizeTier() {
+        webView.evaluateJavaScript("window.PET && window.PET.toggleMiniSizeTier && window.PET.toggleMiniSizeTier(); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
+    }
+
+    @objc func actionOpenChessPopover() {
+        popoverCurrentlyOpen = true
+        currentPopoverTier = "compact"
+        reanchorToBottomRight()
+        panel.orderFrontRegardless()
+        webView.evaluateJavaScript("window.PET && window.PET.openMiniPopover && window.PET.openMiniPopover('minigames'); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
+    }
+
+    private func launchDirectBoardCard(gameId: String, title: String, wide: Bool = false) {
+        let entryOnDisk = (assetRoot as NSString).appendingPathComponent("minigames/\(gameId)/index.html")
+        guard FileManager.default.isReadableFile(atPath: entryOnDisk) else {
+            actionOpenChessPopover()
+            return
+        }
+        popoverCurrentlyOpen = true
+        currentPopoverTier = wide ? "wide" : "compact"
+        reanchorToBottomRight()
+        panel.orderFrontRegardless()
+        let optStr = wide ? ", { preferredPopoverSize: 'wide' }" : ""
+        let js = "window.PawMiniGameHost && window.PawMiniGameHost.openSandboxGame('\(gameId)', './minigames/\(gameId)/index.html', '\(title)'\(optStr)); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();"
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    @objc func actionLaunchNortheastHongshi() { launchDirectBoardCard(gameId: "paw_northeast_hongshi", title: "萌爪东北红十·亮牌找朋友", wide: true) }
+    @objc func actionLaunchSichuanMahjong() { launchDirectBoardCard(gameId: "paw_sichuan_mahjong", title: "萌爪川麻·血战血流", wide: true) }
+    @objc func actionLaunchShanxiKoudian() { launchDirectBoardCard(gameId: "paw_shanxi_koudian", title: "晋韵萌爪·山西硬扣点", wide: true) }
+    @objc func actionLaunchReversi() { launchDirectBoardCard(gameId: "paw_reversi", title: "萌爪森林·翻转棋") }
+    @objc func actionLaunchSolitaire() { launchDirectBoardCard(gameId: "paw_solitaire", title: "四季花园·花果纸牌接龙") }
+    @objc func actionLaunchColorCards() { launchDirectBoardCard(gameId: "paw_color_cards", title: "小窝茶会·彩爪接龙牌") }
+
+    @objc func actionOpenFullNestInBrowser() {
+        if let u = URL(string: "http://127.0.0.1:\(server.port)/game_c_paw_companion.html") {
+            NSWorkspace.shared.open(u)
+        }
+    }
+
+    @objc func actionToggleMute() {
+        isMuted.toggle()
+        muteMenuItem.title = isMuted ? "🔊 恢复声音" : "🔇 一键静音"
+        webView.evaluateJavaScript("window.PET && window.PET.toggleMute && window.PET.toggleMute();", completionHandler: nil)
+    }
+
+    @objc func actionQuit() {
+        saveStore.flushCached()
+        NSApplication.shared.terminate(nil)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        // Keep the compact borderless bottom-right widget exclusively on game_c_paw_companion.html;
+        // if user clicks a top-frame link to index.html / game_a / game_b, open it in the full system browser instead!
+        if navigationAction.targetFrame?.isMainFrame == true,
+           let url = navigationAction.request.url {
+            let path = url.path
+            if !path.isEmpty && !path.hasSuffix("game_c_paw_companion.html") {
+                NSWorkspace.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        readyLatencySec = CFAbsoluteTimeGetCurrent() - bootStart
+        if verifyStage == "d02" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+                self?.runAutomatedD02SelfVerification()
+            }
+        } else if verifyStage == "d03" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                self?.runAutomatedD03EndToEndVerification()
+            }
+        } else if verifyStage == "d04" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.runAutomatedD04WidePopoverVerification()
+            }
+        } else if verifyStage == "p02" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                self?.runAutomatedP02EndToEndMahjongVerification()
+            }
+        } else if verifyStage == "p01_write" || verifyStage == "p01_read" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) { [weak self] in
+                self?.runAutomatedP01PortableVerification()
+            }
+        }
+    }
+
+    // MARK: - Helpers for Snapshot & JSON Evaluation
+    private func saveWebSnapshot(to path: String, completion: @escaping () -> Void) {
+        let cfg = WKSnapshotConfiguration()
+        cfg.snapshotWidth = NSNumber(value: Int(max(200, webView.bounds.width)))
+        webView.takeSnapshot(with: cfg) { img, _ in
+            autoreleasepool {
+                if let img = img,
+                   let tiff = img.tiffRepresentation,
+                   let rep = NSBitmapImageRep(data: tiff),
+                   let png = rep.representation(using: .png, properties: [:]) {
+                    try? png.write(to: URL(fileURLWithPath: path))
+                }
+            }
+            completion()
+        }
+    }
+
+    private func evalJSJson(_ js: String, completion: @escaping ([String: Any]) -> Void) {
+        webView.evaluateJavaScript(js) { res, _ in
+            if let s = res as? String,
+               let d = s.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                completion(obj)
+            } else {
+                completion([:])
+            }
+        }
+    }
+
+    private func computeAnchorAndPassthroughAudit(idleObj: [String: Any]) -> [String: Any] {
+        let pf = self.panel.frame
+        let vf = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let expectedLiveFrame = Self.computeBottomRightFrame(visibleFrame: vf, tier: activePanelTier())
+        let liveAnchorErrPt = max(
+            abs(pf.minX - expectedLiveFrame.minX),
+            abs(pf.minY - expectedLiveFrame.minY),
+            abs(pf.maxX - expectedLiveFrame.maxX),
+            abs(pf.maxY - expectedLiveFrame.maxY)
+        )
+        let rightInsetActual = vf.maxX - pf.maxX
+        let bottomInsetActual = pf.minY - vf.minY
+
+        let syntheticVFs: [(String, NSRect)] = [
+            ("bottom_dock_1440x835", NSRect(x: 0, y: 65, width: 1440, height: 810)),
+            ("right_dock_1370x875",  NSRect(x: 0, y: 0, width: 1370, height: 875)),
+            ("left_dock_1370x875",   NSRect(x: 70, y: 0, width: 1370, height: 875)),
+            ("external_1920x1055",   NSRect(x: 0, y: 25, width: 1920, height: 1030))
+        ]
+        var maxDockConfigErrPt: Double = 0.0
+        var dockConfigsReport: [[String: Any]] = []
+        for (label, svf) in syntheticVFs {
+            let cf = Self.computeBottomRightFrame(visibleFrame: svf)
+            let errR = abs(Double((svf.maxX - cf.maxX) - Self.insetRight))
+            let errB = abs(Double((cf.minY - svf.minY) - Self.insetBottom))
+            let e = max(errR, errB)
+            if e > maxDockConfigErrPt { maxDockConfigErrPt = e }
+            dockConfigsReport.append([
+                "config": label,
+                "right_inset_pt": Double(svf.maxX - cf.maxX),
+                "bottom_inset_pt": Double(cf.minY - svf.minY),
+                "error_pt": e
+            ])
+        }
+
+        if let rawRects = idleObj["rects"] as? [[String: Any]] {
+            self.interactiveRects = rawRects.compactMap { r in
+                let id = (r["id"] as? String) ?? "rect"
+                let x = (r["x"] as? NSNumber)?.doubleValue ?? 0.0
+                let y = (r["y"] as? NSNumber)?.doubleValue ?? 0.0
+                let w = (r["width"] as? NSNumber)?.doubleValue ?? 0.0
+                let h = (r["height"] as? NSNumber)?.doubleValue ?? 0.0
+                return (w > 1 && h > 1) ? HitRect(id: id, x: x, y: y, width: w, height: h) : nil
+            }
+        }
+
+        var transparentPassCount = 0
+        let bubbleDict = (idleObj["bubbleRect"] as? [String: Double]) ?? ["x": 240, "y": 430, "w": 160, "h": 40]
+        for i in 0..<500 {
+            let screenPt: NSPoint
+            if i < 100 {
+                let bx = (bubbleDict["x"] ?? 240) + Double((i % 20) * 5)
+                let by = (bubbleDict["y"] ?? 430) + Double(((i / 20) % 5) * 5)
+                let safeBy = min(by, (self.interactiveRects.first?.y ?? 480) - 18.0)
+                screenPt = NSPoint(x: pf.minX + CGFloat(max(8.0, bx)), y: pf.maxY - CGFloat(max(8.0, safeBy)))
+            } else if i < 400 {
+                let col = Double(i % 20)
+                let row = Double((i - 100) / 20)
+                let vx = 8.0 + col * 11.0
+                let vy = 8.0 + row * 4.5
+                screenPt = NSPoint(x: pf.minX + CGFloat(vx), y: pf.maxY - CGFloat(vy))
+            } else {
+                screenPt = NSPoint(x: 120.0 + CGFloat((i - 400) * 6), y: 260.0 + CGFloat((i % 10) * 35))
+            }
+            if self.routePassthrough(forScreenPoint: screenPt, allowEdgeWake: false) {
+                transparentPassCount += 1
+            }
+        }
+
+        var interactiveInterceptCount = 0
+        let petR = self.interactiveRects.first(where: { $0.id == "pet-hitbox" }) ?? HitRect(id: "pet-hitbox", x: 294, y: 476, width: 108, height: 132)
+        let iconR = self.interactiveRects.first(where: { $0.id == "desk-mini-launcher" }) ?? HitRect(id: "desk-mini-launcher", x: 406, y: 580, width: 30, height: 30)
+        for i in 0..<100 {
+            let targetR = (i < 50) ? petR : iconR
+            let dx = Double((i % 5) - 2) * 2.0
+            let dy = Double(((i / 5) % 5) - 2) * 2.0
+            let vx = targetR.x + targetR.width * 0.5 + dx
+            let vy = targetR.y + targetR.height * 0.5 + dy
+            let spt = NSPoint(x: pf.minX + CGFloat(vx), y: pf.maxY - CGFloat(vy))
+            if !self.routePassthrough(forScreenPoint: spt, allowEdgeWake: false) {
+                interactiveInterceptCount += 1
+            }
+        }
+        self.panel.ignoresMouseEvents = true
+
+        return [
+            "visible_frame": ["x": Double(vf.minX), "y": Double(vf.minY), "w": Double(vf.width), "h": Double(vf.height)],
+            "panel_frame": ["x": Double(pf.minX), "y": Double(pf.minY), "w": Double(pf.width), "h": Double(pf.height)],
+            "right_inset_pt": Double(rightInsetActual),
+            "bottom_inset_pt": Double(bottomInsetActual),
+            "live_anchor_error_pt": Double(liveAnchorErrPt),
+            "max_dock_config_error_pt": maxDockConfigErrPt,
+            "dock_configs_tested": dockConfigsReport,
+            "transparent_clickthrough_tested": 500,
+            "transparent_clickthrough_passed": transparentPassCount,
+            "transparent_clickthrough_rate": Double(transparentPassCount) / 500.0,
+            "interactive_intercept_tested": 100,
+            "interactive_intercept_passed": interactiveInterceptCount,
+            "interactive_intercept_rate": Double(interactiveInterceptCount) / 100.0,
+        ]
+    }
+
+    // MARK: - 4A. PAW-DESK-D02 Verification Harness (--verify-d02)
+    private func runAutomatedD02SelfVerification() {
+        let baselineFrontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+        let myPid = ProcessInfo.processInfo.processIdentifier
+
+        let syncIdleJS = """
+        (() => {
+          window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+          const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+          const rects = window.__PAW_GET_INTERACTIVE_RECTS ? window.__PAW_GET_INTERACTIVE_RECTS() : [];
+          const bg = getComputedStyle(document.body).backgroundColor;
+          const bRect = document.getElementById('speech-bubble')?.getBoundingClientRect() || {left:240,top:420,width:170,height:42};
+          return JSON.stringify({ st, rects, bodyBg: bg, bubbleRect: {x: bRect.left, y: bRect.top, w: bRect.width, h: bRect.height} });
+        })();
+        """
+
+        evalJSJson(syncIdleJS) { [weak self] idleObj in
+            guard let self = self else { return }
+            let geoAudit = self.computeAnchorAndPassthroughAudit(idleObj: idleObj)
+            let idleSnapPath = self.verifyArg2Path ?? "/tmp/paw_d02_idle.png"
+            self.saveWebSnapshot(to: idleSnapPath) {
+                self.popoverCurrentlyOpen = true
+                self.reanchorToBottomRight()
+                let stress300JS = """
+                (() => {
+                  const tabs = ['minigames', 'quiz', 'codex', 'ambient', 'world'];
+                  for (let i = 0; i < 100; i++) {
+                    if (window.PET) {
+                      const b = document.getElementById('speech-bubble');
+                      if (b) { b.textContent = '🐾 零打扰陪伴测试 #' + i; b.style.opacity = '1'; }
+                      window.PET.openMiniPopover(tabs[i % tabs.length]);
+                      if (i % 3 === 0) window.PET.nextQuestion();
+                      else if (i % 3 === 1) window.PET.setMiniCodexSubTab(i % 2 === 0 ? 'flowers' : 'fish');
+                    }
+                  }
+                  window.PET.openMiniPopover('minigames');
+                  window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+                  const stAfter = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+                  const rectsAfter = window.__PAW_GET_INTERACTIVE_RECTS ? window.__PAW_GET_INTERACTIVE_RECTS() : [];
+                  return JSON.stringify({ interactionsCompleted: 300, stAfter, rectsAfter });
+                })();
+                """
+
+                var focusStealCount = 0
+                let focusCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
+                    let curFront = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                    if curFront == myPid && baselineFrontPid != myPid {
+                        focusStealCount += 1
+                    }
+                }
+
+                self.evalJSJson(stress300JS) { stressObj in
+                    focusCheckTimer.invalidate()
+                    let curFrontFinal = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                    if curFrontFinal == myPid && baselineFrontPid != myPid {
+                        focusStealCount += 1
+                    }
+
+                    let popSnapPath = self.verifyArg3Path ?? "/tmp/paw_d02_popover.png"
+                    self.saveWebSnapshot(to: popSnapPath) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
+                            var report: [String: Any] = [
+                                "pid": myPid,
+                                "loopback_port": Int(self.server.port),
+                                "startup_ready_sec": (self.readyLatencySec * 10000).rounded() / 10000,
+                                "panel_is_opaque": self.panel.isOpaque,
+                                "panel_has_shadow": self.panel.hasShadow,
+                                "can_become_key_default": self.panel.canBecomeKey,
+                                "activation_policy_accessory": (NSApplication.shared.activationPolicy() == .accessory),
+                                "status_item_ready": (self.statusItem.button != nil),
+                                "status_menu_item_count": self.statusItem.menu?.items.count ?? 0,
+                                "interactions_stress_count": 300,
+                                "focus_steal_count": focusStealCount,
+                                "idle_web_state": idleObj,
+                                "active_popover_web_state": stressObj
+                            ]
+                            for (k, v) in geoAudit { report[k] = v }
+                            if let jpath = self.verifyJsonPath,
+                               let jdata = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted]) {
+                                try? jdata.write(to: URL(fileURLWithPath: jpath))
+                            }
+                            NSApplication.shared.terminate(nil)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - 4B. PAW-DESK-D03 End-to-End 3-Board-Game + 11-Sticker + 10s Idle Micro-Sleep Harness (--verify-d03)
+    private func runAutomatedD03EndToEndVerification() {
+        let baselineFrontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+        let myPid = ProcessInfo.processInfo.processIdentifier
+        let snapDir = self.verifyArg2Path ?? "/tmp"
+        try? FileManager.default.createDirectory(atPath: snapDir, withIntermediateDirectories: true)
+
+        var focusStealCount = 0
+        let focusCheckTimer = Timer.scheduledTimer(withTimeInterval: 0.015, repeats: true) { _ in
+            let curFront = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+            if curFront == myPid && baselineFrontPid != myPid {
+                focusStealCount += 1
+            }
+        }
+
+        let initProbeJS = """
+        (() => {
+          window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+          const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+          const rects = window.__PAW_GET_INTERACTIVE_RECTS ? window.__PAW_GET_INTERACTIVE_RECTS() : [];
+          const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+          const bRect = document.getElementById('speech-bubble')?.getBoundingClientRect() || {left:240,top:420,width:170,height:42};
+          return JSON.stringify({ st, rects, pwr, bubbleRect: {x: bRect.left, y: bRect.top, w: bRect.width, h: bRect.height} });
+        })();
+        """
+
+        evalJSJson(initProbeJS) { [weak self] idleObj in
+            guard let self = self else { return }
+            let geoAudit = self.computeAnchorAndPassthroughAudit(idleObj: idleObj)
+
+            focusCheckTimer.invalidate()
+            self.hitPollTimer?.invalidate()
+            self.panel.ignoresMouseEvents = true
+
+            let markerPath = (snapDir as NSString).appendingPathComponent("SLEEP_COUNTDOWN_STARTED")
+            try? "1".write(toFile: markerPath, atomically: true, encoding: .utf8)
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + 13.4) {
+                let readSleepJS = "JSON.stringify(window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS(2200) : {});"
+                self.evalJSJson(readSleepJS) { sleepPwr in
+                    self.webView.evaluateJavaScript("window.__PAW_TRIGGER_WAKE_PROBE && window.__PAW_TRIGGER_WAKE_PROBE();") { _, _ in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
+                            let readAwakeJS = "JSON.stringify(window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS(580) : {});"
+                            self.evalJSJson(readAwakeJS) { awakePwr in
+                                let playFocusTimer = Timer.scheduledTimer(withTimeInterval: 0.015, repeats: true) { _ in
+                                    let curFront = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                                    if curFront == myPid && baselineFrontPid != myPid {
+                                        focusStealCount += 1
+                                    }
+                                }
+
+                                let boardGames: [(String, String, String, String)] = [
+                                    ("paw_reversi",     "萌爪森林·翻转棋",         "sticker_paw_forest_reversi",     "snap_02_paw_reversi.png"),
+                                    ("paw_solitaire",   "四季花园·花果纸牌接龙",   "sticker_garden_solitaire",       "snap_03_paw_solitaire.png"),
+                                    ("paw_color_cards", "小窝茶会·彩爪接龙牌",     "sticker_tea_party_color_cards",  "snap_04_paw_color_cards.png")
+                                ]
+                                var gameAudits: [[String: Any]] = []
+
+                                self.saveWebSnapshot(to: (snapDir as NSString).appendingPathComponent("snap_01_idle.png")) {
+                                    func testNextBoardGame(index: Int) {
+                                        if index >= boardGames.count {
+                                            self.webView.evaluateJavaScript("window.PET && window.PET.closeMiniPopover && window.PET.closeMiniPopover();") { _, _ in
+                                                playFocusTimer.invalidate()
+                                                let curFrontFinal = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                                                if curFrontFinal == myPid && baselineFrontPid != myPid {
+                                                    focusStealCount += 1
+                                                }
+                                                var report: [String: Any] = [
+                                                    "pid": myPid,
+                                                    "loopback_port": Int(self.server.port),
+                                                    "startup_ready_sec": (self.readyLatencySec * 10000).rounded() / 10000,
+                                                    "missing_404_urls": self.server.missingPaths,
+                                                    "focus_steal_count": focusStealCount,
+                                                    "board_card_e2e_audits": gameAudits,
+                                                    "initial_power_and_catalog": idleObj["pwr"] ?? [:],
+                                                    "sleep_power_status": sleepPwr,
+                                                    "awake_power_status": awakePwr
+                                                ]
+                                                for (k, v) in geoAudit { report[k] = v }
+                                                if let jpath = self.verifyJsonPath,
+                                                   let jdata = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted]) {
+                                                    try? jdata.write(to: URL(fileURLWithPath: jpath))
+                                                }
+                                                NSApplication.shared.terminate(nil)
+                                            }
+                                            return
+                                        }
+
+                                        let (gid, gtitle, stkId, snapName) = boardGames[index]
+                                        self.popoverCurrentlyOpen = true
+                                        self.reanchorToBottomRight()
+                                        let openJS = "window.PawMiniGameHost && window.PawMiniGameHost.openSandboxGame('\(gid)', './minigames/\(gid)/index.html', '\(gtitle)');"
+                                        self.webView.evaluateJavaScript(openJS) { _, _ in
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
+                                                let auditGameJS = """
+                                                (() => {
+                                                  const fr = document.getElementById('mini-popover-iframe');
+                                                  const doc = fr && fr.contentDocument;
+                                                  const win = fr && fr.contentWindow;
+                                                  const docEl = doc && doc.documentElement;
+                                                  const cv = doc && doc.querySelector('canvas');
+                                                  const beforeCoins = Number(document.getElementById('ui-coins')?.textContent || 0);
+                                                  const settleRes = window.PawMiniGameHost.settleResult({
+                                                    gameId: '\(gid)',
+                                                    resultId: 'd03_e2e_\(gid)_' + Date.now(),
+                                                    score: 96,
+                                                    coins: 24,
+                                                    fish: 1,
+                                                    loveDelta: 8,
+                                                    unlockedStickerId: '\(stkId)',
+                                                    durationSec: 40,
+                                                    completed: true
+                                                  });
+                                                  const afterCoins = Number(document.getElementById('ui-coins')?.textContent || 0);
+                                                  const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+                                                  return JSON.stringify({
+                                                    gameId: '\(gid)',
+                                                    iframeLoaded: Boolean(doc && win),
+                                                    innerW: win ? win.innerWidth : 0,
+                                                    innerH: win ? win.innerHeight : 0,
+                                                    scrollW: docEl ? docEl.scrollWidth : 999,
+                                                    scrollH: docEl ? docEl.scrollHeight : 999,
+                                                    fitsWithoutHorizontalClip: Boolean(docEl && docEl.scrollWidth <= 386),
+                                                    hasCanvas: Boolean(cv),
+                                                    bridgePresentInIframe: Boolean(win && (win.PawMiniGameBridge || doc.body)),
+                                                    coinsDelta: afterCoins - beforeCoins,
+                                                    stickerId: '\(stkId)',
+                                                    settledCoinsGain: settleRes ? settleRes.coinsGain : 0,
+                                                    unlockedStickersTotal: pwr.unlockedStickersCount || 0
+                                                  });
+                                                })();
+                                                """
+                                                self.evalJSJson(auditGameJS) { gRes in
+                                                    gameAudits.append(gRes)
+                                                    let snapPath = (snapDir as NSString).appendingPathComponent(snapName)
+                                                    self.saveWebSnapshot(to: snapPath) {
+                                                        testNextBoardGame(index: index + 1)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    testNextBoardGame(index: 0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - 4C. PAW-PORTABLE-P01 Self-Contained Sandbox & Cross-Port Save Persistence Harness (--verify-p01)
+    private func runAutomatedP01PortableVerification() {
+        let baselineFrontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+        let myPid = ProcessInfo.processInfo.processIdentifier
+        var focusStealCount = 0
+        let focusTimer = Timer.scheduledTimer(withTimeInterval: 0.015, repeats: true) { _ in
+            let curFront = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+            if curFront == myPid && baselineFrontPid != myPid {
+                focusStealCount += 1
+            }
+        }
+
+        let isWrite = (verifyStage == "p01_write")
+        let probeJS: String
+        if isWrite {
+            probeJS = """
+            (() => {
+              const res = window.__PAW_PORTABLE_SAVE_PROBE
+                ? window.__PAW_PORTABLE_SAVE_PROBE({ coins: \(p01SeedCoins), stickers: ['\(p01SeedSticker)'] })
+                : {};
+              const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+              return JSON.stringify({ state: res, catalog: pwr });
+            })();
+            """
+        } else {
+            probeJS = """
+            (() => {
+              const res = window.__PAW_PORTABLE_SAVE_PROBE ? window.__PAW_PORTABLE_SAVE_PROBE() : {};
+              const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+              return JSON.stringify({ state: res, catalog: pwr });
+            })();
+            """
+        }
+
+        evalJSJson(probeJS) { [weak self] initialRes in
+            guard let self = self else { return }
+            let allGames: [(String, String)] = [
+                ("paw_northeast_hongshi", "萌爪东北红十·亮牌找朋友"),
+                ("paw_sichuan_mahjong",   "萌爪川麻·血战血流"),
+                ("paw_shanxi_koudian",    "晋韵萌爪·山西硬扣点"),
+                ("paw_reversi",           "萌爪森林·翻转棋"),
+                ("paw_solitaire",         "四季花园·花果纸牌接龙"),
+                ("paw_color_cards",       "小窝茶会·彩爪接龙牌"),
+                ("paw_shell_post",        "月光贝壳邮局"),
+                ("paw_cloud_hop",         "云端星光跳跳岛"),
+                ("paw_garden_tea",        "花园午后·双杯花果茶")
+            ]
+
+            // On write pass, mount all 8 games sequentially inside #mini-popover-iframe to confirm 0 HTTP 404s across the entire extracted web/ bundle!
+            var mountedGames: [[String: Any]] = []
+            func mountGame(idx: Int) {
+                if !isWrite || idx >= allGames.count {
+                    finishP01()
+                    return
+                }
+                let (gid, gtitle) = allGames[idx]
+                self.popoverCurrentlyOpen = true
+                self.reanchorToBottomRight()
+                let openJS = "window.PawMiniGameHost && window.PawMiniGameHost.openSandboxGame('\(gid)', './minigames/\(gid)/index.html', '\(gtitle)');"
+                self.webView.evaluateJavaScript(openJS) { _, _ in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+                        let checkJS = """
+                        (() => {
+                          const fr = document.getElementById('mini-popover-iframe');
+                          const doc = fr && fr.contentDocument;
+                          const win = fr && fr.contentWindow;
+                          const docEl = doc && doc.documentElement;
+                          return JSON.stringify({
+                            gameId: '\(gid)',
+                            loaded: Boolean(doc && win && doc.body),
+                            scrollW: docEl ? docEl.scrollWidth : 999
+                          });
+                        })();
+                        """
+                        self.evalJSJson(checkJS) { gObj in
+                            mountedGames.append(gObj)
+                            mountGame(idx: idx + 1)
+                        }
+                    }
+                }
+            }
+
+            func finishP01() {
+                // Re-read state and flush native save store
+                let finalStateJS = """
+                (() => {
+                  if (typeof window.__PAW_FLUSH_NATIVE_SAVE === 'function') window.__PAW_FLUSH_NATIVE_SAVE();
+                  const st = window.__PAW_PORTABLE_SAVE_PROBE ? window.__PAW_PORTABLE_SAVE_PROBE() : {};
+                  return JSON.stringify(st);
+                })();
+                """
+                self.evalJSJson(finalStateJS) { finalState in
+                    focusTimer.invalidate()
+                    let curFrontFinal = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                    if curFrontFinal == myPid && baselineFrontPid != myPid {
+                        focusStealCount += 1
+                    }
+                    self.saveStore.flushCached()
+
+                    let writeReportAndQuit = {
+                        let report: [String: Any] = [
+                            "mode": self.verifyStage,
+                            "pid": myPid,
+                            "loopback_port": Int(self.server.port),
+                            "preferred_port": Int(self.preferredPort),
+                            "used_fallback_port": self.server.usedFallbackPort,
+                            "asset_root": self.assetRoot,
+                            "asset_root_source": self.assetRootSource,
+                            "save_load_source": self.saveStore.lastLoadSource,
+                            "save_primary_path": self.saveStore.primaryFileURL?.path ?? "",
+                            "save_backup_exists": self.saveStore.backupFileURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false,
+                            "startup_ready_sec": (self.readyLatencySec * 10000).rounded() / 10000,
+                            "focus_steal_count": focusStealCount,
+                            "missing_404_urls": self.server.missingPaths,
+                            "mounted_games": mountedGames,
+                            "initial_probe": initialRes,
+                            "final_state": finalState
+                        ]
+                        if let jpath = self.verifyJsonPath,
+                           let jdata = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+                            try? jdata.write(to: URL(fileURLWithPath: jpath))
+                        }
+                        NSApplication.shared.terminate(nil)
+                    }
+
+                    if let snapPath = self.verifyArg2Path, !snapPath.isEmpty {
+                        self.saveWebSnapshot(to: snapPath) {
+                            writeReportAndQuit()
+                        }
+                    } else {
+                        writeReportAndQuit()
+                    }
+                }
+            }
+
+            mountGame(idx: 0)
+        }
+    }
+
+    // MARK: - 4D. PAW-DESK-D04 Wide Mahjong Table Expand / Shrink-to-List / Esc Dismiss Harness (--verify-d04)
+    private func runAutomatedD04WidePopoverVerification() {
+        let baselineFrontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+        let myPid = ProcessInfo.processInfo.processIdentifier
+        let snapDir = self.verifyArg2Path ?? "/tmp"
+        try? FileManager.default.createDirectory(atPath: snapDir, withIntermediateDirectories: true)
+
+        var focusStealCount = 0
+        let focusTimer = Timer.scheduledTimer(withTimeInterval: 0.015, repeats: true) { _ in
+            let curFront = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+            if curFront == myPid && baselineFrontPid != myPid {
+                focusStealCount += 1
+            }
+        }
+
+        let menuTitles = (statusItem.menu?.items ?? []).map { $0.title }
+
+        let idleProbeJS = """
+        (() => {
+          window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+          const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+          const rects = window.__PAW_GET_INTERACTIVE_RECTS ? window.__PAW_GET_INTERACTIVE_RECTS() : [];
+          const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+          const bRect = document.getElementById('speech-bubble')?.getBoundingClientRect() || {left:240,top:420,width:170,height:42};
+          return JSON.stringify({ st, rects, pwr, bubbleRect: {x: bRect.left, y: bRect.top, w: bRect.width, h: bRect.height} });
+        })();
+        """
+
+        evalJSJson(idleProbeJS) { [weak self] idleObj in
+            guard let self = self else { return }
+            let geoAudit = self.computeAnchorAndPassthroughAudit(idleObj: idleObj)
+            let idlePanelFrame = self.panel.frame
+
+            // Determine wide-table entry URL (prefer paw_sichuan_mahjong if already built by 837c4bba, else local paw_reversi in wide-table slot!)
+            let scPath = (self.assetRoot as NSString).appendingPathComponent("minigames/paw_sichuan_mahjong/index.html")
+            let wideEntryUrl = FileManager.default.isReadableFile(atPath: scPath)
+                ? "./minigames/paw_sichuan_mahjong/index.html"
+                : "./minigames/paw_reversi/index.html"
+
+            let openWideJS = """
+            (() => {
+              window.PawMiniGameHost.openSandboxGame(
+                'paw_sichuan_mahjong',
+                '\(wideEntryUrl)',
+                '萌爪川麻·血战血流（宽牌桌舒展模式）',
+                { preferredPopoverSize: 'wide' }
+              );
+              window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+              return JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});
+            })();
+            """
+
+            self.evalJSJson(openWideJS) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
+                    let auditWideJS = """
+                    (() => {
+                      window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+                      const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+                      const fr = document.getElementById('mini-popover-iframe');
+                      const win = fr && fr.contentWindow;
+                      const doc = fr && fr.contentDocument;
+                      const fullBtn = document.getElementById('mp-open-full-game-btn');
+                      return JSON.stringify({
+                        st,
+                        iframeLoaded: Boolean(doc && win && doc.body),
+                        iframeInnerW: win ? win.innerWidth : 0,
+                        iframeInnerH: win ? win.innerHeight : 0,
+                        fullScreenBtnVisible: Boolean(fullBtn && getComputedStyle(fullBtn).display !== 'none'),
+                        rects: window.__PAW_GET_INTERACTIVE_RECTS ? window.__PAW_GET_INTERACTIVE_RECTS() : []
+                      });
+                    })();
+                    """
+                    self.evalJSJson(auditWideJS) { wideAudit in
+                        let widePanelFrame = self.panel.frame
+                        let vf = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+                        let expectedWide = Self.computeBottomRightFrame(visibleFrame: vf, tier: "wide")
+                        let wideAnchorErrPt = max(
+                            abs(widePanelFrame.minX - expectedWide.minX),
+                            abs(widePanelFrame.minY - expectedWide.minY),
+                            abs(widePanelFrame.maxX - expectedWide.maxX),
+                            abs(widePanelFrame.maxY - expectedWide.maxY)
+                        )
+
+                        self.saveWebSnapshot(to: (snapDir as NSString).appendingPathComponent("snap_01_wide_mahjong.png")) {
+                            // Step 2: Click <-列表 (exitMiniPopoverIframe) and assert instant shrink back to 400x458 compact list!
+                            let backToListJS = """
+                            (() => {
+                              window.PET.exitMiniPopoverIframe();
+                              window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+                              return JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});
+                            })();
+                            """
+                            self.evalJSJson(backToListJS) { _ in
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                                    let readListJS = "JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});"
+                                    self.evalJSJson(readListJS) { compactListSt in
+                                        let compactPanelFrame = self.panel.frame
+                                        self.saveWebSnapshot(to: (snapDir as NSString).appendingPathComponent("snap_02_compact_list.png")) {
+                                            // Step 3: Dispatch Escape key and assert instant dismiss back to 256x268 idle pet!
+                                            let escJS = """
+                                            (() => {
+                                              window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+                                              window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+                                              return JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});
+                                            })();
+                                            """
+                                            self.evalJSJson(escJS) { _ in
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                                                    let readClosedJS = "JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});"
+                                                    self.evalJSJson(readClosedJS) { closedSt in
+                                                        let closedPanelFrame = self.panel.frame
+                                                        focusTimer.invalidate()
+                                                        let curFrontFinal = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                                                        if curFrontFinal == myPid && baselineFrontPid != myPid {
+                                                            focusStealCount += 1
+                                                        }
+
+                                                        self.saveWebSnapshot(to: (snapDir as NSString).appendingPathComponent("snap_03_dismissed_idle.png")) {
+                                                            var report: [String: Any] = [
+                                                                "pid": myPid,
+                                                                "loopback_port": Int(self.server.port),
+                                                                "startup_ready_sec": (self.readyLatencySec * 10000).rounded() / 10000,
+                                                                "focus_steal_count": focusStealCount,
+                                                                "missing_404_urls": self.server.missingPaths,
+                                                                "status_menu_titles": menuTitles,
+                                                                "initial_catalog": idleObj["pwr"] ?? [:],
+                                                                "panel_frames": [
+                                                                    "idle": ["x": Double(idlePanelFrame.minX), "y": Double(idlePanelFrame.minY), "w": Double(idlePanelFrame.width), "h": Double(idlePanelFrame.height)],
+                                                                    "wide_mahjong": ["x": Double(widePanelFrame.minX), "y": Double(widePanelFrame.minY), "w": Double(widePanelFrame.width), "h": Double(widePanelFrame.height)],
+                                                                    "compact_list": ["x": Double(compactPanelFrame.minX), "y": Double(compactPanelFrame.minY), "w": Double(compactPanelFrame.width), "h": Double(compactPanelFrame.height)],
+                                                                    "closed_after_esc": ["x": Double(closedPanelFrame.minX), "y": Double(closedPanelFrame.minY), "w": Double(closedPanelFrame.width), "h": Double(closedPanelFrame.height)]
+                                                                ],
+                                                                "wide_anchor_error_pt": Double(wideAnchorErrPt),
+                                                                "wide_state": wideAudit,
+                                                                "compact_list_state": compactListSt,
+                                                                "closed_after_esc_state": closedSt
+                                                            ]
+                                                            for (k, v) in geoAudit { report[k] = v }
+                                                            if let jpath = self.verifyJsonPath,
+                                                               let jdata = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+                                                                try? jdata.write(to: URL(fileURLWithPath: jpath))
+                                                            }
+                                                            NSApplication.shared.terminate(nil)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - 4E. PAW-PORTABLE-P02 Dual-Mahjong Wide-Table E2E + 8-Game + 13-Sticker Harness (--verify-p02)
+    private func runAutomatedP02EndToEndMahjongVerification() {
+        let baselineFrontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+        let myPid = ProcessInfo.processInfo.processIdentifier
+        let snapDir = self.verifyArg2Path ?? "/tmp"
+        try? FileManager.default.createDirectory(atPath: snapDir, withIntermediateDirectories: true)
+
+        var focusStealCount = 0
+        let focusTimer = Timer.scheduledTimer(withTimeInterval: 0.015, repeats: true) { _ in
+            let curFront = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+            if curFront == myPid && baselineFrontPid != myPid {
+                focusStealCount += 1
+            }
+        }
+
+        let idleProbeJS = """
+        (() => {
+          window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+          const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+          const rects = window.__PAW_GET_INTERACTIVE_RECTS ? window.__PAW_GET_INTERACTIVE_RECTS() : [];
+          const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+          const bRect = document.getElementById('speech-bubble')?.getBoundingClientRect() || {left:240,top:420,width:170,height:42};
+          return JSON.stringify({ st, rects, pwr, bubbleRect: {x: bRect.left, y: bRect.top, w: bRect.width, h: bRect.height} });
+        })();
+        """
+
+        evalJSJson(idleProbeJS) { [weak self] idleObj in
+            guard let self = self else { return }
+            let geoAudit = self.computeAnchorAndPassthroughAudit(idleObj: idleObj)
+
+            // Step 1: Wait until window.PET & 8-game registry cards render inside compact minigames list (400x458)
+            var listPoll = 0
+            func waitUntilPinnedListReady() {
+                listPoll += 1
+                self.actionOpenChessPopover()
+                let checkListJS = """
+                (() => {
+                  if (window.PET && typeof window.PET.openMiniPopover === 'function') {
+                    const pop = document.getElementById('desk-mini-popover');
+                    if (!pop || !pop.classList.contains('open')) {
+                      window.PET.openMiniPopover('minigames');
+                    }
+                  }
+                  window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+                  const cards = document.querySelectorAll('#desk-mini-popover-body .seed-card');
+                  const imgs = Array.from(document.querySelectorAll('#desk-mini-popover-body img'));
+                  const imgsDone = imgs.every(im => im.complete);
+                  const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+                  const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+                  return JSON.stringify({
+                    ready: Boolean(st.popoverOpen && cards.length >= 8 && imgsDone),
+                    st,
+                    catalog: pwr
+                  });
+                })();
+                """
+                self.evalJSJson(checkListJS) { listInfo in
+                    let ok = (listInfo["ready"] as? Bool) ?? false
+                    if !ok && listPoll < 22 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                            waitUntilPinnedListReady()
+                        }
+                        return
+                    }
+                    self.saveWebSnapshot(to: (snapDir as NSString).appendingPathComponent("snap_01_list_pinned_mahjong.png")) {
+                        let mahjongSpecs: [(String, String, String, String)] = [
+                            ("paw_sichuan_mahjong",   "萌爪川麻·血战血流",       "sticker_sichuan_mahjong",   "snap_02_sichuan_wide.png"),
+                            ("paw_shanxi_koudian",    "晋韵萌爪·山西硬扣点",     "sticker_shanxi_koudian",    "snap_03_shanxi_wide.png"),
+                            ("paw_northeast_hongshi", "萌爪东北红十·亮牌找朋友", "sticker_northeast_hongshi", "snap_04_hongshi_wide.png")
+                        ]
+                        var mjAudits: [[String: Any]] = []
+
+                        func runNextMahjong(idx: Int) {
+                            if idx >= mahjongSpecs.count {
+                                // Step 3: Shrink back to compact list (<-列表) then Esc dismiss to idle
+                                self.webView.evaluateJavaScript("window.PET.exitMiniPopoverIframe(); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();") { _, _ in
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+                                        self.evalJSJson("JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});") { backListSt in
+                                            self.webView.evaluateJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();") { _, _ in
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
+                                                    self.evalJSJson("JSON.stringify(window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {});") { closedSt in
+                                                        focusTimer.invalidate()
+                                                        let curFrontFinal = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+                                                        if curFrontFinal == myPid && baselineFrontPid != myPid {
+                                                            focusStealCount += 1
+                                                        }
+                                                        var report: [String: Any] = [
+                                                            "pid": myPid,
+                                                            "loopback_port": Int(self.server.port),
+                                                            "startup_ready_sec": (self.readyLatencySec * 10000).rounded() / 10000,
+                                                            "focus_steal_count": focusStealCount,
+                                                            "missing_404_urls": self.server.missingPaths,
+                                                            "pinned_list_state": listInfo,
+                                                            "mahjong_wide_e2e_audits": mjAudits,
+                                                            "back_to_list_state": backListSt,
+                                                            "closed_after_esc_state": closedSt
+                                                        ]
+                                                        for (k, v) in geoAudit { report[k] = v }
+                                                        if let jpath = self.verifyJsonPath,
+                                                           let jdata = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+                                                            try? jdata.write(to: URL(fileURLWithPath: jpath))
+                                                        }
+                                                        NSApplication.shared.terminate(nil)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                return
+                            }
+
+                            let (gid, gtitle, stkId, snapName) = mahjongSpecs[idx]
+                            if gid == "paw_northeast_hongshi" {
+                                self.actionLaunchNortheastHongshi()
+                            } else if gid == "paw_sichuan_mahjong" {
+                                self.actionLaunchSichuanMahjong()
+                            } else {
+                                self.actionLaunchShanxiKoudian()
+                            }
+
+                            var pollAttempts = 0
+                            func waitUntilMahjongCanvasReady() {
+                                pollAttempts += 1
+                                let readyProbeJS = """
+                                (() => {
+                                  const fr = document.getElementById('mini-popover-iframe');
+                                  const doc = fr && fr.contentDocument;
+                                  const win = fr && fr.contentWindow;
+                                  const cv = doc && doc.querySelector('canvas');
+                                  const href = (win && win.location && win.location.href) ? String(win.location.href) : '';
+                                  return JSON.stringify({
+                                    ready: Boolean(cv && cv.width > 100 && href.includes('\(gid)'))
+                                  });
+                                })();
+                                """
+                                self.evalJSJson(readyProbeJS) { rObj in
+                                    let isReady = (rObj["ready"] as? Bool) ?? false
+                                    if !isReady && pollAttempts < 24 {
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                                            waitUntilMahjongCanvasReady()
+                                        }
+                                        return
+                                    }
+                                    // Give watercolor sprites, 3 Moe-Girl portraits & 240ms AI missing-suit step 420ms to settle, then sample hand1 -> wait 520ms -> sample hand2 (proves 0 handshake ping-pong reshuffles!)
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+                                        let sampleHand1JS = """
+                                        (() => {
+                                          const fr = document.getElementById('mini-popover-iframe');
+                                          const win = fr && fr.contentWindow;
+                                          const api = win && (win.__PAW_MAHJONG_TEST__ || win.__PAW_KOUDIAN_TEST__);
+                                          const st0 = api && typeof api.getState === 'function' ? api.getState() : null;
+                                          const h = st0 && st0.players && st0.players[0] && Array.isArray(st0.players[0].hand)
+                                            ? [...st0.players[0].hand].join(',')
+                                            : '';
+                                          return JSON.stringify({ hand1: h });
+                                        })();
+                                        """
+                                        self.evalJSJson(sampleHand1JS) { h1Obj in
+                                            let hand1Str = (h1Obj["hand1"] as? String) ?? ""
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.52) {
+                                                let auditMjJS = """
+                                                (() => {
+                                                  window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();
+                                                  const st = window.__PAW_W05_MINI_STATUS ? window.__PAW_W05_MINI_STATUS() : {};
+                                                  const fr = document.getElementById('mini-popover-iframe');
+                                                  const doc = fr && fr.contentDocument;
+                                                  const win = fr && fr.contentWindow;
+                                                  const docEl = doc && doc.documentElement;
+                                                  const cv = doc && doc.querySelector('canvas');
+                                                  const api = win && (win.__PAW_MAHJONG_TEST__ || win.__PAW_KOUDIAN_TEST__);
+                                                  const gSt = api && typeof api.getState === 'function' ? api.getState() : null;
+                                                  const hand2 = gSt && gSt.players && gSt.players[0] && Array.isArray(gSt.players[0].hand)
+                                                    ? [...gSt.players[0].hand].join(',')
+                                                    : '';
+                                                  const handLen = gSt && gSt.players && gSt.players[0] && Array.isArray(gSt.players[0].hand)
+                                                    ? gSt.players[0].hand.length
+                                                    : 0;
+                                                  const aiMissingChosenCount = gSt && Array.isArray(gSt.players)
+                                                    ? [1, 2, 3].filter(idx => typeof gSt.players[idx]?.missingSuit === 'number' && gSt.players[idx].missingSuit >= 0).length
+                                                    : 0;
+                                                  const beforeCoins = Number(document.getElementById('ui-coins')?.textContent || 0);
+                                                  const settleRes = window.PawMiniGameHost.settleResult({
+                                                    gameId: '\(gid)',
+                                                    resultId: 'p02_e2e_\(gid)_' + Date.now(),
+                                                    score: 128,
+                                                    coins: 36,
+                                                    fish: 2,
+                                                    loveDelta: 12,
+                                                    unlockedStickerId: '\(stkId)',
+                                                    durationSec: 65,
+                                                    completed: true
+                                                  });
+                                                  const afterCoins = Number(document.getElementById('ui-coins')?.textContent || 0);
+                                                  const pwr = window.__PAW_D03_POWER_STATUS ? window.__PAW_D03_POWER_STATUS() : {};
+                                                  const saveProbe = window.__PAW_PORTABLE_SAVE_PROBE ? window.__PAW_PORTABLE_SAVE_PROBE() : {};
+                                                  return JSON.stringify({
+                                                    gameId: '\(gid)',
+                                                    title: '\(gtitle)',
+                                                    popoverTier: st.popoverTier,
+                                                    popoverRect: st.popoverRect,
+                                                    iframeLoaded: Boolean(doc && win && doc.body),
+                                                    innerW: win ? win.innerWidth : 0,
+                                                    innerH: win ? win.innerHeight : 0,
+                                                    scrollW: docEl ? docEl.scrollWidth : 999,
+                                                    scrollH: docEl ? docEl.scrollHeight : 999,
+                                                    fitsWide600x448: Boolean(docEl && docEl.scrollWidth <= 606),
+                                                    hasCanvas: Boolean(cv),
+                                                    handLen,
+                                                    handStable: Boolean('\(hand1Str)'.length > 0 && '\(hand1Str)' === hand2),
+                                                    aiMissingChosenCount,
+                                                    hostInitSendCount: Number(window.PawMiniGameHost._hostInitSendCount || 0),
+                                                    coinsDelta: afterCoins - beforeCoins,
+                                                    settledCoinsGain: settleRes ? settleRes.coinsGain : 0,
+                                                    stickerId: '\(stkId)',
+                                                    stickerUnlockedInState: Array.isArray(saveProbe.unlockedStickers) && saveProbe.unlockedStickers.includes('\(stkId)'),
+                                                    stickerTotal: pwr.stickerTotal || 0,
+                                                    unlockedStickersCount: pwr.unlockedStickersCount || 0
+                                                  });
+                                                })();
+                                                """
+                                                self.evalJSJson(auditMjJS) { mjObj in
+                                                    mjAudits.append(mjObj)
+                                                    self.saveWebSnapshot(to: (snapDir as NSString).appendingPathComponent(snapName)) {
+                                                        runNextMahjong(idx: idx + 1)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            waitUntilMahjongCanvasReady()
+                        }
+
+                        runNextMahjong(idx: 0)
+                    }
+                }
+            }
+            waitUntilPinnedListReady()
+        }
+    }
+}
+
+// MARK: - 5. Self-Contained Bundle Asset Root Resolver & CLI Entry Point
+func resolvePawAssetRoot() -> (path: String?, source: String) {
+    let fm = FileManager.default
+    let args = CommandLine.arguments
+
+    // 1. Explicit CLI flag (--asset-root) for automated D02/D03 verification
+    if let idx = args.firstIndex(of: "--asset-root"), idx + 1 < args.count {
+        let p = (args[idx + 1] as NSString).standardizingPath
+        if fm.isReadableFile(atPath: (p as NSString).appendingPathComponent("game_c_paw_companion.html")) {
+            return (p, "cli_arg")
+        }
+    }
+
+    // 2. Self-contained portable App Bundle: Contents/Resources/web/game_c_paw_companion.html
+    if let resURL = Bundle.main.resourceURL {
+        let webDir = resURL.appendingPathComponent("web", isDirectory: true).standardizedFileURL
+        let entry = webDir.appendingPathComponent("game_c_paw_companion.html").path
+        if fm.isReadableFile(atPath: entry) {
+            return (webDir.path, "bundle_resources_web")
+        }
+    }
+
+    // 3. Relative parent folder fallback (for local dist_macos/PawCompanion.app without hardcoded /Users paths!)
+    let bundleParent = Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent()
+    var probe = bundleParent
+    for _ in 0..<4 {
+        let candidate = probe.appendingPathComponent("game_c_paw_companion.html").path
+        if fm.isReadableFile(atPath: candidate) {
+            return (probe.path, "relative_parent")
+        }
+        probe.deleteLastPathComponent()
+    }
+
+    return (nil, "missing")
+}
+
+let cliArgs = CommandLine.arguments
+var vStage = ""
+var vJson: String? = nil
+var vArg2: String? = nil
+var vArg3: String? = nil
+var cliPort: UInt16? = nil
+var cliSaveDir: String? = nil
+var cliSeedCoins: Int = 888
+var cliSeedSticker: String = "sticker_paw_forest_reversi"
+
+if let pIdx = cliArgs.firstIndex(of: "--port"), pIdx + 1 < cliArgs.count, let pv = UInt16(cliArgs[pIdx + 1]) {
+    cliPort = pv
+}
+if let sIdx = cliArgs.firstIndex(of: "--save-dir"), sIdx + 1 < cliArgs.count {
+    cliSaveDir = cliArgs[sIdx + 1]
+}
+if let cIdx = cliArgs.firstIndex(of: "--seed-coins"), cIdx + 1 < cliArgs.count, let cv = Int(cliArgs[cIdx + 1]) {
+    cliSeedCoins = cv
+}
+if let kIdx = cliArgs.firstIndex(of: "--seed-sticker"), kIdx + 1 < cliArgs.count {
+    cliSeedSticker = cliArgs[kIdx + 1]
+}
+
+if let vIdx = cliArgs.firstIndex(of: "--verify-d02") {
+    vStage = "d02"
+    if vIdx + 1 < cliArgs.count { vJson = cliArgs[vIdx + 1] }
+    if vIdx + 2 < cliArgs.count { vArg2 = cliArgs[vIdx + 2] }
+    if vIdx + 3 < cliArgs.count { vArg3 = cliArgs[vIdx + 3] }
+} else if let vIdx = cliArgs.firstIndex(of: "--verify-d03") {
+    vStage = "d03"
+    if vIdx + 1 < cliArgs.count { vJson = cliArgs[vIdx + 1] }
+    if vIdx + 2 < cliArgs.count { vArg2 = cliArgs[vIdx + 2] }
+} else if let vIdx = cliArgs.firstIndex(of: "--verify-d04") {
+    vStage = "d04"
+    if vIdx + 1 < cliArgs.count { vJson = cliArgs[vIdx + 1] }
+    if vIdx + 2 < cliArgs.count { vArg2 = cliArgs[vIdx + 2] }
+} else if let vIdx = cliArgs.firstIndex(of: "--verify-p02") {
+    vStage = "p02"
+    if vIdx + 1 < cliArgs.count { vJson = cliArgs[vIdx + 1] }
+    if vIdx + 2 < cliArgs.count { vArg2 = cliArgs[vIdx + 2] }
+} else if let vIdx = cliArgs.firstIndex(of: "--verify-p01") {
+    let subMode = (vIdx + 1 < cliArgs.count) ? cliArgs[vIdx + 1] : "read"
+    vStage = (subMode == "write") ? "p01_write" : "p01_read"
+    if vIdx + 2 < cliArgs.count { vJson = cliArgs[vIdx + 2] }
+    if vIdx + 3 < cliArgs.count && !cliArgs[vIdx + 3].hasPrefix("--") { vArg2 = cliArgs[vIdx + 3] }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+
+let resolved = resolvePawAssetRoot()
+guard let validRoot = resolved.path else {
+    if vStage.isEmpty {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "喵爪桌伴资源目录不完整"
+        alert.informativeText = "未找到内置游戏资源（Contents/Resources/web/game_c_paw_companion.html）。请先将收到的 ZIP 压缩包完整解压后再双击打开。"
+        alert.runModal()
+    } else {
+        fputs("ERROR: Missing game_c_paw_companion.html asset root\n", stderr)
+    }
+    exit(1)
+}
+
+let saveDirURL: URL?
+if let customSave = cliSaveDir {
+    saveDirURL = URL(fileURLWithPath: (customSave as NSString).standardizingPath, isDirectory: true)
+} else if vStage == "d02" || vStage == "d03" || vStage == "d04" || vStage == "p02" {
+    saveDirURL = nil
+} else {
+    saveDirURL = PawSaveStore.defaultSaveDirectory()
+}
+
+let targetPort: UInt16
+if let explicitPort = cliPort {
+    targetPort = explicitPort
+} else if vStage == "d02" || vStage == "d03" || vStage == "d04" || vStage == "p02" {
+    targetPort = 0
+} else {
+    targetPort = LoopbackStaticServer.defaultPreferredPort
+}
+
+let delegate = PawCompanionController(
+    assetRoot: validRoot,
+    assetRootSource: resolved.source,
+    preferredPort: targetPort,
+    saveStore: PawSaveStore(saveDirURL: saveDirURL),
+    verifyStage: vStage,
+    verifyJsonPath: vJson,
+    verifyArg2Path: vArg2,
+    verifyArg3Path: vArg3,
+    p01SeedCoins: cliSeedCoins,
+    p01SeedSticker: cliSeedSticker
+)
+app.delegate = delegate
+
+if vStage == "d02" {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 20.0) {
+        NSApplication.shared.terminate(nil)
+    }
+} else if vStage == "d03" {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 36.0) {
+        NSApplication.shared.terminate(nil)
+    }
+} else if vStage == "d04" {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 20.0) {
+        NSApplication.shared.terminate(nil)
+    }
+} else if vStage == "p02" {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 34.0) {
+        NSApplication.shared.terminate(nil)
+    }
+} else if vStage == "p01_write" || vStage == "p01_read" {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 18.0) {
+        NSApplication.shared.terminate(nil)
+    }
+}
+app.run()

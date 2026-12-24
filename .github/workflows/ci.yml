@@ -1,0 +1,27 @@
+name: Paw Companion Collab CI
+
+on:
+  push:
+    branches: [main, master, "feat/**", "fix/**", "polish/**"]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify-full-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run zero-secret, JS syntax & WeChat Zero-DOM 15-page sandbox gates
+        run: python3 scripts/verify_collab_ci.py

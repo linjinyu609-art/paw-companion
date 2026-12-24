@@ -1,0 +1,203 @@
+{
+  "prop_tea_table": {
+    "width": 978,
+    "height": 1024,
+    "long_edge": 1024,
+    "fill_pct": 43.12,
+    "semi_edge_px": 15305,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "prop_gramophone": {
+    "width": 671,
+    "height": 1024,
+    "long_edge": 1024,
+    "fill_pct": 51.67,
+    "semi_edge_px": 10485,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "aquarium_back": {
+    "width": 1024,
+    "height": 1016,
+    "long_edge": 1024,
+    "fill_pct": 68.45,
+    "semi_edge_px": 10192,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "aquarium_front_glass": {
+    "width": 1024,
+    "height": 1016,
+    "long_edge": 1024,
+    "fill_pct": 16.0,
+    "semi_edge_px": 173552,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0,
+    "center60_mean_alpha": 0.0905
+  },
+  "vase_celadon": {
+    "width": 414,
+    "height": 512,
+    "long_edge": 512,
+    "fill_pct": 62.6,
+    "semi_edge_px": 3580,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "vase_rose": {
+    "width": 340,
+    "height": 512,
+    "long_edge": 512,
+    "fill_pct": 62.53,
+    "semi_edge_px": 3242,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "vase_cream": {
+    "width": 363,
+    "height": 512,
+    "long_edge": 512,
+    "fill_pct": 65.49,
+    "semi_edge_px": 2958,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "vase_sky": {
+    "width": 387,
+    "height": 512,
+    "long_edge": 512,
+    "fill_pct": 59.82,
+    "semi_edge_px": 4660,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "hat_bow": {
+    "width": 512,
+    "height": 463,
+    "long_edge": 512,
+    "fill_pct": 57.32,
+    "semi_edge_px": 5598,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "hat_sakura": {
+    "width": 512,
+    "height": 510,
+    "long_edge": 512,
+    "fill_pct": 31.19,
+    "semi_edge_px": 8358,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "hat_phd": {
+    "width": 512,
+    "height": 367,
+    "long_edge": 512,
+    "fill_pct": 44.73,
+    "semi_edge_px": 3515,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "hat_crown": {
+    "width": 512,
+    "height": 374,
+    "long_edge": 512,
+    "fill_pct": 46.81,
+    "semi_edge_px": 5197,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_crucian": {
+    "width": 512,
+    "height": 362,
+    "long_edge": 512,
+    "fill_pct": 45.73,
+    "semi_edge_px": 3698,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_shrimp": {
+    "width": 512,
+    "height": 359,
+    "long_edge": 512,
+    "fill_pct": 29.31,
+    "semi_edge_px": 10325,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_koi": {
+    "width": 512,
+    "height": 359,
+    "long_edge": 512,
+    "fill_pct": 51.11,
+    "semi_edge_px": 3905,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_puffer": {
+    "width": 512,
+    "height": 395,
+    "long_edge": 512,
+    "fill_pct": 56.82,
+    "semi_edge_px": 3984,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_goldcrab": {
+    "width": 512,
+    "height": 323,
+    "long_edge": 512,
+    "fill_pct": 52.99,
+    "semi_edge_px": 6156,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_jellyfish": {
+    "width": 512,
+    "height": 469,
+    "long_edge": 512,
+    "fill_pct": 39.05,
+    "semi_edge_px": 9476,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_miniwhale": {
+    "width": 512,
+    "height": 310,
+    "long_edge": 512,
+    "fill_pct": 48.6,
+    "semi_edge_px": 3093,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  },
+  "fish_dragonkoi": {
+    "width": 512,
+    "height": 396,
+    "long_edge": 512,
+    "fill_pct": 46.87,
+    "semi_edge_px": 5605,
+    "green_spill_px": 0,
+    "green_spill_pct": 0.0,
+    "border_clipped_px": 0
+  }
+}

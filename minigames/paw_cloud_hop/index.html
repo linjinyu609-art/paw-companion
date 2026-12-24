@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>云端星光跳跳岛 — 喵爪桌伴治愈微游戏</title>
+<style>
+  :root {
+    --sky-top: #162447;
+    --sky-mid: #1f3a68;
+    --sky-btm: #0e172c;
+    --accent: #38bdf8;
+    --panel: rgba(15, 25, 48, 0.84);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-btm) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    transition: background 0.55s ease;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    max-width: 1080px; margin: 0 auto; padding: 12px 16px; gap: 10px;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 16px; padding: 9px 14px; backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .island-pill {
+    font-size: 13px; font-weight: 800; padding: 4px 11px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2); border: 1px solid var(--accent); color: #fff;
+  }
+  .char-tag {
+    font-size: 12.5px; color: #fde68a; font-weight: 600;
+    background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.32);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .stats {
+    display: flex; align-items: center; gap: 14px; font-size: 13.5px; font-weight: 700; flex-wrap: wrap;
+  }
+  .stat-item b { font-size: 15px; color: #fef08a; }
+  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px;
+    background: rgba(30, 41, 59, 0.78); color: var(--text);
+    font-size: 12px; font-weight: 600; padding: 6px 10px;
+    transition: transform 0.12s, border-color 0.12s, background 0.15s;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.active-char { border-color: #fde047; background: rgba(250, 204, 21, 0.18); }
+  button.primary {
+    background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+    color: #061523; border: none; font-weight: 800; padding: 7px 14px; font-size: 13px;
+  }
+  .stage-box {
+    position: relative; flex: 1; min-height: 300px;
+    border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+    background: radial-gradient(circle at 50% 15%, rgba(254, 240, 138, 0.08), rgba(8, 13, 27, 0.56) 78%);
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .footer-tip {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 12px; color: var(--muted); padding: 0 4px;
+  }
+  .result-modal {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    background: rgba(8, 13, 26, 0.82); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .result-modal.open { display: flex; }
+  .result-card {
+    width: 100%; max-width: 435px; background: linear-gradient(160deg, #172546, #0f172a);
+    border: 1.5px solid rgba(250, 204, 21, 0.48); border-radius: 22px;
+    padding: 22px 24px; text-align: center; box-shadow: 0 22px 55px rgba(0, 0, 0, 0.58);
+  }
+  .result-card h2 { margin: 6px 0 4px; font-size: 22px; color: #fef08a; }
+  .result-sub { font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
+  .reward-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+  }
+  .reward-cell {
+    background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 13px; padding: 10px 8px;
+  }
+  .reward-cell .val { font-size: 19px; font-weight: 800; color: #4ade80; display: block; }
+  .reward-cell .lbl { font-size: 11.5px; color: #94a3b8; }
+  .sticker-banner {
+    display: none; align-items: center; justify-content: center; gap: 10px;
+    background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.52);
+    border-radius: 14px; padding: 9px 12px; margin-bottom: 14px; font-size: 12.5px; color: #e0f2fe;
+  }
+  .sticker-banner.show { display: flex; }
+  .sticker-banner img { width: 44px; height: 44px; object-fit: contain; }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: #080d18; color: #94a3b8;
+    align-items: flex-end; justify-content: space-between; padding: 14px 22px; font-size: 12.5px;
+  }
+  #boss-overlay.active { display: flex; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="island-pill">☁️ 云端星光跳跳岛</span>
+      <span class="char-tag" id="ui-char-theme">🐳 汐汐 · 踏浪水纹泡泡祥云</span>
+    </div>
+    <div class="stats">
+      <span class="stat-item">云朵步数: <b id="ui-energy">30</b> 步</span>
+      <span class="stat-item">已摘星灯: <b id="ui-stars">0</b>/8 盏</span>
+      <span class="stat-item">赏景时间: <b id="ui-timer">50.0</b>s</span>
+      <span class="stat-item">得分: <b id="ui-score">0</b></span>
+    </div>
+    <div class="toolbar">
+      <button type="button" data-char="whale" class="active-char">🐳 汐汐</button>
+      <button type="button" data-char="cat">🐱 奶橘</button>
+      <button type="button" data-char="fox">🦊 雪团</button>
+      <button type="button" id="btn-mute">🔊 音效</button>
+      <button type="button" id="btn-restart">↻ 重开一局</button>
+    </div>
+  </div>
+
+  <div class="stage-box" id="stage-box">
+    <canvas id="cloud-canvas"></canvas>
+
+    <div class="result-modal" id="result-modal">
+      <div class="result-card">
+        <div style="font-size:12.5px;color:#93c5fd;font-weight:700;" id="res-badge">🌟 云端漫游纪念回执</div>
+        <h2 id="res-title">星光许愿灯圆满点亮！</h2>
+        <div class="result-sub" id="res-desc">共摘取 8/8 盏星光许愿灯 · 借顺风微风 4 次 · 得分 800</div>
+
+        <div class="sticker-banner" id="res-sticker-box">
+          <img id="res-sticker-img" alt="云端摘星旅行贴纸" src="./assets/sticker_starlight_cloud_hop.png" />
+          <div style="text-align:left;">
+            <div style="font-weight:800;color:#fde047;">✨ 解锁《云端摘星旅行贴纸》！</div>
+            <div id="res-sticker-text">已通过 PawMiniGameBridge 同步至桌宠收集手账</div>
+          </div>
+        </div>
+
+        <div class="reward-grid">
+          <div class="reward-cell">
+            <span class="val" id="res-coins">+35</span>
+            <span class="lbl">🪙 萌爪币</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-fish">+2</span>
+            <span class="lbl">🐟 小鱼干</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-love">+21</span>
+            <span class="lbl">💗 亲密度</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">
+          <button type="button" class="primary" id="btn-play-again">▶ 再去云端漫游</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-tip">
+    <span id="ui-hint">💡 点击高亮相邻祥云（或按方向键 / WASD）踏步摘星；踩上风铃「顺风微风云」返还 +1 步能量！</span>
+    <span>按 <b>Tab</b> 键一键静默收起（后台 0 绘制节能）</span>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <span>☁️ 《云端星光跳跳岛》已静默休眠（0 GPU 绘制）</span>
+  <span>按 <b>Tab</b> 键返回云端</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+  import {
+    GAME_ID,
+    GAME_VERSION,
+    GAME_TITLE,
+    GRID_SIZE,
+    MAX_STARS,
+    CloudHopSession,
+    chooseTailwindShortestStep,
+    simulateSingleGame,
+    manhattan,
+  } from "./game_core.mjs";
+
+  const CHAR_THEMES = {
+    whale: {
+      label: "🐳 汐汐 · 踏浪水纹泡泡祥云",
+      skyTop: "#13294b",
+      skyMid: "#1c446e",
+      skyBtm: "#0b172a",
+      accent: "#38bdf8",
+      cloudSprite: "cloud_whale",
+      avatarSrc: "../../assets_clean/whale_idle.png",
+      harpOffsetHz: 0,
+    },
+    cat: {
+      label: "🐱 奶橘 · 暖霞肉垫棉花糖云",
+      skyTop: "#331e38",
+      skyMid: "#4d2c44",
+      skyBtm: "#191124",
+      accent: "#fb923c",
+      cloudSprite: "cloud_cat",
+      avatarSrc: "../../assets_clean/cat_idle.png",
+      harpOffsetHz: 1,
+    },
+    fox: {
+      label: "🦊 雪团 · 极光碎雪冰晶祥云",
+      skyTop: "#1b1a44",
+      skyMid: "#2d2863",
+      skyBtm: "#0d0f26",
+      accent: "#e879f9",
+      cloudSprite: "cloud_fox",
+      avatarSrc: "../../assets_clean/fox_idle.png",
+      harpOffsetHz: 2,
+    },
+  };
+
+  // 五声音阶竖琴泛音频率表
+  const HARP_PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+
+  const canvas = document.getElementById("cloud-canvas");
+  const ctx = canvas.getContext("2d");
+  const stageBox = document.getElementById("stage-box");
+  const uiCharTheme = document.getElementById("ui-char-theme");
+  const uiEnergy = document.getElementById("ui-energy");
+  const uiStars = document.getElementById("ui-stars");
+  const uiTimer = document.getElementById("ui-timer");
+  const uiScore = document.getElementById("ui-score");
+  const uiHint = document.getElementById("ui-hint");
+  const btnMute = document.getElementById("btn-mute");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnPlayAgain = document.getElementById("btn-play-again");
+  const resultModal = document.getElementById("result-modal");
+  const bossOverlay = document.getElementById("boss-overlay");
+
+  const audio = new PawSynthAudio(false);
+  const particles = new ParticlePool(130);
+  const floatTexts = new FloatingTextPool(32);
+
+  // 加载吉卜力水彩祥云、风铃、星灯精灵及三角色原画立绘
+  const ASSET_URLS = {
+    cloud_whale: "./assets/cloud_whale.png",
+    cloud_cat: "./assets/cloud_cat.png",
+    cloud_fox: "./assets/cloud_fox.png",
+    breeze_swirl: "./assets/breeze_swirl.png",
+    star_lantern: "./assets/star_lantern.png",
+    sticker: "./assets/sticker_starlight_cloud_hop.png",
+    avatar_whale: "../../assets_clean/whale_idle.png",
+    avatar_cat: "../../assets_clean/cat_idle.png",
+    avatar_fox: "../../assets_clean/fox_idle.png",
+  };
+  const images = {};
+  for (const [k, url] of Object.entries(ASSET_URLS)) {
+    const im = new Image();
+    im.src = url;
+    images[k] = im;
+  }
+
+  let width = 820;
+  let height = 470;
+  let activeCharId = "whale";
+  let session = new CloudHopSession(Date.now() & 0x7fffffff);
+  let settledThisRun = false;
+  let settleDelayTimer = 0;
+
+  // 角色跳跃平滑抛物线插值状态
+  const hopAnim = {
+    fromR: 2,
+    fromC: 2,
+    toR: 2,
+    toC: 2,
+    t: 1, // 0..1
+  };
+
+  // 背景星尘微光
+  const bgStars = Array.from({ length: 38 }, (_, i) => ({
+    rx: ((i * 73) % 97) / 97,
+    ry: ((i * 41) % 89) / 89,
+    r: 1 + (i % 3) * 0.7,
+    phase: i * 0.8,
+  }));
+
+  function playHarpStarChord(starCount) {
+    const theme = CHAR_THEMES[activeCharId] || CHAR_THEMES.whale;
+    const baseIdx = Math.min(HARP_PENTATONIC.length - 3, Math.max(0, starCount - 1 + theme.harpOffsetHz));
+    audio.playMarimba(HARP_PENTATONIC[baseIdx], 0.72);
+    setTimeout(() => audio.playMarimba(HARP_PENTATONIC[baseIdx + 2], 0.56), 65);
+    setTimeout(() => audio.playSparkle(), 120);
+  }
+
+  function playWindChimeGlide() {
+    if (activeCharId === "whale") {
+      audio.playBubble(460, 0.55);
+    } else {
+      audio.playMarimba(1046.5, 0.45);
+    }
+    setTimeout(() => audio.playMarimba(1318.51, 0.48), 55);
+  }
+
+  function applyCharTheme() {
+    const t = CHAR_THEMES[activeCharId] || CHAR_THEMES.whale;
+    document.documentElement.style.setProperty("--sky-top", t.skyTop);
+    document.documentElement.style.setProperty("--sky-mid", t.skyMid);
+    document.documentElement.style.setProperty("--sky-btm", t.skyBtm);
+    document.documentElement.style.setProperty("--accent", t.accent);
+    uiCharTheme.textContent = t.label;
+    document.querySelectorAll("button[data-char]").forEach((b) => {
+      b.classList.toggle("active-char", b.dataset.char === activeCharId);
+    });
+  }
+
+  function syncHud() {
+    uiEnergy.textContent = String(session.energy);
+    uiStars.textContent = String(session.starsCollected);
+    uiTimer.textContent = session.timeLeftSec.toFixed(1);
+    uiScore.textContent = String(session.starsCollected * 100);
+  }
+
+  const bridge = createPawBridge({
+    gameId: GAME_ID,
+    version: GAME_VERSION,
+    title: GAME_TITLE,
+    onInit(state) {
+      activeCharId = CHAR_THEMES[state.charId] ? state.charId : "whale";
+      applyCharTheme();
+      startNewGame(state.seed);
+    },
+    onMuteChange(muted) {
+      audio.setMuted(muted);
+      btnMute.textContent = muted ? "🔇 静音" : "🔊 音效";
+    },
+    onBossToggle(hidden) {
+      bossOverlay.classList.toggle("active", hidden);
+    },
+  });
+
+  function startNewGame(customSeed) {
+    const nextSeed = Number.isFinite(Number(customSeed))
+      ? Number(customSeed) >>> 0
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffff)) >>> 0);
+    session.reset(nextSeed);
+    settledThisRun = false;
+    settleDelayTimer = 0;
+    hopAnim.fromR = session.playerR;
+    hopAnim.fromC = session.playerC;
+    hopAnim.toR = session.playerR;
+    hopAnim.toC = session.playerC;
+    hopAnim.t = 1;
+    resultModal.classList.remove("open");
+    syncHud();
+  }
+
+  function computeBoardLayout() {
+    const padX = Math.max(24, width * 0.08);
+    const padY = Math.max(26, height * 0.08);
+    const availW = width - padX * 2;
+    const availH = height - padY * 2;
+    const cellStep = Math.min(availW / GRID_SIZE, availH / GRID_SIZE, 114);
+    const boardW = cellStep * GRID_SIZE;
+    const boardH = cellStep * GRID_SIZE;
+    const startX = (width - boardW) * 0.5;
+    const startY = (height - boardH) * 0.5 + 8;
+
+    const cells = [];
+    for (let r = 0; r < GRID_SIZE; r++) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        // 轻微错落云岛视差感
+        const cx = startX + (c + 0.5) * cellStep;
+        const cy = startY + (r + 0.5) * cellStep;
+        cells.push({ r, c, cx, cy, size: cellStep });
+      }
+    }
+    return { cellStep, cells };
+  }
+
+  function getCellCenter(layout, r, c) {
+    return layout.cells[r * GRID_SIZE + c];
+  }
+
+  function triggerSettlementModal() {
+    if (settledThisRun) return null;
+    settledThisRun = true;
+    const uniqueResultId = `${GAME_ID}_${session.seed}_${Date.now().toString(36)}`;
+    const settlement = session.getSettlement(true, uniqueResultId);
+    audio.playVictoryChord();
+
+    const packet = bridge.submitResult({
+      resultId: settlement.resultId,
+      score: settlement.score,
+      coins: settlement.coins,
+      fish: settlement.fish,
+      loveDelta: settlement.loveDelta,
+      unlockedStickerId: settlement.unlockedStickerId,
+      durationSec: settlement.durationSec,
+      completed: true,
+    });
+
+    document.getElementById("res-badge").textContent =
+      settlement.starsCollected === MAX_STARS
+        ? "🌕 云端满星特优漫游回执"
+        : settlement.cleared
+        ? "🌟 云端摘星通关回执"
+        : "☁️ 云端赏景治愈安慰回执";
+    document.getElementById("res-title").textContent =
+      settlement.starsCollected === MAX_STARS
+        ? "八盏星光许愿灯全数点亮！"
+        : settlement.cleared
+        ? "乘着顺风祥云顺利摘星！"
+        : "云海晚风送上温柔陪伴礼～";
+    document.getElementById("res-desc").textContent =
+      `共摘取 ${settlement.starsCollected}/8 盏星灯 · 借顺风微风 ${session.breezesUsed} 次 · 得分 ${settlement.score}`;
+    document.getElementById("res-coins").textContent = `+${packet.payload.coins}`;
+    document.getElementById("res-fish").textContent = `+${packet.payload.fish}`;
+    document.getElementById("res-love").textContent = `+${packet.payload.loveDelta}`;
+
+    const stickerBox = document.getElementById("res-sticker-box");
+    const stickerText = document.getElementById("res-sticker-text");
+    if (settlement.unlockedStickerId) {
+      let owned = false;
+      try {
+        owned = localStorage.getItem("paw_cloud_hop_sticker_v1") === "1";
+        localStorage.setItem("paw_cloud_hop_sticker_v1", "1");
+      } catch (_) {}
+      stickerText.textContent = owned
+        ? "已典藏《云端摘星旅行贴纸》（宿主按 resultId 幂等去重）"
+        : "首次通关解锁《云端摘星旅行贴纸》，已同步至桌宠手账！";
+      stickerBox.classList.add("show");
+    } else {
+      stickerBox.classList.remove("show");
+    }
+
+    resultModal.classList.add("open");
+    syncHud();
+    return packet;
+  }
+
+  function performStep(nr, nc) {
+    if (!session.canMoveTo(nr, nc)) return false;
+    const layout = computeBoardLayout();
+    const res = session.stepTo(nr, nc);
+    if (!res.accepted) return false;
+
+    hopAnim.fromR = res.from.r;
+    hopAnim.fromC = res.from.c;
+    hopAnim.toR = res.to.r;
+    hopAnim.toC = res.to.c;
+    hopAnim.t = 0;
+
+    const dest = getCellCenter(layout, nr, nc);
+    const theme = CHAR_THEMES[activeCharId] || CHAR_THEMES.whale;
+
+    if (res.gotStar) {
+      playHarpStarChord(res.starsCollected);
+      particles.burst(dest.cx, dest.cy - 8, "#fde047", 18, bridge.random);
+      floatTexts.spawn(dest.cx, dest.cy - 26, `+100 星灯 (${res.starsCollected}/8) ✨`, "#fef08a");
+      uiHint.textContent = `🌟 点亮第 ${res.starsCollected} 盏星光许愿灯！新星灯与 3 朵顺风祥云已刷新～`;
+    } else if (res.gotBreeze) {
+      playWindChimeGlide();
+      particles.burst(dest.cx, dest.cy, "#7dd3fc", 12, bridge.random);
+      floatTexts.spawn(dest.cx, dest.cy - 20, "🎐 顺风 +1 步!", "#7dd3fc");
+      uiHint.textContent = "🎐 踏上顺风微风云，风铃轻响返还 +1 步轻盈能量！";
+    } else {
+      audio.playMarimba(440 + ((nr + nc) % 4) * 55, 0.32);
+      particles.burst(dest.cx, dest.cy + 8, theme.accent, 6, bridge.random);
+    }
+
+    syncHud();
+    if (res.finished) {
+      settleDelayTimer = 0.48;
+    }
+    return true;
+  }
+
+  function resizeCanvas() {
+    const rect = stageBox.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(320, rect.width);
+    height = Math.max(260, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageBox);
+  resizeCanvas();
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (resultModal.classList.contains("open") || session.finished) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const layout = computeBoardLayout();
+
+    let bestCell = null;
+    let bestDist = Infinity;
+    for (const cell of layout.cells) {
+      const d = Math.hypot(px - cell.cx, py - cell.cy);
+      if (d <= cell.size * 0.54 && d < bestDist) {
+        bestDist = d;
+        bestCell = cell;
+      }
+    }
+    if (bestCell) {
+      if (session.canMoveTo(bestCell.r, bestCell.c)) {
+        performStep(bestCell.r, bestCell.c);
+      } else if (bestCell.r !== session.playerR || bestCell.c !== session.playerC) {
+        // 若点击远端格，朝该格的曼哈顿缩距方向温和迈出相邻一步（操作更贴心顺手！）
+        const dr = bestCell.r - session.playerR;
+        const dc = bestCell.c - session.playerC;
+        if (Math.abs(dr) >= Math.abs(dc) && dr !== 0) {
+          performStep(session.playerR + Math.sign(dr), session.playerC);
+        } else if (dc !== 0) {
+          performStep(session.playerR, session.playerC + Math.sign(dc));
+        }
+      }
+    }
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if (resultModal.classList.contains("open") || session.finished) return;
+    const keyMap = {
+      ArrowUp: "up", w: "up", W: "up",
+      ArrowDown: "down", s: "down", S: "down",
+      ArrowLeft: "left", a: "left", A: "left",
+      ArrowRight: "right", d: "right", D: "right",
+    };
+    const dir = keyMap[ev.key];
+    if (dir) {
+      ev.preventDefault();
+      const delta = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] }[dir];
+      performStep(session.playerR + delta[0], session.playerC + delta[1]);
+    }
+  });
+
+  document.querySelectorAll("button[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCharId = btn.dataset.char;
+      bridge.setCharId(activeCharId);
+      applyCharTheme();
+      audio.playSparkle();
+    });
+  });
+
+  btnMute.addEventListener("click", () => {
+    const next = !bridge.getState().muted;
+    bridge.setMuted(next);
+    if (!next) audio.playMarimba(659.25, 0.45);
+  });
+
+  btnRestart.addEventListener("click", () => {
+    audio.playBubble(440, 0.45);
+    startNewGame();
+  });
+
+  btnPlayAgain.addEventListener("click", () => {
+    audio.playBubble(520, 0.5);
+    startNewGame();
+  });
+
+  bridge.startLoop((dt, now) => {
+    if (!session.finished) {
+      const timeEnded = session.tickTimer(dt);
+      uiTimer.textContent = session.timeLeftSec.toFixed(1);
+      if (timeEnded) {
+        settleDelayTimer = 0.25;
+      }
+    } else if (!settledThisRun) {
+      settleDelayTimer -= dt;
+      if (settleDelayTimer <= 0) {
+        triggerSettlementModal();
+      }
+    }
+
+    if (hopAnim.t < 1) {
+      hopAnim.t = Math.min(1, hopAnim.t + dt * 5.8);
+    }
+
+    ctx.clearRect(0, 0, width, height);
+    const theme = CHAR_THEMES[activeCharId] || CHAR_THEMES.whale;
+    const layout = computeBoardLayout();
+    const cloudImg = images[theme.cloudSprite];
+    const breezeImg = images.breeze_swirl;
+    const starImg = images.star_lantern;
+    const avatarImg = images[`avatar_${activeCharId}`];
+
+    // 1. 夜空微光星尘
+    for (const st of bgStars) {
+      const tw = 0.35 + 0.45 * Math.sin(now * 0.002 + st.phase);
+      ctx.fillStyle = `rgba(254, 249, 195, ${tw.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(st.rx * width, st.ry * height, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. 绘制相邻可达航线虚线引导
+    if (!session.finished) {
+      const curCell = getCellCenter(layout, session.playerR, session.playerC);
+      for (const cell of layout.cells) {
+        if (manhattan(session.playerR, session.playerC, cell.r, cell.c) === 1) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(curCell.cx, curCell.cy + 4);
+          ctx.lineTo(cell.cx, cell.cy + 4);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // 3. 绘制 5x5 浮空祥云棋盘、顺风风铃与星光许愿灯
+    for (const cell of layout.cells) {
+      const bob = Math.sin(now * 0.0024 + cell.r * 0.9 + cell.c * 1.1) * 3.2;
+      const isNeighbor = !session.finished && manhattan(session.playerR, session.playerC, cell.r, cell.c) === 1;
+      const isStar = !session.finished && cell.r === session.starR && cell.c === session.starC;
+      const isBreeze = !session.finished && session.hasBreeze(cell.r, cell.c);
+
+      ctx.save();
+      ctx.translate(cell.cx, cell.cy + bob);
+
+      // 相邻可跳云朵柔和呼吸高亮圈
+      if (isNeighbor) {
+        ctx.strokeStyle = isStar
+          ? "rgba(250, 204, 21, 0.72)"
+          : isBreeze
+          ? "rgba(125, 211, 252, 0.65)"
+          : "rgba(255, 255, 255, 0.34)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, cell.size * 0.43, cell.size * 0.26, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 祥云主体
+      const cSize = cell.size * 0.92;
+      if (cloudImg && cloudImg.complete && cloudImg.naturalWidth > 0) {
+        ctx.drawImage(cloudImg, -cSize * 0.5, -cSize * 0.44, cSize, cSize * 0.88);
+      } else {
+        ctx.fillStyle = "rgba(241, 245, 249, 0.85)";
+        ctx.beginPath();
+        ctx.ellipse(0, 6, cell.size * 0.38, cell.size * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 顺风微风风铃旋涡 (+1 步提示)
+      if (isBreeze) {
+        const bSize = cell.size * 0.54;
+        const spinY = Math.sin(now * 0.004 + cell.c) * 3;
+        if (breezeImg && breezeImg.complete && breezeImg.naturalWidth > 0) {
+          ctx.drawImage(breezeImg, -bSize * 0.5, -bSize * 0.62 + spinY, bSize, bSize);
+        } else {
+          ctx.fillStyle = "#7dd3fc";
+          ctx.beginPath();
+          ctx.arc(0, -6 + spinY, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("+1步", 0, cell.size * 0.28);
+      }
+
+      // 星光许愿灯
+      if (isStar) {
+        const pulse = 1 + 0.07 * Math.sin(now * 0.005);
+        const sSize = cell.size * 0.68 * pulse;
+        ctx.save();
+        const glow = ctx.createRadialGradient(0, -10, 4, 0, -10, cell.size * 0.45);
+        glow.addColorStop(0, "rgba(253, 224, 71, 0.48)");
+        glow.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -10, cell.size * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        if (starImg && starImg.complete && starImg.naturalWidth > 0) {
+          ctx.drawImage(starImg, -sSize * 0.5, -sSize * 0.72, sSize, sSize);
+        } else {
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(0, -10, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // 4. 绘制萌娘抛物线云端轻跳立绘
+    const fromCell = getCellCenter(layout, hopAnim.fromR, hopAnim.fromC);
+    const toCell = getCellCenter(layout, hopAnim.toR, hopAnim.toC);
+    const ease = 1 - Math.pow(1 - hopAnim.t, 2);
+    const px = fromCell.cx + (toCell.cx - fromCell.cx) * ease;
+    const pyBase = fromCell.cy + (toCell.cy - fromCell.cy) * ease;
+    const jumpArc = Math.sin(hopAnim.t * Math.PI) * 26;
+    const idleBob = hopAnim.t >= 1 ? Math.sin(now * 0.004) * 3 : 0;
+
+    ctx.save();
+    ctx.translate(px, pyBase + idleBob);
+    // 脚下柔和云影
+    ctx.fillStyle = "rgba(15, 23, 42, 0.32)";
+    ctx.beginPath();
+    ctx.ellipse(0, 6, layout.cellStep * 0.2, layout.cellStep * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const avSize = layout.cellStep * 0.76;
+    if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
+      ctx.drawImage(avatarImg, -avSize * 0.5, -avSize * 0.88 - jumpArc, avSize, avSize);
+    } else {
+      ctx.fillStyle = theme.accent;
+      ctx.beginPath();
+      ctx.arc(0, -18 - jumpArc, 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    particles.updateAndDraw(ctx, dt);
+    floatTexts.updateAndDraw(ctx, dt);
+  });
+
+  // 暴露无头浏览器真玩与 100 组共享种子同源核验接口
+  window.PawCloudHop = {
+    getStateSummary: () => ({
+      playerR: session.playerR,
+      playerC: session.playerC,
+      starR: session.starR,
+      starC: session.starC,
+      energy: session.energy,
+      starsCollected: session.starsCollected,
+      breezesUsed: session.breezesUsed,
+      score: session.starsCollected * 100,
+      finished: session.finished,
+      activeCharId,
+    }),
+    getCellClientPoints: () => {
+      const cRect = canvas.getBoundingClientRect();
+      const layout = computeBoardLayout();
+      return layout.cells.map((cell) => ({
+        r: cell.r,
+        c: cell.c,
+        clientX: Math.round(cRect.left + cell.cx),
+        clientY: Math.round(cRect.top + cell.cy),
+      }));
+    },
+    getNextShortestStep: () => chooseTailwindShortestStep(session),
+    stepDirection: (dir) => {
+      const delta = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] }[dir];
+      return delta ? performStep(session.playerR + delta[0], session.playerC + delta[1]) : false;
+    },
+    simulatePolicy: (seed, policy) => simulateSingleGame(seed, policy),
+    restartWithSeed: (seed) => startNewGame(seed),
+  };
+
+  applyCharTheme();
+  syncHud();
+</script>
+</body>
+</html>

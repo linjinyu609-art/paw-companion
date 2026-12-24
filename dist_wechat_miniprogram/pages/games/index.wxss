@@ -1,0 +1,32 @@
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.game-row.hongshi {
+  border-color: rgba(244, 63, 94, 0.78);
+  background: linear-gradient(135deg, rgba(76, 23, 40, 0.92), rgba(38, 22, 42, 0.92));
+}
+.g-cover {
+  width: 92rpx;
+  height: 92rpx;
+  border-radius: 18rpx;
+  background: rgba(15, 23, 42, 0.85);
+  padding: 6rpx;
+  flex-shrink: 0;
+}
+.g-info {
+  flex: 1;
+  min-width: 0;
+}
+.g-title {
+  font-size: 27rpx;
+  font-weight: 800;
+  color: #fff8f6;
+}
+.g-sub {
+  font-size: 21rpx;
+  color: #cbd5e1;
+  margin-top: 6rpx;
+  line-height: 1.4;
+}

@@ -1,0 +1,141 @@
+.pet-stage {
+  position: relative;
+  height: 330rpx;
+  margin: 16rpx 0;
+  border-radius: 22rpx;
+  background: radial-gradient(circle at 50% 60%, #3d2438 0%, #1f1628 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 18rpx;
+  overflow: hidden;
+}
+.pet-img {
+  width: 220rpx;
+  height: 220rpx;
+}
+.hat-img {
+  position: absolute;
+  top: 46rpx;
+  width: 82rpx;
+  height: 82rpx;
+}
+.bubble {
+  position: absolute;
+  top: 14rpx;
+  left: 20rpx;
+  right: 20rpx;
+  background: rgba(255, 250, 245, 0.95);
+  color: #881337;
+  font-size: 23rpx;
+  font-weight: 700;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  text-align: center;
+}
+.tap-hint {
+  font-size: 20rpx;
+  color: #fbcfe8;
+  margin-top: 4rpx;
+}
+.char-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+  margin-bottom: 14rpx;
+}
+.char-btn {
+  text-align: center;
+  padding: 12rpx 0;
+  border-radius: 16rpx;
+  background: rgba(51, 38, 64, 0.75);
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.char-btn.on {
+  background: rgba(225, 29, 72, 0.32);
+  color: #fff1f2;
+  border: 2rpx solid #fb7185;
+}
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+}
+.quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.quick-item {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 14rpx;
+  border-radius: 18rpx;
+  background: rgba(24, 19, 34, 0.85);
+  border: 1rpx solid rgba(251, 191, 36, 0.35);
+}
+.quick-item.rose {
+  border-color: rgba(244, 63, 94, 0.72);
+  background: rgba(66, 22, 38, 0.65);
+}
+.q-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 14rpx;
+  background: rgba(15, 23, 42, 0.8);
+  flex-shrink: 0;
+}
+.q-body {
+  flex: 1;
+  min-width: 0;
+}
+.q-title {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: #fff8f6;
+}
+.q-sub {
+  font-size: 20rpx;
+  color: #cbd5e1;
+  margin-top: 4rpx;
+}
+.q-cta {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 800;
+}
+.world-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12rpx;
+}
+.world-tile {
+  padding: 16rpx;
+  border-radius: 18rpx;
+  background: rgba(45, 33, 59, 0.82);
+  border: 1rpx solid rgba(148, 163, 184, 0.25);
+}
+.hat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+.hat-chip {
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(45, 33, 59, 0.9);
+  font-size: 22rpx;
+  color: #e2e8f0;
+}
+.hat-chip.on {
+  background: rgba(245, 158, 11, 0.28);
+  color: #fef08a;
+  border: 1rpx solid #fbbf24;
+}

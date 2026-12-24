@@ -1,0 +1,22 @@
+<view class="safe-page">
+  <view class="card" style="padding:16rpx 20rpx;">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#fde68a;">🐾 全部 9 款单机游戏 · 0内购 · 离线畅玩</text>
+      <view class="pill">🪙 {{coins}}</view>
+    </view>
+  </view>
+  <view wx:for="{{games}}" wx:key="gameId" class="card game-row {{item.gameId === 'paw_northeast_hongshi' ? 'hongshi' : ''}}" data-url="{{item.wxRoute}}" bindtap="onOpenGame">
+    <image class="g-cover" src="{{item.cover}}" mode="aspectFit" />
+    <view class="g-info">
+      <view class="row-between">
+        <text class="g-title">{{item.title}}</text>
+        <text class="pill">{{item.hasSticker ? '🏷️贴纸已获' : '🏷️可拿贴纸'}}</text>
+      </view>
+      <view class="g-sub">{{item.subtitle}}</view>
+      <view class="row-between" style="margin-top:8rpx;font-size:21rpx;color:#7dd3fc;">
+        <text>最高记录: {{item.highScore}}</text>
+        <text style="color:#fda4af;font-weight:800;">点击开玩 →</text>
+      </view>
+    </view>
+  </view>
+</view>

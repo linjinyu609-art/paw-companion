@@ -1,0 +1,39 @@
+<view class="safe-page">
+  <view class="card">
+    <view class="tab-bar-3">
+      <view class="t-btn {{tab === 'stickers' ? 'on' : ''}}" data-tab="stickers" bindtap="onTab">🏷️ 贴纸 ({{stCount}}/14)</view>
+      <view class="t-btn {{tab === 'flowers' ? 'on' : ''}}" data-tab="flowers" bindtap="onTab">🌸 花语 ({{flCount}}/6)</view>
+      <view class="t-btn {{tab === 'fish' ? 'on' : ''}}" data-tab="fish" bindtap="onTab">🐠 鱼种 ({{fiCount}}/8)</view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'stickers'}}">
+    <view wx:for="{{stickers}}" wx:key="stickerId" class="card row-between" data-url="{{item.route}}" bindtap="onJump">
+      <view>
+        <view style="font-size:26rpx;font-weight:800;color:{{item.got ? '#fde68a' : '#94a3b8'}};">{{item.got ? '🏷️ ' + item.title : '❓ 待收集贴纸'}}</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">来源：{{item.source}}</view>
+      </view>
+      <view class="pill">{{item.got || '去解锁 →'}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'flowers'}}">
+    <view wx:for="{{flowers}}" wx:key="id" class="card row-between">
+      <view>
+        <view style="font-size:26rpx;font-weight:800;color:{{item.got ? '#fbcfe8' : '#94a3b8'}};">🌸 {{item.name}}</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">{{item.desc}}</view>
+      </view>
+      <view class="pill">{{item.got || '后花园播种'}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'fish'}}">
+    <view wx:for="{{fishList}}" wx:key="id" class="card row-between">
+      <view>
+        <view style="font-size:26rpx;font-weight:800;color:{{item.got ? '#7dd3fc' : '#94a3b8'}};">🐠 {{item.name}} ({{item.rarity}})</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">荷塘垂钓与小窝鱼缸可观赏</view>
+      </view>
+      <view class="pill">{{item.got || '待垂钓'}}</view>
+    </view>
+  </view>
+</view>

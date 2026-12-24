@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>四季花园·花果纸牌接龙 — 喵爪桌伴休闲棋牌</title>
+<style>
+  :root {
+    --bg-top: #231e34;
+    --bg-btm: #13111f;
+    --accent: #f472b6;
+    --panel: rgba(25, 22, 38, 0.88);
+    --text: #fdf8f5;
+    --muted: #cbd5e1;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-btm));
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    transition: background 0.45s ease;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    max-width: 960px; margin: 0 auto; padding: 10px 14px; gap: 8px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid rgba(255, 240, 245, 0.16);
+    border-radius: 14px; padding: 7px 10px; min-width: 0;
+  }
+  .companion-box {
+    display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+  }
+  .avatar-ring {
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12); border: 1.5px solid var(--accent);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .avatar-ring img { width: 32px; height: 32px; object-fit: contain; }
+  .speech-wrap { min-width: 0; flex: 1; }
+  .ai-name { font-size: 11.5px; font-weight: 800; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ai-bubble { font-size: 11px; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score-pill {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    background: rgba(15, 23, 42, 0.68); border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800;
+  }
+  .score-pill b { color: #fef08a; }
+  .controls {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap;
+  }
+  .char-group, .act-group { display: flex; align-items: center; gap: 4px; }
+  button {
+    cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 9px;
+    background: rgba(33, 28, 50, 0.84); color: var(--text);
+    font-size: 11.5px; font-weight: 700; padding: 5px 8px; white-space: nowrap;
+    transition: transform 0.1s, border-color 0.12s, background 0.15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+  button:disabled { opacity: 0.42; cursor: default; }
+  button.active-char { border-color: #fde047; background: rgba(250, 204, 21, 0.2); color: #fef9c3; }
+  button.wild-btn { border-color: #f472b6; background: rgba(244, 114, 182, 0.22); color: #fce7f3; }
+  button.primary {
+    background: linear-gradient(135deg, #f472b6, #fbbf24);
+    color: #230b16; border: none; font-weight: 800; padding: 7px 14px; font-size: 12.5px;
+  }
+  .stage-box {
+    position: relative; flex: 1; min-height: 220px; min-width: 0;
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid rgba(255, 240, 245, 0.15);
+    background: radial-gradient(circle at 50% 25%, rgba(253, 230, 138, 0.1), rgba(14, 12, 24, 0.72) 82%);
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .result-modal {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    background: rgba(12, 10, 22, 0.85); backdrop-filter: blur(7px);
+    align-items: center; justify-content: center; padding: 10px;
+  }
+  .result-modal.open { display: flex; }
+  .result-card {
+    width: 100%; max-width: 348px; background: linear-gradient(160deg, #2b2140, #151122);
+    border: 1.5px solid rgba(244, 114, 182, 0.5); border-radius: 18px;
+    padding: 14px 16px; text-align: center; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+  }
+  .result-card h2 { margin: 4px 0 3px; font-size: 18px; color: #fef08a; }
+  .result-sub { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+  .reward-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0;
+  }
+  .reward-cell {
+    background: rgba(15, 13, 28, 0.75); border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 11px; padding: 7px 4px;
+  }
+  .reward-cell .val { font-size: 16px; font-weight: 800; color: #4ade80; display: block; }
+  .reward-cell .lbl { font-size: 10.5px; color: #94a3b8; }
+  .sticker-banner {
+    display: none; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(244, 114, 182, 0.16); border: 1px solid rgba(244, 114, 182, 0.5);
+    border-radius: 12px; padding: 6px 9px; margin-bottom: 9px; font-size: 11.5px; color: #fce7f3;
+  }
+  .sticker-banner.show { display: flex; }
+  .sticker-banner img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: #0a0912; color: #94a3b8;
+    align-items: flex-end; justify-content: space-between; padding: 12px 16px; font-size: 12px;
+  }
+  #boss-overlay.active { display: flex; }
+
+  /* 右下角 380x420 紧凑小浮窗零溢出精密适配 */
+  @media (max-width: 460px), (max-height: 460px) {
+    .app { padding: 6px 7px; gap: 5px; }
+    .hud { padding: 5px 8px; border-radius: 11px; }
+    .avatar-ring { width: 28px; height: 28px; }
+    .avatar-ring img { width: 26px; height: 26px; }
+    .ai-name { font-size: 10.5px; }
+    .ai-bubble { font-size: 10px; }
+    .score-pill { padding: 3px 8px; font-size: 11px; gap: 5px; }
+    button { padding: 4px 6px; font-size: 10.5px; border-radius: 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="companion-box">
+      <div class="avatar-ring"><img id="ui-avatar" alt="陪玩萌娘" src="../../assets_clean/whale_idle.png" /></div>
+      <div class="speech-wrap">
+        <div class="ai-name" id="ui-char-title">🐳 汐汐 · 彩虹鲸泡陪玩</div>
+        <div class="ai-bubble" id="ui-bubble">🌸 点选与左/右茶碟点数 ±1（1与9相连）的花牌连消吧～</div>
+      </div>
+    </div>
+    <div class="score-pill">
+      <span>花峰 <b id="ui-cleared">0</b>/18</span>
+      <span><b id="ui-score">10</b>分</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="char-group">
+      <button type="button" data-char="whale" class="active-char">🐳汐汐</button>
+      <button type="button" data-char="cat">🐱奶橘</button>
+      <button type="button" data-char="fox">🦊雪团</button>
+    </div>
+    <div class="act-group">
+      <button type="button" class="wild-btn" id="btn-wild" title="放置一张可接任意点数的万能花茶牌">🍵万能×1</button>
+      <button type="button" id="btn-undo" disabled title="退回上一步">↶悔步</button>
+      <button type="button" id="btn-mute" title="音效开关">🔊</button>
+      <button type="button" id="btn-restart" title="重洗花牌">↻新局</button>
+    </div>
+  </div>
+
+  <div class="stage-box" id="stage-box">
+    <canvas id="solitaire-canvas"></canvas>
+
+    <div class="result-modal" id="result-modal">
+      <div class="result-card">
+        <div style="font-size:11.5px;color:#fbcfe8;font-weight:700;" id="res-badge">🌸 四季花园茶会牌谱回执</div>
+        <h2 id="res-title">三座四季花峰全部盛放清台！</h2>
+        <div class="result-sub" id="res-desc">消除 18/18 张花果牌 · 最高 8 连消 · 得分 560</div>
+
+        <div class="sticker-banner" id="res-sticker-box">
+          <img id="res-sticker-img" alt="纪念贴纸" src="./assets/sticker_garden_solitaire.png" />
+          <div style="text-align:left;">
+            <div style="font-weight:800;color:#fde047;">✨ 解锁《四季花牌接龙贴纸》！</div>
+            <div id="res-sticker-text">已同步回传桌宠收集手账</div>
+          </div>
+        </div>
+
+        <div class="reward-grid">
+          <div class="reward-cell">
+            <span class="val" id="res-coins">+40</span>
+            <span class="lbl">🪙 萌爪币</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-fish">+2</span>
+            <span class="lbl">🐟 小鱼干</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-love">+18</span>
+            <span class="lbl">💗 亲密度</span>
+          </div>
+        </div>
+
+        <button type="button" class="primary" id="btn-play-again">▶ 再摆一局四季花牌</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <span>🌸 《四季花园·花果纸牌接龙》已静默保留牌局</span>
+  <span>按 <b>Tab</b> 键返回</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+  import {
+    GAME_ID,
+    GAME_VERSION,
+    GAME_TITLE,
+    TABLEAU_COUNT,
+    SUITS,
+    SolitaireSession,
+    simulateSingleGame,
+  } from "./game_core.mjs";
+
+  const CHAR_COMPANIONS = {
+    whale: {
+      title: "🐳 汐汐 · 彩虹鲸泡陪玩",
+      avatar: "../../assets_clean/whale_idle.png",
+      bgTop: "#17273c",
+      bgBtm: "#0c1522",
+      accent: "#38bdf8",
+      greet: "🫧 点选与左/右茶碟点数 ±1（1与9相连）的花牌即可连消～",
+      streakMsg: (n) => `🫧 噗噜噜！彩虹鲸泡 ${n} 连消，琴音越升越高啦✨`,
+      wildMsg: "🍵 汐汐递上温热海盐花茶，任意点数的花牌都能接上啰！",
+    },
+    cat: {
+      title: "🐱 奶橘 · 猫爪荐牌陪玩",
+      avatar: "../../assets_clean/cat_idle.png",
+      bgTop: "#2c1f2d",
+      bgBtm: "#161018",
+      accent: "#fb923c",
+      greet: "🐾 喵呜！奶橘用金色小爪印帮你拍亮了最值得先消的花牌哟～",
+      streakMsg: (n) => `🐾 呼噜呼噜～一口气 ${n} 连消，花瓣漫天飞舞啦✨`,
+      wildMsg: "🍵 奶橘推来蜂蜜鲜奶花茶，随便哪张明牌都能往上接！",
+    },
+    fox: {
+      title: "🦊 雪团 · 极光茶韵陪玩",
+      avatar: "../../assets_clean/fox_idle.png",
+      bgTop: "#201b38",
+      bgBtm: "#100e20",
+      accent: "#e879f9",
+      greet: "❄️ 让左右茶碟保持 3~4 点差距，就能顺畅解开三座花峰呢～",
+      streakMsg: (n) => `❄️ 极光竖琴第 ${n} 连消！离三峰全清越来越近啰✨`,
+      wildMsg: "🍵 雪团轻摇尾巴递来冰晶雪莲万能牌，帮你破开卡点～",
+    },
+  };
+
+  const HARP_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
+
+  const canvas = document.getElementById("solitaire-canvas");
+  const ctx = canvas.getContext("2d");
+  const stageBox = document.getElementById("stage-box");
+  const uiAvatar = document.getElementById("ui-avatar");
+  const uiCharTitle = document.getElementById("ui-char-title");
+  const uiBubble = document.getElementById("ui-bubble");
+  const uiCleared = document.getElementById("ui-cleared");
+  const uiScore = document.getElementById("ui-score");
+  const btnWild = document.getElementById("btn-wild");
+  const btnUndo = document.getElementById("btn-undo");
+  const btnMute = document.getElementById("btn-mute");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnPlayAgain = document.getElementById("btn-play-again");
+  const resultModal = document.getElementById("result-modal");
+  const bossOverlay = document.getElementById("boss-overlay");
+
+  const audio = new PawSynthAudio(false);
+  const particles = new ParticlePool(120);
+  const floatTexts = new FloatingTextPool(28);
+
+  const ASSET_URLS = {
+    suit_spring: "./assets/suit_spring_sakura.png",
+    suit_summer: "./assets/suit_summer_peach.png",
+    suit_autumn: "./assets/suit_autumn_chestnut.png",
+    suit_winter: "./assets/suit_winter_berry.png",
+    card_back: "./assets/card_back_floral.png",
+    sticker: "./assets/sticker_garden_solitaire.png",
+  };
+  const sprites = {};
+  for (const [k, url] of Object.entries(ASSET_URLS)) {
+    const im = new Image();
+    im.src = url;
+    sprites[k] = im;
+  }
+
+  let width = 364;
+  let height = 324;
+  let activeCharId = "whale";
+  let session = new SolitaireSession(Date.now() & 0x7fffffff);
+  let startedAt = performance.now();
+  let settledThisRun = false;
+  const flyingCards = [];
+
+  function applyCharTheme() {
+    const c = CHAR_COMPANIONS[activeCharId] || CHAR_COMPANIONS.whale;
+    document.documentElement.style.setProperty("--bg-top", c.bgTop);
+    document.documentElement.style.setProperty("--bg-btm", c.bgBtm);
+    document.documentElement.style.setProperty("--accent", c.accent);
+    uiAvatar.src = c.avatar;
+    uiCharTitle.textContent = c.title;
+    document.querySelectorAll("button[data-char]").forEach((b) => {
+      b.classList.toggle("active-char", b.dataset.char === activeCharId);
+    });
+  }
+
+  function syncHud() {
+    uiCleared.textContent = String(session.clearedCount);
+    uiScore.textContent = String(session.score);
+    btnWild.textContent = `🍵万能×${session.wildCharges}`;
+    btnWild.disabled = session.wildCharges <= 0 || session.finished;
+    btnUndo.disabled = !session.canUndo();
+  }
+
+  const bridge = createPawBridge({
+    gameId: GAME_ID,
+    version: GAME_VERSION,
+    title: GAME_TITLE,
+    onInit(state) {
+      activeCharId = CHAR_COMPANIONS[state.charId] ? state.charId : "whale";
+      applyCharTheme();
+      startNewGame(state.seed);
+    },
+    onMuteChange(muted) {
+      audio.setMuted(muted);
+      btnMute.textContent = muted ? "🔇" : "🔊";
+    },
+    onBossToggle(hidden) {
+      bossOverlay.classList.toggle("active", hidden);
+    },
+  });
+
+  function startNewGame(customSeed) {
+    const nextSeed = Number.isFinite(Number(customSeed))
+      ? Number(customSeed) >>> 0
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffff)) >>> 0);
+    session.reset(nextSeed);
+    startedAt = performance.now();
+    settledThisRun = false;
+    flyingCards.length = 0;
+    resultModal.classList.remove("open");
+    uiBubble.textContent = (CHAR_COMPANIONS[activeCharId] || CHAR_COMPANIONS.whale).greet;
+    syncHud();
+  }
+
+  /**
+   * 响应式几何计算：在 380x420 小窗下 9 列底排严丝合缝不溢出且左上角大字号 >=15px 清晰可读
+   */
+  function computeTableGeometry() {
+    const compact = width < 440 || height < 380;
+    const marginX = compact ? 7 : 22;
+    const peakGap = compact ? 4 : 10;
+    const availW = width - marginX * 2 - peakGap * 2;
+    const cardW = Math.min(compact ? 42 : 66, Math.floor(availW / 9.15));
+    const cardH = Math.round(cardW * 1.42);
+    const colStep = cardW + (compact ? 0.5 : 2);
+    const rowStep = Math.round(cardH * 0.53); // 上层露出 >50% 高度，数字与花果零遮挡！
+
+    const totalPyrW = colStep * 8 + cardW + peakGap * 2;
+    const startX = (width - totalPyrW) * 0.5;
+    const topY = compact ? 12 : Math.max(18, height * 0.06);
+
+    const slotRects = session.tableau.map((slot) => {
+      const x = startX + slot.colPos * colStep + slot.peak * peakGap;
+      const y = topY + slot.row * rowStep;
+      return {
+        slotId: slot.slotId,
+        row: slot.row,
+        x,
+        y,
+        w: cardW,
+        h: cardH,
+        cx: x + cardW * 0.5,
+        cy: y + cardH * 0.5,
+      };
+    });
+
+    const bottomBaseY = Math.min(
+      height - cardH * 0.64 - (compact ? 10 : 18),
+      topY + rowStep * 2 + cardH + (compact ? 46 : 68)
+    );
+    const saucerSpan = Math.min(width * 0.31, 175);
+    const leftSaucerRect = {
+      side: "left",
+      cx: width * 0.5 - saucerSpan,
+      cy: bottomBaseY,
+      w: cardW * 1.06,
+      h: cardH * 1.06,
+    };
+    leftSaucerRect.x = leftSaucerRect.cx - leftSaucerRect.w * 0.5;
+    leftSaucerRect.y = leftSaucerRect.cy - leftSaucerRect.h * 0.5;
+
+    const rightSaucerRect = {
+      side: "right",
+      cx: width * 0.5 + saucerSpan,
+      cy: bottomBaseY,
+      w: cardW * 1.06,
+      h: cardH * 1.06,
+    };
+    rightSaucerRect.x = rightSaucerRect.cx - rightSaucerRect.w * 0.5;
+    rightSaucerRect.y = rightSaucerRect.cy - rightSaucerRect.h * 0.5;
+
+    const stockRect = {
+      cx: width * 0.5,
+      cy: bottomBaseY,
+      w: cardW * 1.04,
+      h: cardH * 1.04,
+    };
+    stockRect.x = stockRect.cx - stockRect.w * 0.5;
+    stockRect.y = stockRect.cy - stockRect.h * 0.5;
+
+    return { compact, cardW, cardH, slotRects, leftSaucerRect, rightSaucerRect, stockRect };
+  }
+
+  function triggerGameFinish() {
+    if (settledThisRun) return null;
+    settledThisRun = true;
+    const durSec = Math.max(8, (performance.now() - startedAt) / 1000);
+    const uniqueResultId = `${GAME_ID}_${session.seed}_${Date.now().toString(36)}`;
+    const settlement = session.getSettlement(durSec, true, uniqueResultId);
+
+    if (settlement.cleared) {
+      audio.playVictoryChord();
+      uiBubble.textContent = "🌸 三座四季花峰全部盛放清台！收下限定花园牌谱贴纸吧✨";
+    } else {
+      audio.playSparkle();
+      uiBubble.textContent = `🍵 已温和收集 ${settlement.clearedCount} 张花牌，送上茶点保底奖励～`;
+    }
+
+    const packet = bridge.submitResult({
+      resultId: settlement.resultId,
+      score: settlement.score,
+      coins: settlement.coins,
+      fish: settlement.fish,
+      loveDelta: settlement.loveDelta,
+      unlockedStickerId: settlement.unlockedStickerId,
+      durationSec: settlement.durationSec,
+      completed: true,
+    });
+
+    document.getElementById("res-badge").textContent = settlement.cleared
+      ? "🌺 四季三峰全清特优回执"
+      : "🍵 花园午后牌茶陪伴回执";
+    document.getElementById("res-title").textContent = settlement.cleared
+      ? "三座四季花峰全部清台！"
+      : "微风拂过花席，收下温柔茶礼～";
+    document.getElementById("res-desc").textContent =
+      `共消除 ${settlement.clearedCount}/18 张花牌 · 最高 ${settlement.maxCombo} 连消 · 得分 ${settlement.score}`;
+    document.getElementById("res-coins").textContent = `+${packet.payload.coins}`;
+    document.getElementById("res-fish").textContent = `+${packet.payload.fish}`;
+    document.getElementById("res-love").textContent = `+${packet.payload.loveDelta}`;
+
+    const stickerBox = document.getElementById("res-sticker-box");
+    const stickerText = document.getElementById("res-sticker-text");
+    if (settlement.unlockedStickerId) {
+      let owned = false;
+      try {
+        owned = localStorage.getItem("paw_solitaire_sticker_v1") === "1";
+        localStorage.setItem("paw_solitaire_sticker_v1", "1");
+      } catch (_) {}
+      stickerText.textContent = owned
+        ? "已典藏《四季花牌接龙贴纸》（宿主按 resultId 幂等去重）"
+        : "首次清台解锁《四季花牌接龙贴纸》，已同步至桌宠手账！";
+      stickerBox.classList.add("show");
+    } else {
+      stickerBox.classList.remove("show");
+    }
+
+    resultModal.classList.add("open");
+    syncHud();
+    return packet;
+  }
+
+  function handleSlotClick(slotId) {
+    if (session.finished || resultModal.classList.contains("open")) return false;
+    const geom = computeTableGeometry();
+    const slotObj = session.tableau[slotId];
+    const cardCopy = { ...slotObj.card };
+    const fromRect = geom.slotRects[slotId];
+
+    const res = session.playSlot(slotId);
+    if (!res.accepted) {
+      audio.playSoftBump();
+      return false;
+    }
+
+    const toRect = res.targetSide === "left" ? geom.leftSaucerRect : geom.rightSaucerRect;
+    flyingCards.push({
+      card: cardCopy,
+      fromX: fromRect.cx,
+      fromY: fromRect.cy,
+      toX: toRect.cx,
+      toY: toRect.cy,
+      w: fromRect.w,
+      h: fromRect.h,
+      t: 0,
+    });
+
+    const noteHz = HARP_NOTES[Math.min(HARP_NOTES.length - 1, res.combo - 1)];
+    audio.playMarimba(noteHz, 0.65);
+    if (res.peakCleared) setTimeout(() => audio.playSparkle(), 65);
+
+    const suitInfo = SUITS[cardCopy.suit];
+    particles.burst(fromRect.cx, fromRect.cy, suitInfo.color, res.peakCleared ? 18 : 10, bridge.random);
+    floatTexts.spawn(
+      fromRect.cx,
+      fromRect.y - 6,
+      res.combo >= 2 ? `Combo×${res.combo} +${res.gained}` : `+${res.gained}`,
+      "#fef08a"
+    );
+
+    const comp = CHAR_COMPANIONS[activeCharId] || CHAR_COMPANIONS.whale;
+    if (res.combo >= 3) {
+      uiBubble.textContent = comp.streakMsg(res.combo);
+    }
+
+    syncHud();
+    if (res.finished) {
+      setTimeout(() => triggerGameFinish(), 380);
+    }
+    return true;
+  }
+
+  function handleStockClick() {
+    if (session.finished || resultModal.classList.contains("open")) return false;
+    const geom = computeTableGeometry();
+    if (session.stock.length === 0) {
+      if (session.wildCharges > 0) {
+        return handleWildClick();
+      }
+      return false;
+    }
+    const res = session.drawStock();
+    if (!res.accepted) return false;
+    const toRect = res.targetSide === "left" ? geom.leftSaucerRect : geom.rightSaucerRect;
+    flyingCards.push({
+      card: { ...res.card },
+      fromX: geom.stockRect.cx,
+      fromY: geom.stockRect.cy,
+      toX: toRect.cx,
+      toY: toRect.cy,
+      w: geom.cardW,
+      h: geom.cardH,
+      t: 0,
+    });
+    audio.playBubble(450, 0.48);
+    syncHud();
+    if (res.finished) {
+      setTimeout(() => triggerGameFinish(), 380);
+    }
+    return true;
+  }
+
+  function handleWildClick() {
+    if (session.finished || session.wildCharges <= 0 || resultModal.classList.contains("open")) return false;
+    const geom = computeTableGeometry();
+    const res = session.useWildTea();
+    if (!res.accepted) return false;
+    const toRect = res.targetSide === "left" ? geom.leftSaucerRect : geom.rightSaucerRect;
+    audio.playSparkle();
+    particles.burst(toRect.cx, toRect.cy, "#f472b6", 16, bridge.random);
+    floatTexts.spawn(toRect.cx, toRect.y - 8, "🍵 万能花茶!", "#fbcfe8");
+    uiBubble.textContent = (CHAR_COMPANIONS[activeCharId] || CHAR_COMPANIONS.whale).wildMsg;
+    syncHud();
+    return true;
+  }
+
+  function resizeCanvas() {
+    const rect = stageBox.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(240, rect.width);
+    height = Math.max(210, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageBox);
+  resizeCanvas();
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (resultModal.classList.contains("open") || session.finished) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const geom = computeTableGeometry();
+
+    // 从最前排 (Row 2 -> Row 1 -> Row 0) 逆序命中检测未移除且未被压住的纸牌
+    for (let i = geom.slotRects.length - 1; i >= 0; i--) {
+      const sr = geom.slotRects[i];
+      const slot = session.tableau[sr.slotId];
+      if (slot.removed || !session.isSlotUncovered(sr.slotId)) continue;
+      if (px >= sr.x && px <= sr.x + sr.w && py >= sr.y && py <= sr.y + sr.h) {
+        handleSlotClick(sr.slotId);
+        return;
+      }
+    }
+
+    // 检查是否点击了中央备用牌堆
+    const st = geom.stockRect;
+    if (px >= st.x - 6 && px <= st.x + st.w + 6 && py >= st.y - 6 && py <= st.y + st.h + 6) {
+      handleStockClick();
+      return;
+    }
+
+    // 点击左/右茶碟可切换落碟偏好 ("auto" -> "left" / "right")
+    const ls = geom.leftSaucerRect;
+    const rs = geom.rightSaucerRect;
+    if (px >= ls.x - 8 && px <= ls.x + ls.w + 8 && py >= ls.y - 8 && py <= ls.y + ls.h + 8) {
+      session.preferredSide = session.preferredSide === "left" ? "auto" : "left";
+      audio.playMarimba(587.33, 0.35);
+      return;
+    }
+    if (px >= rs.x - 8 && px <= rs.x + rs.w + 8 && py >= rs.y - 8 && py <= rs.y + rs.h + 8) {
+      session.preferredSide = session.preferredSide === "right" ? "auto" : "right";
+      audio.playMarimba(659.25, 0.35);
+    }
+  });
+
+  btnWild.addEventListener("click", () => handleWildClick());
+
+  btnUndo.addEventListener("click", () => {
+    if (session.undo()) {
+      audio.playBubble(420, 0.42);
+      uiBubble.textContent = "↶ 已退回上一步花牌～";
+      syncHud();
+    }
+  });
+
+  document.querySelectorAll("button[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCharId = btn.dataset.char;
+      bridge.setCharId(activeCharId);
+      applyCharTheme();
+      audio.playSparkle();
+    });
+  });
+
+  btnMute.addEventListener("click", () => {
+    const next = !bridge.getState().muted;
+    bridge.setMuted(next);
+    if (!next) audio.playMarimba(659.25, 0.45);
+  });
+
+  btnRestart.addEventListener("click", () => {
+    audio.playBubble(460, 0.45);
+    startNewGame();
+  });
+
+  btnPlayAgain.addEventListener("click", () => {
+    audio.playBubble(520, 0.5);
+    startNewGame();
+  });
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawFaceCard(card, x, y, w, h, opts = {}) {
+    const { covered = false, playable = false, recommended = false } = opts;
+    ctx.save();
+
+    // 柔和投影
+    ctx.fillStyle = "rgba(10, 8, 18, 0.34)";
+    drawRoundedRect(x + 1.5, y + 2.5, w, h, 7);
+    ctx.fill();
+
+    drawRoundedRect(x, y, w, h, 7);
+    if (card.isWild) {
+      const wg = ctx.createLinearGradient(x, y, x + w, y + h);
+      wg.addColorStop(0, "#fdf2f8");
+      wg.addColorStop(1, "#fef08a");
+      ctx.fillStyle = wg;
+    } else {
+      ctx.fillStyle = SUITS[card.suit].tint;
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = playable
+      ? recommended
+        ? "#f59e0b"
+        : "#34d399"
+      : "rgba(120, 95, 80, 0.45)";
+    ctx.lineWidth = playable ? 2.2 : 1.2;
+    ctx.stroke();
+
+    if (card.isWild) {
+      ctx.fillStyle = "#be185d";
+      ctx.font = `900 ${Math.max(14, Math.round(w * 0.42))}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("★", x + w * 0.5, y + h * 0.46);
+      ctx.font = `800 ${Math.max(10, Math.round(w * 0.25))}px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif`;
+      ctx.fillText("万能茶", x + w * 0.5, y + h * 0.78);
+    } else {
+      const suit = SUITS[card.suit];
+      // 左上角高对比度大字号点数 (>= 14.5px!)，保证即使被下层叠压也 100% 清晰可见
+      const rankFontPx = Math.max(14.5, Math.round(w * 0.41));
+      ctx.fillStyle = suit.color;
+      ctx.font = `900 ${rankFontPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.fillText(String(card.rank), x + 4.5, y + rankFontPx + 1.5);
+
+      // 右上小花色提示与中央吉卜力水彩四季花果徽章
+      const sp = sprites[suit.spriteKey];
+      const topIconS = Math.max(12, Math.round(w * 0.33));
+      if (sp && sp.complete && sp.naturalWidth > 0) {
+        ctx.drawImage(sp, x + w - topIconS - 2.5, y + 3, topIconS, topIconS);
+        const mainS = Math.round(w * 0.68);
+        ctx.drawImage(sp, x + (w - mainS) * 0.5, y + h - mainS - 3, mainS, mainS);
+      } else {
+        ctx.font = `${Math.max(12, Math.round(w * 0.35))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(suit.symbol, x + w * 0.5, y + h * 0.72);
+      }
+    }
+
+    // 奶橘猫爪推荐角标
+    if (recommended && activeCharId === "cat") {
+      ctx.font = "11px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("🐾", x + w - 2, y + h - 3);
+    }
+
+    // 被压住的上层牌加一层极轻薄的暖褐半透明阴影（既区分层级，又丝毫不挡数字阅读）
+    if (covered) {
+      drawRoundedRect(x, y, w, h, 7);
+      ctx.fillStyle = "rgba(28, 22, 36, 0.24)";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSaucerBase(rect, label, isPreferred) {
+    ctx.save();
+    ctx.translate(rect.cx, rect.cy + 4);
+    ctx.fillStyle = "rgba(255, 248, 240, 0.14)";
+    ctx.strokeStyle = isPreferred ? "#fde047" : "rgba(255, 255, 255, 0.28)";
+    ctx.lineWidth = isPreferred ? 2.4 : 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rect.w * 0.78, rect.h * 0.44, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isPreferred ? "#fef08a" : "#cbd5e1";
+    ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(label, 0, rect.h * 0.58 + 8);
+    ctx.restore();
+  }
+
+  bridge.startLoop((dt, now) => {
+    ctx.clearRect(0, 0, width, height);
+    const geom = computeTableGeometry();
+    const playableSet = new Set(session.getPlayableMoves().map((m) => m.slotId));
+    const rec = session.getRecommendedAction();
+    const recSlotId = rec && rec.type === "play" ? rec.slotId : -1;
+
+    // 1. 按 Row 0 -> Row 1 -> Row 2 顺序绘制三座四季花峰 18 张明牌
+    for (let row = 0; row <= 2; row++) {
+      for (const slot of session.tableau) {
+        if (slot.row !== row || slot.removed) continue;
+        const sr = geom.slotRects[slot.slotId];
+        const uncovered = session.isSlotUncovered(slot.slotId);
+        const playable = uncovered && playableSet.has(slot.slotId);
+        const floatY = playable ? -2.5 + Math.sin(now * 0.005 + slot.slotId) * 1.8 : 0;
+        drawFaceCard(slot.card, sr.x, sr.y + floatY, sr.w, sr.h, {
+          covered: !uncovered,
+          playable,
+          recommended: slot.slotId === recSlotId,
+        });
+      }
+    }
+
+    // 2. 绘制下方左茶碟、中央备用茶罐牌堆、右茶碟
+    drawSaucerBase(
+      geom.leftSaucerRect,
+      session.preferredSide === "left" ? "★左茶碟(优先)" : "左茶碟",
+      session.preferredSide === "left"
+    );
+    drawFaceCard(
+      session.leftSaucer,
+      geom.leftSaucerRect.x,
+      geom.leftSaucerRect.y,
+      geom.leftSaucerRect.w,
+      geom.leftSaucerRect.h
+    );
+
+    drawSaucerBase(
+      geom.rightSaucerRect,
+      session.preferredSide === "right" ? "★右茶碟(优先)" : "右茶碟",
+      session.preferredSide === "right"
+    );
+    drawFaceCard(
+      session.rightSaucer,
+      geom.rightSaucerRect.x,
+      geom.rightSaucerRect.y,
+      geom.rightSaucerRect.w,
+      geom.rightSaucerRect.h
+    );
+
+    // 中央备用牌堆
+    const st = geom.stockRect;
+    ctx.save();
+    if (session.stock.length > 0) {
+      const stackLayers = Math.min(3, session.stock.length);
+      const backImg = sprites.card_back;
+      for (let k = stackLayers - 1; k >= 0; k--) {
+        const ox = st.x - k * 2;
+        const oy = st.y - k * 2;
+        drawRoundedRect(ox, oy, st.w, st.h, 7);
+        if (backImg && backImg.complete && backImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.clip();
+          ctx.drawImage(backImg, ox, oy, st.w, st.h);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = "#f472b6";
+          ctx.fill();
+        }
+        ctx.strokeStyle = playableSet.size === 0 ? "#fde047" : "rgba(255,255,255,0.45)";
+        ctx.lineWidth = playableSet.size === 0 ? 2.2 : 1.2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "800 10.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`摸牌(${session.stock.length})`, st.cx, st.y + st.h + 13);
+    } else {
+      drawRoundedRect(st.x, st.y, st.w, st.h, 7);
+      ctx.strokeStyle = "rgba(255,255,255,0.2)";
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(203,213,225,0.6)";
+      ctx.font = "700 10px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("已摸完", st.cx, st.cy + 4);
+    }
+    ctx.restore();
+
+    // 3. 飞牌抛物线过渡动画
+    for (let i = flyingCards.length - 1; i >= 0; i--) {
+      const fc = flyingCards[i];
+      fc.t = Math.min(1, fc.t + dt * 6.5);
+      const ease = 1 - Math.pow(1 - fc.t, 2);
+      const cx = fc.fromX + (fc.toX - fc.fromX) * ease;
+      const cy = fc.fromY + (fc.toY - fc.fromY) * ease - Math.sin(fc.t * Math.PI) * 24;
+      drawFaceCard(fc.card, cx - fc.w * 0.5, cy - fc.h * 0.5, fc.w, fc.h);
+      if (fc.t >= 1) flyingCards.splice(i, 1);
+    }
+
+    particles.updateAndDraw(ctx, dt);
+    floatTexts.updateAndDraw(ctx, dt);
+  });
+
+  // 暴露无头浏览器 380x420 真实坐标打牌与 100 组共享种子一致性核验接口
+  window.PawSolitaire = {
+    getStateSummary: () => ({
+      clearedCount: session.clearedCount,
+      stockRemaining: session.stock.length,
+      wildCharges: session.wildCharges,
+      score: session.score,
+      combo: session.combo,
+      finished: session.finished,
+      cleared: session.clearedCount === TABLEAU_COUNT,
+    }),
+    getNextActionClientPoint: () => {
+      if (session.finished) return null;
+      const act = session.getRecommendedAction();
+      if (!act) return null;
+      const cRect = canvas.getBoundingClientRect();
+      const geom = computeTableGeometry();
+      if (act.type === "play") {
+        // 先确认落碟方向偏好
+        session.preferredSide = act.side;
+        const sr = geom.slotRects[act.slotId];
+        return {
+          type: "play",
+          slotId: act.slotId,
+          clientX: Math.round(cRect.left + sr.cx),
+          clientY: Math.round(cRect.top + sr.cy),
+        };
+      }
+      if (act.type === "stock") {
+        session.preferredSide = act.side;
+        return {
+          type: "stock",
+          clientX: Math.round(cRect.left + geom.stockRect.cx),
+          clientY: Math.round(cRect.top + geom.stockRect.cy),
+        };
+      }
+      if (act.type === "wild") {
+        const wb = btnWild.getBoundingClientRect();
+        return {
+          type: "wild",
+          clientX: Math.round(wb.left + wb.width * 0.5),
+          clientY: Math.round(wb.top + wb.height * 0.5),
+        };
+      }
+      return null;
+    },
+    simulatePolicy: (seed, policy) => simulateSingleGame(seed, policy),
+    restartWithSeed: (seed) => startNewGame(seed),
+  };
+
+  applyCharTheme();
+  syncHud();
+</script>
+</body>
+</html>

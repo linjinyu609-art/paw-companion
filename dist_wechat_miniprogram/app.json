@@ -1,0 +1,80 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/games/index",
+    "pages/codex/index"
+  ],
+  "subpackages": [
+    {
+      "root": "subpackages/nest_garden",
+      "name": "nest_garden",
+      "pages": [
+        "pages/nest/index",
+        "pages/garden/index"
+      ]
+    },
+    {
+      "root": "subpackages/trivia",
+      "name": "trivia",
+      "pages": [
+        "pages/quiz/index"
+      ]
+    },
+    {
+      "root": "subpackages/board_mahjong",
+      "name": "board_mahjong",
+      "pages": [
+        "pages/hongshi/index",
+        "pages/sichuan/index",
+        "pages/shanxi/index",
+        "pages/reversi/index",
+        "pages/solitaire/index",
+        "pages/color_cards/index"
+      ]
+    },
+    {
+      "root": "subpackages/cozy_island",
+      "name": "cozy_island",
+      "pages": [
+        "pages/shell_post/index",
+        "pages/cloud_hop/index",
+        "pages/garden_tea/index"
+      ]
+    }
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#1e1622",
+    "navigationBarTitleText": "喵爪桌伴·红十与萌麻全家桶",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#18131d",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#fb7185",
+    "backgroundColor": "#1a1423",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "萌伴小窝",
+        "iconPath": "assets/tabs/home.png",
+        "selectedIconPath": "assets/tabs/home_on.png"
+      },
+      {
+        "pagePath": "pages/games/index",
+        "text": "9款棋牌",
+        "iconPath": "assets/tabs/games.png",
+        "selectedIconPath": "assets/tabs/games_on.png"
+      },
+      {
+        "pagePath": "pages/codex/index",
+        "text": "收集手账",
+        "iconPath": "assets/tabs/codex.png",
+        "selectedIconPath": "assets/tabs/codex_on.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

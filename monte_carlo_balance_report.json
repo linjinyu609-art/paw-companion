@@ -1,0 +1,42 @@
+{
+  "game_a_prism_pulse_10k": {
+    "n_runs": 10000,
+    "demo_15wave_clear_rate": 1.0,
+    "median_clear_time_sec": 210.0,
+    "p10_p90_clear_time_sec": [
+      209.0,
+      211.5
+    ],
+    "median_upgrade_interval_sec": 5.54
+  },
+  "game_b_orderflux_random_5k": {
+    "policy": "random",
+    "n_runs": 5000,
+    "demo_6floor_clear_rate": 0.2436,
+    "floor_survival_curve": [
+      1.0,
+      1.0,
+      1.0,
+      0.795,
+      0.7796,
+      0.7184,
+      0.2436
+    ],
+    "median_floor6_score": 2811
+  },
+  "game_b_orderflux_smart_synergy_5k": {
+    "policy": "smart",
+    "n_runs": 5000,
+    "demo_6floor_clear_rate": 0.7686,
+    "floor_survival_curve": [
+      1.0,
+      1.0,
+      1.0,
+      0.9446,
+      0.9354,
+      0.9128,
+      0.7686
+    ],
+    "median_floor6_score": 3651
+  }
+}

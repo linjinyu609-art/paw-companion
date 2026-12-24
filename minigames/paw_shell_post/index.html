@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>月光贝壳邮局 — 喵爪桌伴治愈微游戏</title>
+<style>
+  :root {
+    --bg-top: #132a3e;
+    --bg-btm: #0a1929;
+    --accent: #38bdf8;
+    --panel: rgba(15, 25, 44, 0.84);
+    --text: #f8fafc;
+    --muted: #cbd5e1;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-btm));
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    transition: background 0.6s ease;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    max-width: 1080px; margin: 0 auto; padding: 12px 16px; gap: 10px;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px; padding: 9px 14px; backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .round-pill {
+    font-size: 13px; font-weight: 800; padding: 4px 11px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2); border: 1px solid var(--accent); color: #fff;
+  }
+  .char-tag {
+    font-size: 12.5px; color: #fde68a; font-weight: 600;
+    background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.3);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .stats {
+    display: flex; align-items: center; gap: 14px; font-size: 13.5px; font-weight: 700;
+  }
+  .stat-item b { font-size: 15px; color: #fef08a; }
+  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px;
+    background: rgba(30, 41, 59, 0.78); color: var(--text);
+    font-size: 12px; font-weight: 600; padding: 6px 10px;
+    transition: transform 0.12s, border-color 0.12s, background 0.15s;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.active-char { border-color: #fde047; background: rgba(250, 204, 21, 0.18); }
+  button.primary {
+    background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+    color: #061523; border: none; font-weight: 800; padding: 7px 14px; font-size: 13px;
+  }
+  .stage-box {
+    position: relative; flex: 1; min-height: 280px;
+    border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    background: radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.09), rgba(7, 13, 25, 0.72) 78%);
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .footer-tip {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 12px; color: var(--muted); padding: 0 4px;
+  }
+  .result-modal {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    background: rgba(8, 13, 26, 0.82); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .result-modal.open { display: flex; }
+  .result-card {
+    width: 100%; max-width: 430px; background: linear-gradient(160deg, #172542, #0f172a);
+    border: 1.5px solid rgba(250, 204, 21, 0.45); border-radius: 22px;
+    padding: 22px 24px; text-align: center; box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+  }
+  .result-card h2 { margin: 6px 0 4px; font-size: 22px; color: #fef08a; }
+  .result-sub { font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
+  .reward-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+  }
+  .reward-cell {
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 13px; padding: 10px 8px;
+  }
+  .reward-cell .val { font-size: 19px; font-weight: 800; color: #4ade80; display: block; }
+  .reward-cell .lbl { font-size: 11.5px; color: #94a3b8; }
+  .sticker-banner {
+    display: none; align-items: center; justify-content: center; gap: 10px;
+    background: rgba(232, 121, 249, 0.16); border: 1px solid rgba(232, 121, 249, 0.5);
+    border-radius: 14px; padding: 9px 12px; margin-bottom: 14px; font-size: 12.5px; color: #f5d0fe;
+  }
+  .sticker-banner.show { display: flex; }
+  .sticker-banner img { width: 42px; height: 42px; object-fit: contain; }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: #080d18; color: #94a3b8;
+    align-items: flex-end; justify-content: space-between; padding: 14px 22px; font-size: 12.5px;
+  }
+  #boss-overlay.active { display: flex; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="round-pill" id="ui-round">第一封 · 晨曦浅滩 (1/3)</span>
+      <span class="char-tag" id="ui-char-perk">🐳 汐汐 · 晶莹鲸泡双音和弦</span>
+    </div>
+    <div class="stats">
+      <span class="stat-item">剩余翻牌: <b id="ui-turns">6</b> 次</span>
+      <span class="stat-item">本轮倒计时: <b id="ui-timer">18.0</b>s</span>
+      <span class="stat-item">已寄出邮票: <b id="ui-pairs">0</b>/12 对</span>
+      <span class="stat-item">得分: <b id="ui-score">0</b></span>
+    </div>
+    <div class="toolbar">
+      <button type="button" data-char="whale" class="active-char">🐳 汐汐</button>
+      <button type="button" data-char="cat">🐱 奶橘</button>
+      <button type="button" data-char="fox">🦊 雪团</button>
+      <button type="button" id="btn-mute">🔊 音效</button>
+      <button type="button" id="btn-restart">↻ 重开一局</button>
+    </div>
+  </div>
+
+  <div class="stage-box" id="stage-box">
+    <canvas id="shell-canvas"></canvas>
+
+    <div class="result-modal" id="result-modal">
+      <div class="result-card">
+        <div style="font-size:12.5px;color:#93c5fd;font-weight:700;" id="res-badge">🌙 月光邮差投递回执</div>
+        <h2 id="res-title">潮汐信件圆满寄达！</h2>
+        <div class="result-sub" id="res-desc">共配对 12 对海洋水彩邮票 · 得分 120</div>
+
+        <div class="sticker-banner" id="res-sticker-box">
+          <img id="res-sticker-img" alt="限定月贝邮戳" src="./assets/sticker_moon_shell_post.png" />
+          <div style="text-align:left;">
+            <div style="font-weight:800;color:#fde047;">✨ 满分解锁限定纪念贴纸！</div>
+            <div id="res-sticker-text">《月光贝壳邮戳》已同步回传桌宠图鉴册</div>
+          </div>
+        </div>
+
+        <div class="reward-grid">
+          <div class="reward-cell">
+            <span class="val" id="res-coins">+34</span>
+            <span class="lbl">🪙 萌爪币</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-fish">+2</span>
+            <span class="lbl">🐟 小鱼干</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-love">+16</span>
+            <span class="lbl">💗 亲密度</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">
+          <button type="button" class="primary" id="btn-play-again">▶ 再寄一轮信件</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-tip">
+    <span id="ui-hint">💡 轻点翻开两枚贝壳寻找成对的海洋水彩邮票（支持数字键 1–8 翻牌，零惩罚保底奖励）</span>
+    <span>按 <b>Tab</b> 键一键静默收起（后台 0 绘制节能）</span>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <span>🐚 《月光贝壳邮局》已静默休眠（0 GPU 绘制）</span>
+  <span>按 <b>Tab</b> 键继续投递</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+  import {
+    GAME_ID,
+    GAME_VERSION,
+    GAME_TITLE,
+    STICKER_ID,
+    STAMP_TYPES,
+    ShellPostSession,
+    simulateSingleGame,
+  } from "./game_core.mjs";
+
+  const CHAR_FLAVOR = {
+    whale: { label: "🐳 汐汐 · 晶莹鲸泡双音和弦", color: "#38bdf8" },
+    cat:   { label: "🐱 奶橘 · 连击暖橘发光肉垫印", color: "#fb923c" },
+    fox:   { label: "🦊 雪团 · 失配冰晶雪花安抚", color: "#e879f9" },
+  };
+
+  const canvas = document.getElementById("shell-canvas");
+  const ctx = canvas.getContext("2d");
+  const stageBox = document.getElementById("stage-box");
+  const uiRound = document.getElementById("ui-round");
+  const uiCharPerk = document.getElementById("ui-char-perk");
+  const uiTurns = document.getElementById("ui-turns");
+  const uiTimer = document.getElementById("ui-timer");
+  const uiPairs = document.getElementById("ui-pairs");
+  const uiScore = document.getElementById("ui-score");
+  const uiHint = document.getElementById("ui-hint");
+  const btnMute = document.getElementById("btn-mute");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnPlayAgain = document.getElementById("btn-play-again");
+  const resultModal = document.getElementById("result-modal");
+  const bossOverlay = document.getElementById("boss-overlay");
+
+  const audio = new PawSynthAudio(false);
+  const particles = new ParticlePool(120);
+  const floatTexts = new FloatingTextPool(32);
+
+  // 加载吉卜力水彩贝壳与海洋邮票透明精灵（带优雅手绘风 Canvas 兜底）
+  const SPRITE_FILES = {
+    shell_cover: "./assets/shell_cover.png",
+    whale: "./assets/stamp_whale.png",
+    jellyfish: "./assets/stamp_jellyfish.png",
+    otter: "./assets/stamp_otter.png",
+    seahorse: "./assets/stamp_seahorse.png",
+    sticker: "./assets/sticker_moon_shell_post.png",
+  };
+  const sprites = {};
+  for (const [key, src] of Object.entries(SPRITE_FILES)) {
+    const img = new Image();
+    img.src = src;
+    sprites[key] = img;
+  }
+
+  let width = 800;
+  let height = 460;
+  let activeCharId = "whale";
+  let session = new ShellPostSession(Date.now() & 0x7fffffff);
+  let mismatchTimer = 0;
+  let roundBannerTimer = 0;
+  let roundBannerText = "";
+  let settledThisRun = false;
+
+  // 视觉状态：每张卡的翻转进度 (0=合拢贝壳, 1=翻开邮票)、涟漪光圈、奶橘猫爪印、雪团雪花粒子
+  let cardAnim = Array.from({ length: 8 }, () => ({ flip: 0, hover: 0, pulse: 0 }));
+  const ripples = [];
+  const pawMarks = [];
+  const snowflakes = [];
+
+  function resetVisualAnims() {
+    cardAnim = Array.from({ length: 8 }, () => ({ flip: 0, hover: 0, pulse: 0 }));
+    pawMarks.length = 0;
+  }
+
+  function applyThemeColors() {
+    const theme = session.getTheme();
+    document.documentElement.style.setProperty("--bg-top", theme.bgTop);
+    document.documentElement.style.setProperty("--bg-btm", theme.bgBottom);
+    document.documentElement.style.setProperty("--accent", theme.accent);
+  }
+
+  function syncHud() {
+    const theme = session.getTheme();
+    uiRound.textContent = `${theme.name} (${session.roundIndex + 1}/3)`;
+    uiTurns.textContent = String(session.turnsLeft);
+    uiTimer.textContent = session.timeLeftSec.toFixed(1);
+    uiPairs.textContent = String(session.totalMatchedPairs);
+    uiScore.textContent = String(session.totalMatchedPairs * 10);
+    const cf = CHAR_FLAVOR[activeCharId] || CHAR_FLAVOR.whale;
+    uiCharPerk.textContent = cf.label;
+    document.querySelectorAll("button[data-char]").forEach((b) => {
+      b.classList.toggle("active-char", b.dataset.char === activeCharId);
+    });
+  }
+
+  const bridge = createPawBridge({
+    gameId: GAME_ID,
+    version: GAME_VERSION,
+    title: GAME_TITLE,
+    onInit(state) {
+      activeCharId = CHAR_FLAVOR[state.charId] ? state.charId : "whale";
+      startNewGame(state.seed);
+    },
+    onMuteChange(muted) {
+      audio.setMuted(muted);
+      btnMute.textContent = muted ? "🔇 静音" : "🔊 音效";
+    },
+    onBossToggle(hidden) {
+      bossOverlay.classList.toggle("active", hidden);
+    },
+  });
+
+  function startNewGame(customSeed) {
+    const nextSeed = Number.isFinite(Number(customSeed))
+      ? Number(customSeed) >>> 0
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffff)) >>> 0);
+    session.reset(nextSeed);
+    mismatchTimer = 0;
+    roundBannerTimer = 0.9;
+    roundBannerText = session.getTheme().name;
+    settledThisRun = false;
+    resultModal.classList.remove("open");
+    resetVisualAnims();
+    applyThemeColors();
+    syncHud();
+  }
+
+  function computeCardRects() {
+    const cols = 4;
+    const rows = 2;
+    const padX = Math.max(24, width * 0.07);
+    const padY = Math.max(22, height * 0.08);
+    const availW = width - padX * 2;
+    const availH = height - padY * 2;
+    const gapX = Math.min(24, availW * 0.035);
+    const gapY = Math.min(22, availH * 0.06);
+    const cellW = (availW - gapX * (cols - 1)) / cols;
+    const cellH = (availH - gapY * (rows - 1)) / rows;
+    const side = Math.min(cellW, cellH, 168);
+    const gridW = side * cols + gapX * (cols - 1);
+    const gridH = side * rows + gapY * (rows - 1);
+    const startX = (width - gridW) * 0.5;
+    const startY = (height - gridH) * 0.5;
+
+    const rects = [];
+    for (let i = 0; i < 8; i++) {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      const x = startX + c * (side + gapX);
+      const y = startY + r * (side + gapY);
+      rects.push({ index: i, x, y, w: side, h: side, cx: x + side * 0.5, cy: y + side * 0.5 });
+    }
+    return rects;
+  }
+
+  function spawnRipple(x, y, color) {
+    ripples.push({ x, y, r: 18, maxR: 96, alpha: 0.85, color });
+  }
+
+  function spawnSnowComfort(x, y) {
+    for (let i = 0; i < 9; i++) {
+      const ang = (Math.PI * 2 * i) / 9 + Math.random() * 0.4;
+      snowflakes.push({
+        x,
+        y,
+        vx: Math.cos(ang) * (24 + Math.random() * 34),
+        vy: Math.sin(ang) * (24 + Math.random() * 34) - 15,
+        life: 0.85,
+        maxLife: 0.85,
+        size: 11 + Math.random() * 5,
+      });
+    }
+  }
+
+  function triggerGameFinish() {
+    if (settledThisRun) return null;
+    settledThisRun = true;
+    const settlement = session.getSettlement(true);
+    audio.playVictoryChord();
+
+    const packet = bridge.submitResult({
+      score: settlement.score,
+      coins: settlement.coins,
+      fish: settlement.fish,
+      loveDelta: settlement.loveDelta,
+      unlockedStickerId: settlement.unlockedStickerId,
+      durationSec: settlement.durationSec,
+      completed: true,
+    });
+
+    document.getElementById("res-badge").textContent = settlement.cleared
+      ? "🌕 月光邮局特优投递回执"
+      : "🌙 月光邮局温暖陪伴回执";
+    document.getElementById("res-title").textContent =
+      settlement.totalPairs === 12
+        ? "十二枚海洋邮票全数寄达！"
+        : settlement.cleared
+        ? "潮汐信件顺利通关投递！"
+        : "海风捎来温柔安慰谢礼～";
+    document.getElementById("res-desc").textContent =
+      `本局配对 ${settlement.totalPairs}/12 对海洋水彩邮票 · 得分 ${settlement.score}`;
+    document.getElementById("res-coins").textContent = `+${packet.payload.coins}`;
+    document.getElementById("res-fish").textContent = `+${packet.payload.fish}`;
+    document.getElementById("res-love").textContent = `+${packet.payload.loveDelta}`;
+
+    const stickerBox = document.getElementById("res-sticker-box");
+    const stickerText = document.getElementById("res-sticker-text");
+    if (settlement.unlockedStickerId) {
+      let alreadyOwned = false;
+      try {
+        alreadyOwned = localStorage.getItem("paw_shell_post_sticker_v1") === "1";
+        localStorage.setItem("paw_shell_post_sticker_v1", "1");
+      } catch (_) {}
+      stickerText.textContent = alreadyOwned
+        ? "已典藏《月光贝壳邮戳》（宿主幂等校验不重复叠加）"
+        : "首次满分解锁《月光贝壳邮戳》，已回传桌宠图鉴册！";
+      stickerBox.classList.add("show");
+    } else {
+      stickerBox.classList.remove("show");
+    }
+
+    resultModal.classList.add("open");
+    syncHud();
+    return packet;
+  }
+
+  function handleCardClick(idx) {
+    if (!session.canPickCard(idx)) return false;
+    const rects = computeCardRects();
+    const rc = rects[idx];
+    const res = session.pickCard(idx);
+    if (!res.accepted) return false;
+
+    cardAnim[idx].pulse = 1.0;
+
+    if (res.phase === "first") {
+      audio.playBubble(410 + res.stampId * 45, 0.48);
+      spawnRipple(rc.cx, rc.cy, "rgba(255,255,255,0.45)");
+      syncHud();
+      return true;
+    }
+
+    if (res.phase === "match") {
+      const [i1, i2] = res.pairIndices;
+      const r1 = rects[i1];
+      const r2 = rects[i2];
+      const st = STAMP_TYPES[res.stampId];
+      // 五声音阶递进治愈木琴
+      audio.playComboNote(res.totalMatchedPairs - 1);
+      spawnRipple(r1.cx, r1.cy, st.color);
+      spawnRipple(r2.cx, r2.cy, st.color);
+      particles.burst(r1.cx, r1.cy, st.color, 14, bridge.random);
+      particles.burst(r2.cx, r2.cy, st.color, 14, bridge.random);
+      floatTexts.spawn((r1.cx + r2.cx) * 0.5, Math.min(r1.cy, r2.cy) - 12, `+10 ${st.shortName} ✨`, "#fef08a");
+
+      // 三角色专属治愈被动反馈
+      if (activeCharId === "whale") {
+        // 汐汐：晶莹鲸泡双音和弦
+        setTimeout(() => audio.playBubble(587.33, 0.52), 70);
+        uiHint.textContent = "🐳 汐汐吐出晶莹鲸泡为你伴奏双音和弦～";
+      } else if (activeCharId === "cat") {
+        // 奶橘：连击暖橘发光肉垫印记
+        pawMarks.push({ x: r2.x + r2.w - 20, y: r2.y + 20, alpha: 1.0 });
+        if (res.combo >= 2) audio.playSparkle();
+        uiHint.textContent = `🐱 奶橘开心地盖下了第 ${res.combo} 枚发光肉垫邮戳！`;
+      } else if (activeCharId === "fox") {
+        audio.playSparkle();
+        uiHint.textContent = "🦊 雪团摇着雪绒尾巴将信件封入极光信封～";
+      }
+
+      if (res.roundDone) {
+        roundBannerTimer = 0.72;
+        roundBannerText =
+          session.roundMatchedPairs >= 4 ? "✨ 本封潮汐信件集齐！" : "🌙 本轮翻牌结束";
+      }
+      syncHud();
+      return true;
+    }
+
+    if (res.phase === "mismatch") {
+      mismatchTimer = 0.56;
+      const [i1, i2] = res.pairIndices;
+      const r1 = rects[i1];
+      const r2 = rects[i2];
+      audio.playSoftBump();
+      if (activeCharId === "fox") {
+        // 雪团：失配轻吹冰晶雪花安抚
+        spawnSnowComfort(r1.cx, r1.cy);
+        spawnSnowComfort(r2.cx, r2.cy);
+        uiHint.textContent = "🦊 雪团轻吹冰晶雪花安抚你：记住刚才的位置就好啦～";
+      } else {
+        uiHint.textContent = "🫧 贝壳轻轻合拢，记住刚才两枚邮票的图案位置吧～";
+      }
+      syncHud();
+      return true;
+    }
+    return false;
+  }
+
+  function resizeCanvas() {
+    const rect = stageBox.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(320, rect.width);
+    height = Math.max(250, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageBox);
+  resizeCanvas();
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (resultModal.classList.contains("open")) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const cards = computeCardRects();
+    for (const c of cards) {
+      if (px >= c.x && px <= c.x + c.w && py >= c.y && py <= c.y + c.h) {
+        handleCardClick(c.index);
+        break;
+      }
+    }
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key >= "1" && ev.key <= "8" && !resultModal.classList.contains("open")) {
+      handleCardClick(Number(ev.key) - 1);
+    }
+  });
+
+  document.querySelectorAll("button[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCharId = btn.dataset.char;
+      bridge.setCharId(activeCharId);
+      audio.playSparkle();
+      syncHud();
+    });
+  });
+
+  btnMute.addEventListener("click", () => {
+    const next = !bridge.getState().muted;
+    bridge.setMuted(next);
+    if (!next) audio.playMarimba(659.25, 0.5);
+  });
+
+  btnRestart.addEventListener("click", () => {
+    audio.playBubble(440, 0.45);
+    startNewGame();
+  });
+
+  btnPlayAgain.addEventListener("click", () => {
+    audio.playBubble(520, 0.5);
+    startNewGame();
+  });
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawFallbackShell(w, h) {
+    const rad = Math.min(w, h) * 0.38;
+    const grad = ctx.createRadialGradient(-rad * 0.25, -rad * 0.3, 4, 0, 0, rad);
+    grad.addColorStop(0, "#fff7ed");
+    grad.addColorStop(0.55, "#fbcfe8");
+    grad.addColorStop(1, "#f472b6");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 4, rad, Math.PI, 0, false);
+    ctx.lineTo(rad * 0.72, rad * 0.75);
+    ctx.lineTo(-rad * 0.72, rad * 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#7c2d12";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function drawCard(rc, card, anim, theme) {
+    const halfW = rc.w * 0.5;
+    const halfH = rc.h * 0.5;
+    // 3D 翻面缩放：flip 0..0.5 显示贝壳背面，0.5..1 显示水彩邮票正面
+    const showFront = anim.flip >= 0.5;
+    const scaleX = Math.max(0.06, Math.abs(Math.cos(anim.flip * Math.PI)));
+    const popScale = 1 + anim.pulse * 0.08;
+
+    ctx.save();
+    ctx.translate(rc.cx, rc.cy);
+    ctx.scale(scaleX * popScale, popScale);
+
+    // 柔和底座卡片与水彩纸边
+    drawRoundedRect(-halfW, -halfH, rc.w, rc.h, 18);
+    if (!showFront) {
+      const bgGrad = ctx.createLinearGradient(0, -halfH, 0, halfH);
+      bgGrad.addColorStop(0, "rgba(255, 250, 245, 0.16)");
+      bgGrad.addColorStop(1, "rgba(30, 41, 59, 0.56)");
+      ctx.fillStyle = bgGrad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      const shImg = sprites.shell_cover;
+      if (shImg && shImg.complete && shImg.naturalWidth > 0) {
+        const s = Math.min(rc.w, rc.h) * 0.84;
+        ctx.drawImage(shImg, -s * 0.5, -s * 0.5, s, s);
+      } else {
+        drawFallbackShell(rc.w, rc.h);
+      }
+
+      // 序号角标 (1..8)
+      ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+      ctx.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(String(rc.index + 1), -halfW + 10, -halfH + 18);
+    } else {
+      const stamp = STAMP_TYPES[card.stampId];
+      ctx.fillStyle = card.matched ? "rgba(255, 252, 245, 0.96)" : "rgba(248, 250, 252, 0.92)";
+      ctx.fill();
+      ctx.strokeStyle = card.matched ? stamp.color : "rgba(120, 90, 70, 0.45)";
+      ctx.lineWidth = card.matched ? 3 : 2;
+      ctx.stroke();
+
+      const stImg = sprites[stamp.code];
+      if (stImg && stImg.complete && stImg.naturalWidth > 0) {
+        const s = Math.min(rc.w, rc.h) * 0.82;
+        ctx.drawImage(stImg, -s * 0.5, -s * 0.54, s, s);
+      } else {
+        ctx.fillStyle = stamp.color;
+        ctx.beginPath();
+        ctx.arc(0, -6, Math.min(rc.w, rc.h) * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 邮票底栏名牌与已盖章金色波浪邮戳
+      ctx.fillStyle = "#475569";
+      ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(stamp.shortName, 0, halfH - 10);
+
+      if (card.matched) {
+        ctx.strokeStyle = "rgba(217, 119, 6, 0.55)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(halfW - 22, -halfH + 22, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(180, 83, 9, 0.72)";
+        ctx.font = "800 9px sans-serif";
+        ctx.fillText("POST", halfW - 22, -halfH + 25);
+      }
+    }
+    ctx.restore();
+  }
+
+  bridge.startLoop((dt) => {
+    // 1. 失配展示倒计时与轮次推进
+    if (mismatchTimer > 0) {
+      mismatchTimer -= dt;
+      if (mismatchTimer <= 0) {
+        const prevRound = session.roundIndex;
+        const step = session.finishResolveTurn();
+        if (step.event === "next_round" && session.roundIndex !== prevRound) {
+          resetVisualAnims();
+          applyThemeColors();
+          roundBannerTimer = 0.85;
+          roundBannerText = session.getTheme().name;
+        } else if (step.event === "game_finished") {
+          triggerGameFinish();
+        }
+        syncHud();
+      }
+    } else if (session.lockState === "round_clear_pause") {
+      roundBannerTimer -= dt;
+      if (roundBannerTimer <= 0) {
+        const step = session.advanceRoundOrFinish();
+        if (step.event === "next_round") {
+          resetVisualAnims();
+          applyThemeColors();
+          roundBannerTimer = 0.85;
+          roundBannerText = session.getTheme().name;
+          audio.playSparkle();
+        } else if (step.event === "game_finished") {
+          triggerGameFinish();
+        }
+        syncHud();
+      }
+    } else if (!session.finished) {
+      const prevRound = session.roundIndex;
+      const tStep = session.tickTimer(dt);
+      uiTimer.textContent = session.timeLeftSec.toFixed(1);
+      if (tStep) {
+        if (tStep.event === "next_round" && session.roundIndex !== prevRound) {
+          resetVisualAnims();
+          applyThemeColors();
+          roundBannerTimer = 0.85;
+          roundBannerText = session.getTheme().name;
+          syncHud();
+        } else if (tStep.event === "game_finished") {
+          triggerGameFinish();
+        }
+      }
+    }
+
+    // 2. 绘制画布
+    ctx.clearRect(0, 0, width, height);
+    const theme = session.getTheme();
+    const rects = computeCardRects();
+
+    // 水彩涟漪扩散
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 140 * dt;
+      rp.alpha -= 1.35 * dt;
+      if (rp.alpha <= 0) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 绘制 4x2 贝壳邮票矩阵
+    for (let i = 0; i < 8; i++) {
+      const card = session.cards[i];
+      const anim = cardAnim[i];
+      const targetFlip = card.faceUp || card.matched ? 1 : 0;
+      anim.flip += (targetFlip - anim.flip) * Math.min(1, dt * 14);
+      anim.pulse = Math.max(0, anim.pulse - dt * 4.5);
+      drawCard(rects[i], card, anim, theme);
+    }
+
+    // 奶橘发光肉垫印记
+    for (let i = pawMarks.length - 1; i >= 0; i--) {
+      const pm = pawMarks[i];
+      pm.alpha -= dt * 0.45;
+      if (pm.alpha <= 0) {
+        pawMarks.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = pm.alpha;
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🐾", pm.x, pm.y);
+      ctx.restore();
+    }
+
+    // 雪团冰晶雪花安抚
+    for (let i = snowflakes.length - 1; i >= 0; i--) {
+      const sf = snowflakes[i];
+      sf.life -= dt;
+      if (sf.life <= 0) {
+        snowflakes.splice(i, 1);
+        continue;
+      }
+      sf.x += sf.vx * dt;
+      sf.y += sf.vy * dt;
+      ctx.save();
+      ctx.globalAlpha = sf.life / sf.maxLife;
+      ctx.font = `${Math.round(sf.size)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("❄️", sf.x, sf.y);
+      ctx.restore();
+    }
+
+    particles.updateAndDraw(ctx, dt);
+    floatTexts.updateAndDraw(ctx, dt);
+
+    // 轮次切换水彩标题浮层
+    if (roundBannerTimer > 0 && session.lockState !== "round_clear_pause") {
+      roundBannerTimer = Math.max(0, roundBannerTimer - dt);
+      const a = Math.min(1, roundBannerTimer * 2.2);
+      ctx.save();
+      ctx.globalAlpha = a * 0.88;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      drawRoundedRect(width * 0.5 - 150, 14, 300, 36, 18);
+      ctx.fill();
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`📮 ${roundBannerText}`, width * 0.5, 37);
+      ctx.restore();
+    }
+  });
+
+  // 暴露确定性测试与无头真玩辅助接口（不泄漏真实游玩牌面给普通 UI，仅供同源校验与无头坐标测点）
+  window.PawShellPost = {
+    getStateSummary: () => ({
+      roundIndex: session.roundIndex,
+      turnsLeft: session.turnsLeft,
+      totalMatchedPairs: session.totalMatchedPairs,
+      score: session.totalMatchedPairs * 10,
+      finished: session.finished,
+      activeCharId,
+    }),
+    getShellClientRects: () => {
+      const cRect = canvas.getBoundingClientRect();
+      return computeCardRects().map((r) => ({
+        index: r.index,
+        clientX: Math.round(cRect.left + r.cx),
+        clientY: Math.round(cRect.top + r.cy),
+      }));
+    },
+    clickCardByIndex: (idx) => handleCardClick(idx),
+    simulatePolicy: (seed, policy) => simulateSingleGame(seed, policy),
+    restartWithSeed: (seed) => startNewGame(seed),
+  };
+
+  syncHud();
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<view class="safe-page">
+  <view class="card">
+    <view class="row-between">
+      <view class="pill">🪙 萌爪币 {{save.coins}}</view>
+      <view class="pill">🍚 米饭 {{save.fish}}</view>
+      <view class="pill">💗 Lv.{{save.loveLv}} ({{save.loveExp}}%)</view>
+    </view>
+    <view class="pet-stage" bindtap="onPetTap">
+      <image class="pet-img" src="{{curChar.sprite}}" mode="aspectFit" />
+      <image wx:if="{{curHatSprite}}" class="hat-img" src="{{curHatSprite}}" mode="aspectFit" />
+      <view class="bubble">{{bubbleText}}</view>
+      <view class="tap-hint">👆 轻触{{curChar.name}}摸头顺毛 (+好感)</view>
+    </view>
+    <view class="char-tabs">
+      <view wx:for="{{charList}}" wx:key="id" class="char-btn {{save.charId === item.id ? 'on' : ''}}" data-id="{{item.id}}" bindtap="onSwitchChar">
+        {{item.emo}} {{item.name}}
+      </view>
+    </view>
+    <view class="action-grid">
+      <view class="btn-rose" bindtap="onFeedRice">🍚 投喂大白米饭</view>
+      <view class="btn-soft" bindtap="onTogglePomodoro">👓 {{pomoRunning ? '专注中 ' + pomoDisplay : '25分钟伴读钟'}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row-between" style="margin-bottom:12rpx;">
+      <text style="font-size:27rpx;font-weight:800;color:#fecdd3;">♥️ 热门地方扑克与软萌麻将一键开局</text>
+      <text style="font-size:22rpx;color:#fda4af;" bindtap="onGoAllGames">全部 9 款 →</text>
+    </view>
+    <view class="quick-list">
+      <view class="quick-item rose" data-url="/subpackages/board_mahjong/pages/hongshi/index" bindtap="onNav">
+        <image class="q-icon" src="/assets/covers/paw_northeast_hongshi.png" mode="aspectFit" />
+        <view class="q-body">
+          <view class="q-title">🍓 萌爪东北红十·亮牌找朋友</view>
+          <view class="q-sub">54张红十比王大 · 双红十王炸 · 亮牌翻倍/暗打猜队友</view>
+        </view>
+        <view class="q-cta">开局</view>
+      </view>
+      <view class="quick-item" data-url="/subpackages/board_mahjong/pages/sichuan/index" bindtap="onNav">
+        <image class="q-icon" src="/assets/covers/paw_sichuan_mahjong.png" mode="aspectFit" />
+        <view class="q-body">
+          <view class="q-title">🀄 萌爪川麻·血战血流</view>
+          <view class="q-sub">108张软萌果冻牌 · 血战到底+血流成河 · 三萌娘陪打</view>
+        </view>
+        <view class="q-cta">搓麻</view>
+      </view>
+      <view class="quick-item" data-url="/subpackages/board_mahjong/pages/shanxi/index" bindtap="onNav">
+        <image class="q-icon" src="/assets/covers/paw_shanxi_koudian.png" mode="aspectFit" />
+        <view class="q-body">
+          <view class="q-title">🀅 晋韵萌爪·山西硬扣点</view>
+          <view class="q-sub">136张无耗子硬扣点 · 必报听雷达 · 招财铃铛中发</view>
+        </view>
+        <view class="q-cta">搓麻</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view style="font-size:27rpx;font-weight:800;color:#fde68a;margin-bottom:12rpx;">🏡 温馨小窝 · 后花园 · 253题冷知识</view>
+    <view class="world-grid">
+      <view class="world-tile" data-url="/subpackages/nest_garden/pages/nest/index" bindtap="onNav">
+        <view style="font-size:34rpx;">🏠 温馨小窝</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">瓷瓶插花 · 生态鱼缸</view>
+      </view>
+      <view class="world-tile" data-url="/subpackages/nest_garden/pages/garden/index" bindtap="onNav">
+        <view style="font-size:34rpx;">🏡 后花园</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">6花培育 · 荷塘钓鱼</view>
+      </view>
+      <view class="world-tile" data-url="/subpackages/trivia/pages/quiz/index" bindtap="onNav">
+        <view style="font-size:34rpx;">🧠 冷知识快答</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">253题科学趣味题库</view>
+      </view>
+      <view class="world-tile" bindtap="onToggleAmbient">
+        <view style="font-size:34rpx;">🎧 {{ambientOn ? '白噪音:开' : '白噪音:静'}}</view>
+        <view style="font-size:21rpx;color:#cbd5e1;margin-top:4rpx;">离线雨声海浪合成</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view style="font-size:26rpx;font-weight:800;color:#fbcfe8;margin-bottom:10rpx;">🎀 水彩头饰衣橱（0充值纯萌爪币兑换）</view>
+    <view class="hat-row">
+      <view wx:for="{{hats}}" wx:key="id" class="hat-chip {{save.equippedHat === item.id ? 'on' : ''}}" data-id="{{item.id}}" bindtap="onEquipHat">
+        {{item.icon}} {{item.name}}{{item.owned ? '' : '(' + item.cost + '🪙)'}}
+      </view>
+    </view>
+  </view>
+</view>

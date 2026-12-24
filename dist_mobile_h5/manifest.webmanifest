@@ -1,0 +1,8 @@
+{
+  "name": "喵爪桌伴·东北红十与软萌麻将掌上全家桶",
+  "short_name": "喵爪桌伴",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#17121e",
+  "theme_color": "#e11d48"
+}

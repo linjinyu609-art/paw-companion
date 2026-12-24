@@ -1,0 +1,42 @@
+{
+  "game_id": "paw_shanxi_koudian",
+  "protocol": "PawMiniGameBridge/v1",
+  "n_runs": 5000,
+  "total_simulated_games": 10000,
+  "elapsed_sec": 13.003,
+  "deadlocks": 0,
+  "invariant_violations": 0,
+  "zero_sum_errors": 0,
+  "unbaoting_wins": 0,
+  "pts_1_2_wins": 0,
+  "pts_3_5_discard_wins": 0,
+  "dead_1_2_only_baoting": 0,
+  "min_coins": 12,
+  "max_coins": 55,
+  "random_mean_score": 47.2,
+  "skilled_mean_score": 78.98,
+  "strategy_score_ratio": 1.673,
+  "median_duration_sec": 46,
+  "koudian_metrics": {
+    "random_win_rate": 0.16,
+    "heuristic_win_rate": 22.3,
+    "win_rate_gain_pct_points": 22.14,
+    "random_baoting_rate": 0.58,
+    "heuristic_baoting_rate": 49.5,
+    "random_bao_three_penalties": 1164,
+    "heuristic_bao_three_penalties": 292,
+    "random_mean_net_tea_points": -11.753,
+    "heuristic_mean_net_tea_points": 0.658,
+    "net_tea_points_gain": 12.411
+  },
+  "feature_coverage_hits": {
+    "baotingTotal": 18003,
+    "selfDraw3to5Wins": 838,
+    "selfDraw6to10Wins": 2361,
+    "discard6to10BaoWins": 3835,
+    "discard6to10SharedWins": 1568,
+    "honor10PointWins": 699,
+    "drawsExhausted": 1398,
+    "lockedConcealedKongs": 0
+  }
+}

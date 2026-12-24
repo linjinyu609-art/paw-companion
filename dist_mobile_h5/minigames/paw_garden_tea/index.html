@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>花园午后·双杯花果茶 — 喵爪桌伴治愈微游戏</title>
+<style>
+  :root {
+    --tea-top: #261f35;
+    --tea-mid: #3a2a3d;
+    --tea-btm: #171321;
+    --accent: #38bdf8;
+    --panel: rgba(24, 20, 36, 0.84);
+    --text: #fdf8f5;
+    --muted: #d6ccc2;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, var(--tea-top) 0%, var(--tea-mid) 52%, var(--tea-btm) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    transition: background 0.55s ease;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    max-width: 1080px; margin: 0 auto; padding: 12px 16px; gap: 10px;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid rgba(255, 245, 235, 0.16);
+    border-radius: 16px; padding: 9px 14px; backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tea-pill {
+    font-size: 13px; font-weight: 800; padding: 4px 11px; border-radius: 999px;
+    background: rgba(251, 191, 36, 0.18); border: 1px solid var(--accent); color: #fff;
+  }
+  .char-tag {
+    font-size: 12.5px; color: #fde68a; font-weight: 600;
+    background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.32);
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .stats {
+    display: flex; align-items: center; gap: 14px; font-size: 13.5px; font-weight: 700; flex-wrap: wrap;
+  }
+  .stat-item b { font-size: 15px; color: #fef08a; }
+  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button {
+    cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px;
+    background: rgba(38, 30, 52, 0.82); color: var(--text);
+    font-size: 12px; font-weight: 600; padding: 6px 10px;
+    transition: transform 0.12s, border-color 0.12s, background 0.15s;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.active-char { border-color: #fde047; background: rgba(250, 204, 21, 0.2); }
+  button.primary {
+    background: linear-gradient(135deg, #fbbf24, #fb7185);
+    color: #230c16; border: none; font-weight: 800; padding: 8px 16px; font-size: 13.5px;
+  }
+  .stage-box {
+    position: relative; flex: 1; min-height: 310px;
+    border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(255, 245, 235, 0.16);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+    background: radial-gradient(circle at 50% 22%, rgba(254, 243, 199, 0.12), rgba(17, 13, 26, 0.68) 80%);
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+  .footer-tip {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 12px; color: var(--muted); padding: 0 4px;
+  }
+  .result-modal {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    background: rgba(14, 11, 22, 0.84); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .result-modal.open { display: flex; }
+  .result-card {
+    width: 100%; max-width: 440px; background: linear-gradient(160deg, #2a1f3d, #151122);
+    border: 1.5px solid rgba(251, 191, 36, 0.5); border-radius: 22px;
+    padding: 22px 24px; text-align: center; box-shadow: 0 22px 55px rgba(0, 0, 0, 0.58);
+  }
+  .result-card h2 { margin: 6px 0 4px; font-size: 22px; color: #fef08a; }
+  .result-sub { font-size: 13px; color: #e2e8f0; margin-bottom: 14px; }
+  .reward-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+  }
+  .reward-cell {
+    background: rgba(15, 13, 26, 0.72); border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 13px; padding: 10px 8px;
+  }
+  .reward-cell .val { font-size: 19px; font-weight: 800; color: #4ade80; display: block; }
+  .reward-cell .lbl { font-size: 11.5px; color: #cbd5e1; }
+  .sticker-banner {
+    display: none; align-items: center; justify-content: center; gap: 10px;
+    background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.52);
+    border-radius: 14px; padding: 9px 12px; margin-bottom: 14px; font-size: 12.5px; color: #fef3c7;
+  }
+  .sticker-banner.show { display: flex; }
+  .sticker-banner img { width: 44px; height: 44px; object-fit: contain; }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: #0a0812; color: #94a3b8;
+    align-items: flex-end; justify-content: space-between; padding: 14px 22px; font-size: 12.5px;
+  }
+  #boss-overlay.active { display: flex; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="tea-pill" id="ui-order">🍵 第 1/8 道花果茶席</span>
+      <span class="char-tag" id="ui-char-egg">🐳 汐汐 · 海盐蝶豆花蓝茶汤拉花</span>
+    </div>
+    <div class="stats">
+      <span class="stat-item">完美对饮: <b id="ui-perfect">0</b> 杯</span>
+      <span class="stat-item">本道余时: <b id="ui-timer">8.0</b>s</span>
+      <span class="stat-item">茶席总分: <b id="ui-score">4</b>/100</span>
+    </div>
+    <div class="toolbar">
+      <button type="button" data-char="whale" class="active-char">🐳 汐汐</button>
+      <button type="button" data-char="cat">🐱 奶橘</button>
+      <button type="button" data-char="fox">🦊 雪团</button>
+      <button type="button" id="btn-mute">🔊 音效</button>
+      <button type="button" id="btn-restart">↻ 重新沏茶</button>
+    </div>
+  </div>
+
+  <div class="stage-box" id="stage-box">
+    <canvas id="tea-canvas"></canvas>
+
+    <div class="result-modal" id="result-modal">
+      <div class="result-card">
+        <div style="font-size:12.5px;color:#fde68a;font-weight:700;" id="res-badge">🌸 花园午后茶会品鉴笺</div>
+        <h2 id="res-title">八道双杯花果茶香满溢！</h2>
+        <div class="result-sub" id="res-desc">共冲泡 8/8 道完美对饮 · 茶席总分 100/100</div>
+
+        <div class="sticker-banner" id="res-sticker-box">
+          <img id="res-sticker-img" alt="花园午后茶会贴纸" src="./assets/sticker_garden_afternoon_tea.png" />
+          <div style="text-align:left;">
+            <div style="font-weight:800;color:#fde047;">✨ 解锁《花园午后茶会贴纸》！</div>
+            <div id="res-sticker-text">已通过 PawMiniGameBridge 同步至桌宠收集手账</div>
+          </div>
+        </div>
+
+        <div class="reward-grid">
+          <div class="reward-cell">
+            <span class="val" id="res-coins">+36</span>
+            <span class="lbl">🪙 萌爪币</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-fish">+2</span>
+            <span class="lbl">🐟 小鱼干</span>
+          </div>
+          <div class="reward-cell">
+            <span class="val" id="res-love">+21</span>
+            <span class="lbl">💗 亲密度</span>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:8px;">
+          <button type="button" class="primary" id="btn-play-again">▶ 再摆一席下午茶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-tip">
+    <span id="ui-hint">💡 按「左盏·萌娘杯」配方点选下方 3 枚花果（数字键 1–6 选/撤，空格键冲泡），剩余 3 枚自动配齐右盏对饮杯！</span>
+    <span>按 <b>Tab</b> 键一键静默收起（后台 0 绘制节能）</span>
+  </div>
+</div>
+
+<div id="boss-overlay">
+  <span>🍵 《花园午后·双杯花果茶》已静默保温（0 GPU 绘制）</span>
+  <span>按 <b>Tab</b> 键继续品茗</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+  import {
+    GAME_ID,
+    GAME_VERSION,
+    GAME_TITLE,
+    TOTAL_ORDERS,
+    INGREDIENTS,
+    GardenTeaSession,
+    simulateSingleGame,
+  } from "./game_core.mjs";
+
+  const CHAR_TEA_STYLES = {
+    whale: {
+      label: "🐳 汐汐 · 海盐蝶豆花蓝茶汤拉花",
+      teaTop: "#15263d",
+      teaMid: "#1e3a56",
+      teaBtm: "#0c1524",
+      accent: "#38bdf8",
+      foamText: "🐳 鲸泡海盐拉花",
+      liquidColor: "rgba(56, 189, 248, 0.48)",
+    },
+    cat: {
+      label: "🐱 奶橘 · 暖橘肉垫绵密奶泡",
+      teaTop: "#2f1e2e",
+      teaMid: "#482b3a",
+      teaBtm: "#19101b",
+      accent: "#fb923c",
+      foamText: "🐾 暖橘肉垫奶泡",
+      liquidColor: "rgba(251, 146, 60, 0.50)",
+    },
+    fox: {
+      label: "🦊 雪团 · 雪莲冰晶星芒茶韵",
+      teaTop: "#211c3f",
+      teaMid: "#34295e",
+      teaBtm: "#100e24",
+      accent: "#e879f9",
+      foamText: "❄️ 冰晶星芒碰杯",
+      liquidColor: "rgba(232, 121, 249, 0.48)",
+    },
+  };
+
+  const canvas = document.getElementById("tea-canvas");
+  const ctx = canvas.getContext("2d");
+  const stageBox = document.getElementById("stage-box");
+  const uiOrder = document.getElementById("ui-order");
+  const uiCharEgg = document.getElementById("ui-char-egg");
+  const uiPerfect = document.getElementById("ui-perfect");
+  const uiTimer = document.getElementById("ui-timer");
+  const uiScore = document.getElementById("ui-score");
+  const uiHint = document.getElementById("ui-hint");
+  const btnMute = document.getElementById("btn-mute");
+  const btnRestart = document.getElementById("btn-restart");
+  const btnPlayAgain = document.getElementById("btn-play-again");
+  const resultModal = document.getElementById("result-modal");
+  const bossOverlay = document.getElementById("boss-overlay");
+
+  const audio = new PawSynthAudio(false);
+  const particles = new ParticlePool(130);
+  const floatTexts = new FloatingTextPool(32);
+
+  const ASSET_URLS = {
+    teacup: "./assets/teacup_porcelain.png",
+    ing_hydrangea: "./assets/ing_hydrangea.png",
+    ing_peach_lily: "./assets/ing_peach_lily.png",
+    ing_snowlotus_lemon: "./assets/ing_snowlotus_lemon.png",
+    ing_starrose_berry: "./assets/ing_starrose_berry.png",
+    sticker: "./assets/sticker_garden_afternoon_tea.png",
+    avatar_whale: "../../assets_clean/whale_idle.png",
+    avatar_cat: "../../assets_clean/cat_idle.png",
+    avatar_fox: "../../assets_clean/fox_idle.png",
+  };
+  const images = {};
+  for (const [k, url] of Object.entries(ASSET_URLS)) {
+    const im = new Image();
+    im.src = url;
+    images[k] = im;
+  }
+
+  let width = 840;
+  let height = 470;
+  let activeCharId = "whale";
+  let session = new GardenTeaSession(Date.now() & 0x7fffffff);
+  let settledThisRun = false;
+  let brewFlashTimer = 0;
+  let brewFlashColor = "#fde047";
+  let brewClinkOffset = 0;
+  const teaRipples = [];
+
+  function applyCharStyle() {
+    const st = CHAR_TEA_STYLES[activeCharId] || CHAR_TEA_STYLES.whale;
+    document.documentElement.style.setProperty("--tea-top", st.teaTop);
+    document.documentElement.style.setProperty("--tea-mid", st.teaMid);
+    document.documentElement.style.setProperty("--tea-btm", st.teaBtm);
+    document.documentElement.style.setProperty("--accent", st.accent);
+    uiCharEgg.textContent = st.label;
+    document.querySelectorAll("button[data-char]").forEach((b) => {
+      b.classList.toggle("active-char", b.dataset.char === activeCharId);
+    });
+  }
+
+  function syncHud() {
+    const dispOrder = Math.min(TOTAL_ORDERS, session.orderIndex + 1);
+    uiOrder.textContent = `🍵 第 ${dispOrder}/${TOTAL_ORDERS} 道花果茶席`;
+    uiPerfect.textContent = String(session.perfectCount);
+    uiTimer.textContent = session.orderTimeLeftSec.toFixed(1);
+    uiScore.textContent = String(session.score);
+  }
+
+  const bridge = createPawBridge({
+    gameId: GAME_ID,
+    version: GAME_VERSION,
+    title: GAME_TITLE,
+    onInit(state) {
+      activeCharId = CHAR_TEA_STYLES[state.charId] ? state.charId : "whale";
+      applyCharStyle();
+      startNewGame(state.seed);
+    },
+    onMuteChange(muted) {
+      audio.setMuted(muted);
+      btnMute.textContent = muted ? "🔇 静音" : "🔊 音效";
+    },
+    onBossToggle(hidden) {
+      bossOverlay.classList.toggle("active", hidden);
+    },
+  });
+
+  function startNewGame(customSeed) {
+    const nextSeed = Number.isFinite(Number(customSeed))
+      ? Number(customSeed) >>> 0
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffff)) >>> 0);
+    session.reset(nextSeed);
+    settledThisRun = false;
+    brewFlashTimer = 0;
+    resultModal.classList.remove("open");
+    syncHud();
+  }
+
+  function computeStageGeometry() {
+    const cupY = height * 0.37;
+    const leftCupX = width * 0.27;
+    const rightCupX = width * 0.73;
+    const cupRadius = Math.min(width * 0.13, height * 0.21, 96);
+
+    // 底部 6 枚花果托盘
+    const trayY = height * 0.80;
+    const slotSize = Math.min((width - 80) / 6.8, height * 0.21, 96);
+    const gap = Math.min(16, slotSize * 0.18);
+    const totalTrayW = slotSize * 6 + gap * 5;
+    const startX = (width - totalTrayW) * 0.5;
+
+    const traySlots = [];
+    for (let i = 0; i < 6; i++) {
+      const x = startX + i * (slotSize + gap);
+      traySlots.push({
+        slotIdx: i,
+        x,
+        y: trayY - slotSize * 0.5,
+        w: slotSize,
+        h: slotSize,
+        cx: x + slotSize * 0.5,
+        cy: trayY,
+      });
+    }
+
+    // 中央「冲泡对饮」骨瓷茶壶按钮区
+    const brewBtn = {
+      w: Math.min(164, width * 0.22),
+      h: 46,
+      cx: width * 0.5,
+      cy: height * 0.50,
+    };
+    brewBtn.x = brewBtn.cx - brewBtn.w * 0.5;
+    brewBtn.y = brewBtn.cy - brewBtn.h * 0.5;
+
+    return { leftCupX, rightCupX, cupY, cupRadius, traySlots, brewBtn };
+  }
+
+  function playPorcelainClink(perfect, orderIdx) {
+    if (perfect) {
+      // 骨瓷清脆五声音阶双音碰杯
+      audio.playComboNote(orderIdx % 8);
+      setTimeout(() => {
+        if (activeCharId === "whale") audio.playBubble(660, 0.55);
+        else audio.playSparkle();
+      }, 65);
+    } else {
+      audio.playMarimba(523.25, 0.45);
+    }
+  }
+
+  function triggerSettlementModal() {
+    if (settledThisRun) return null;
+    settledThisRun = true;
+    const uniqueResultId = `${GAME_ID}_${session.seed}_${Date.now().toString(36)}`;
+    const settlement = session.getSettlement(true, uniqueResultId);
+    audio.playVictoryChord();
+
+    const packet = bridge.submitResult({
+      resultId: settlement.resultId,
+      score: settlement.score,
+      coins: settlement.coins,
+      fish: settlement.fish,
+      loveDelta: settlement.loveDelta,
+      unlockedStickerId: settlement.unlockedStickerId,
+      durationSec: settlement.durationSec,
+      completed: true,
+    });
+
+    document.getElementById("res-badge").textContent =
+      settlement.score === 100
+        ? "👑 满分皇家花园茶会品鉴笺"
+        : settlement.cleared
+        ? "🌸 花园午后特调通关回执"
+        : "🍵 午后暖心茶席陪伴回执";
+    document.getElementById("res-title").textContent =
+      settlement.score === 100
+        ? "八道双杯花果茶零瑕飘香！"
+        : settlement.cleared
+        ? "清甜花果茶对饮大成功！"
+        : "温热花茶捎来悠闲午后谢礼～";
+    document.getElementById("res-desc").textContent =
+      `共达成 ${session.perfectCount}/8 道完美双杯配方 · 茶席总分 ${settlement.score}/100`;
+    document.getElementById("res-coins").textContent = `+${packet.payload.coins}`;
+    document.getElementById("res-fish").textContent = `+${packet.payload.fish}`;
+    document.getElementById("res-love").textContent = `+${packet.payload.loveDelta}`;
+
+    const stickerBox = document.getElementById("res-sticker-box");
+    const stickerText = document.getElementById("res-sticker-text");
+    if (settlement.unlockedStickerId) {
+      let owned = false;
+      try {
+        owned = localStorage.getItem("paw_garden_tea_sticker_v1") === "1";
+        localStorage.setItem("paw_garden_tea_sticker_v1", "1");
+      } catch (_) {}
+      stickerText.textContent = owned
+        ? "已典藏《花园午后茶会贴纸》（宿主按 resultId 幂等去重）"
+        : "首次通关解锁《花园午后茶会贴纸》，已同步至桌宠手账！";
+      stickerBox.classList.add("show");
+    } else {
+      stickerBox.classList.remove("show");
+    }
+
+    resultModal.classList.add("open");
+    syncHud();
+    return packet;
+  }
+
+  function executeBrew() {
+    if (session.finished) return null;
+    const geom = computeStageGeometry();
+    const res = session.brewCurrentOrder();
+    if (!res) return null;
+
+    brewFlashTimer = 0.45;
+    brewClinkOffset = 1.0;
+    brewFlashColor = res.perfect ? "#fde047" : "#93c5fd";
+    playPorcelainClink(res.perfect, res.orderIndex);
+
+    teaRipples.push({ x: geom.leftCupX, y: geom.cupY, r: 16, alpha: 0.9, color: brewFlashColor });
+    teaRipples.push({ x: geom.rightCupX, y: geom.cupY, r: 16, alpha: 0.9, color: brewFlashColor });
+    particles.burst(geom.leftCupX, geom.cupY - 10, brewFlashColor, res.perfect ? 16 : 8, bridge.random);
+    particles.burst(geom.rightCupX, geom.cupY - 10, brewFlashColor, res.perfect ? 16 : 8, bridge.random);
+
+    const charStyle = CHAR_TEA_STYLES[activeCharId] || CHAR_TEA_STYLES.whale;
+    const tag = res.perfect ? `完美双杯 +${res.gained} ✨` : `清香成茶 +${res.gained}`;
+    floatTexts.spawn(width * 0.5, geom.cupY - 24, tag, res.perfect ? "#fef08a" : "#e2e8f0");
+    uiHint.textContent = res.perfect
+      ? `${charStyle.foamText}！左右双盏花果分毫不差～`
+      : "🍵 双盏温热出汤，下一道花果鲜露已摆上银盘～";
+
+    syncHud();
+    if (res.gameFinished) {
+      setTimeout(() => triggerSettlementModal(), 360);
+    }
+    return res;
+  }
+
+  function handleSlotToggle(slotIdx) {
+    if (session.finished || resultModal.classList.contains("open")) return false;
+    const geom = computeStageGeometry();
+    const res = session.toggleTraySlot(slotIdx);
+    if (!res.accepted) {
+      if (res.reason === "left_cup_full") {
+        uiHint.textContent = "💡 左盏已满 3 份花果啦，可点选已选花果撤回，或直接点击中央「🍵 冲泡对饮」！";
+        audio.playSoftBump();
+      }
+      return false;
+    }
+    const slotRect = geom.traySlots[slotIdx];
+    if (res.action === "added") {
+      const ing = INGREDIENTS[res.ingId];
+      audio.playBubble(430 + res.ingId * 55, 0.5);
+      particles.burst(slotRect.cx, slotRect.cy, ing.color, 9, bridge.random);
+    } else {
+      audio.playMarimba(392.0, 0.35);
+    }
+    syncHud();
+    return true;
+  }
+
+  function resizeCanvas() {
+    const rect = stageBox.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(340, rect.width);
+    height = Math.max(290, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  new ResizeObserver(resizeCanvas).observe(stageBox);
+  resizeCanvas();
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (resultModal.classList.contains("open") || session.finished) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = ev.clientX - rect.left;
+    const py = ev.clientY - rect.top;
+    const geom = computeStageGeometry();
+
+    // 1. 检查是否点击了中央「冲泡对饮」按钮
+    const b = geom.brewBtn;
+    if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
+      executeBrew();
+      return;
+    }
+
+    // 2. 检查是否点击了托盘 6 枚花果槽
+    for (const sl of geom.traySlots) {
+      if (px >= sl.x && px <= sl.x + sl.w && py >= sl.y && py <= sl.y + sl.h) {
+        handleSlotToggle(sl.slotIdx);
+        return;
+      }
+    }
+  });
+
+  window.addEventListener("keydown", (ev) => {
+    if (resultModal.classList.contains("open") || session.finished) return;
+    if (ev.key >= "1" && ev.key <= "6") {
+      ev.preventDefault();
+      handleSlotToggle(Number(ev.key) - 1);
+    } else if (ev.key === " " || ev.key === "Enter") {
+      ev.preventDefault();
+      executeBrew();
+    }
+  });
+
+  document.querySelectorAll("button[data-char]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCharId = btn.dataset.char;
+      bridge.setCharId(activeCharId);
+      applyCharStyle();
+      audio.playSparkle();
+    });
+  });
+
+  btnMute.addEventListener("click", () => {
+    const next = !bridge.getState().muted;
+    bridge.setMuted(next);
+    if (!next) audio.playMarimba(659.25, 0.45);
+  });
+
+  btnRestart.addEventListener("click", () => {
+    audio.playBubble(440, 0.45);
+    startNewGame();
+  });
+
+  btnPlayAgain.addEventListener("click", () => {
+    audio.playBubble(520, 0.5);
+    startNewGame();
+  });
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawCupStation(cx, cy, radius, title, recipeList, currentItems, isLeft, clinkShift) {
+    ctx.save();
+    ctx.translate(cx + clinkShift, cy);
+
+    // 卡片蕾丝底衬
+    const cardW = Math.min(width * 0.41, 330);
+    const cardH = radius * 2.15;
+    drawRoundedRect(-cardW * 0.5, -cardH * 0.52, cardW, cardH, 20);
+    ctx.fillStyle = isLeft ? "rgba(30, 41, 68, 0.62)" : "rgba(44, 31, 56, 0.56)";
+    ctx.fill();
+    ctx.strokeStyle = isLeft ? "rgba(125, 211, 252, 0.45)" : "rgba(253, 224, 71, 0.35)";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // 顶栏标题
+    ctx.fillStyle = isLeft ? "#bae6fd" : "#fde68a";
+    ctx.font = "800 13.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(title, 0, -cardH * 0.52 + 22);
+
+    // 萌娘陪伴小头像（仅左盏旁展示）
+    if (isLeft) {
+      const av = images[`avatar_${activeCharId}`];
+      if (av && av.complete && av.naturalWidth > 0) {
+        const avS = radius * 0.92;
+        ctx.drawImage(av, -cardW * 0.47, -avS * 0.45, avS, avS);
+      }
+    }
+
+    // 绘制骨瓷茶杯精灵 + 角色专属茶汤光晕
+    const style = CHAR_TEA_STYLES[activeCharId] || CHAR_TEA_STYLES.whale;
+    const cupImg = images.teacup;
+    const cupS = radius * 1.38;
+    const cupOffsetX = isLeft ? 18 : -14;
+
+    const glow = ctx.createRadialGradient(cupOffsetX, 2, 6, cupOffsetX, 2, radius * 0.85);
+    glow.addColorStop(0, style.liquidColor);
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cupOffsetX, 2, radius * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (cupImg && cupImg.complete && cupImg.naturalWidth > 0) {
+      ctx.drawImage(cupImg, cupOffsetX - cupS * 0.5, -cupS * 0.48, cupS, cupS);
+    } else {
+      ctx.fillStyle = "#fff7ed";
+      ctx.beginPath();
+      ctx.arc(cupOffsetX, 4, radius * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 已投入本杯的花果微缩图标浮标
+    currentItems.forEach((ingId, idx) => {
+      const ing = INGREDIENTS[ingId];
+      const sp = images[ing.spriteKey];
+      const ix = cupOffsetX + (idx - 1) * 26;
+      const iy = -radius * 0.22;
+      if (sp && sp.complete && sp.naturalWidth > 0) {
+        ctx.drawImage(sp, ix - 14, iy - 14, 28, 28);
+      } else {
+        ctx.fillStyle = ing.color;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 底部目标配方笺条 ("目标配方: [图标] 绣球露 ×2  +  [图标] 蜜桃铃兰 ×1")
+    const pillY = cardH * 0.52 - 34;
+    let cursorX = -cardW * 0.42;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    drawRoundedRect(-cardW * 0.45, pillY - 14, cardW * 0.9, 32, 10);
+    ctx.fill();
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "700 11.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("配方:", cursorX, pillY + 6);
+    cursorX += 36;
+
+    for (const req of recipeList) {
+      const sp = images[req.info.spriteKey];
+      if (sp && sp.complete && sp.naturalWidth > 0) {
+        ctx.drawImage(sp, cursorX, pillY - 11, 22, 22);
+        cursorX += 25;
+      }
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "800 12px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      const txt = `${req.info.shortName}×${req.count}`;
+      ctx.fillText(txt, cursorX, pillY + 6);
+      cursorX += ctx.measureText(txt).width + 12;
+    }
+
+    ctx.restore();
+  }
+
+  bridge.startLoop((dt, now) => {
+    if (!session.finished) {
+      const autoOut = session.tickTimer(dt);
+      uiTimer.textContent = session.orderTimeLeftSec.toFixed(1);
+      if (autoOut) {
+        syncHud();
+        if (autoOut.gameFinished) {
+          triggerSettlementModal();
+        }
+      }
+    }
+
+    if (brewFlashTimer > 0) brewFlashTimer = Math.max(0, brewFlashTimer - dt);
+    if (brewClinkOffset > 0) brewClinkOffset = Math.max(0, brewClinkOffset - dt * 3.5);
+
+    ctx.clearRect(0, 0, width, height);
+    const geom = computeStageGeometry();
+
+    // 水彩茶韵扩散涟漪
+    for (let i = teaRipples.length - 1; i >= 0; i--) {
+      const rp = teaRipples[i];
+      rp.r += 135 * dt;
+      rp.alpha -= 1.45 * dt;
+      if (rp.alpha <= 0) {
+        teaRipples.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1. 绘制左右双盏骨瓷茶席
+    const leftSelectedIngs = session.tray.filter((t) => t.inLeftCup).map((t) => t.ingId);
+    const rightPreviewIngs =
+      leftSelectedIngs.length === 3
+        ? session.tray.filter((t) => !t.inLeftCup).map((t) => t.ingId)
+        : [];
+    const clinkPx = Math.sin(brewClinkOffset * Math.PI) * 16;
+
+    drawCupStation(
+      geom.leftCupX,
+      geom.cupY,
+      geom.cupRadius,
+      `左盏 · 萌娘特调杯 (${leftSelectedIngs.length}/3)`,
+      session.getRecipeList("left"),
+      leftSelectedIngs,
+      true,
+      clinkPx
+    );
+
+    drawCupStation(
+      geom.rightCupX,
+      geom.cupY,
+      geom.cupRadius,
+      "右盏 · 主人对饮杯 (自动互补)",
+      session.getRecipeList("right"),
+      rightPreviewIngs,
+      false,
+      -clinkPx
+    );
+
+    // 2. 绘制中央「🍵 冲泡对饮」按钮
+    const b = geom.brewBtn;
+    const readyToBrew = leftSelectedIngs.length === 3;
+    ctx.save();
+    drawRoundedRect(b.x, b.y, b.w, b.h, 23);
+    const btnGrad = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+    if (readyToBrew) {
+      btnGrad.addColorStop(0, "#fbbf24");
+      btnGrad.addColorStop(1, "#fb7185");
+    } else {
+      btnGrad.addColorStop(0, "rgba(51, 65, 85, 0.85)");
+      btnGrad.addColorStop(1, "rgba(30, 41, 59, 0.85)");
+    }
+    ctx.fillStyle = btnGrad;
+    ctx.fill();
+    ctx.strokeStyle = readyToBrew ? "#fef08a" : "rgba(255,255,255,0.2)";
+    ctx.lineWidth = readyToBrew ? 2.2 : 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = readyToBrew ? "#1f0b14" : "#cbd5e1";
+    ctx.font = "800 13.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(readyToBrew ? "🍵 冲泡对饮 (空格)" : `选满 3 份花果 (${leftSelectedIngs.length}/3)`, b.cx, b.cy + 5);
+    ctx.restore();
+
+    // 3. 绘制底部花园银托盘 6 枚水彩花果
+    for (const sl of geom.traySlots) {
+      const item = session.tray[sl.slotIdx];
+      const ing = INGREDIENTS[item.ingId];
+      const sp = images[ing.spriteKey];
+      const selected = item.inLeftCup;
+      const liftY = selected ? -9 : Math.sin(now * 0.003 + sl.slotIdx) * 2;
+
+      ctx.save();
+      ctx.translate(sl.cx, sl.cy + liftY);
+      drawRoundedRect(-sl.w * 0.5, -sl.h * 0.5, sl.w, sl.h, 16);
+      ctx.fillStyle = selected ? "rgba(254, 240, 138, 0.22)" : "rgba(255, 250, 245, 0.12)";
+      ctx.fill();
+      ctx.strokeStyle = selected ? "#fde047" : "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = selected ? 2.6 : 1.5;
+      ctx.stroke();
+
+      const iconS = sl.w * 0.68;
+      if (sp && sp.complete && sp.naturalWidth > 0) {
+        ctx.drawImage(sp, -iconS * 0.5, -iconS * 0.56, iconS, iconS);
+      } else {
+        ctx.fillStyle = ing.color;
+        ctx.beginPath();
+        ctx.arc(0, -4, sl.w * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 快捷键角标 & 名称
+      ctx.fillStyle = selected ? "#fde047" : "rgba(226, 232, 240, 0.65)";
+      ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(selected ? "✓左盏" : String(sl.slotIdx + 1), -sl.w * 0.5 + 7, -sl.h * 0.5 + 14);
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 11.5px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ing.shortName, 0, sl.h * 0.5 - 8);
+      ctx.restore();
+    }
+
+    particles.updateAndDraw(ctx, dt);
+    floatTexts.updateAndDraw(ctx, dt);
+  });
+
+  // 暴露无头浏览器真点击/按键测试与 100 组共享种子同源核验接口
+  window.PawGardenTea = {
+    getStateSummary: () => ({
+      orderIndex: session.orderIndex,
+      score: session.score,
+      perfectCount: session.perfectCount,
+      selectedCount: session.getSelectedSlots().length,
+      finished: session.finished,
+      activeCharId,
+    }),
+    getInteractivePoints: () => {
+      const cRect = canvas.getBoundingClientRect();
+      const geom = computeStageGeometry();
+      return {
+        brewBtn: {
+          clientX: Math.round(cRect.left + geom.brewBtn.cx),
+          clientY: Math.round(cRect.top + geom.brewBtn.cy),
+        },
+        traySlots: geom.traySlots.map((sl) => ({
+          slotIdx: sl.slotIdx,
+          ingId: session.tray[sl.slotIdx].ingId,
+          inLeftCup: session.tray[sl.slotIdx].inLeftCup,
+          clientX: Math.round(cRect.left + sl.cx),
+          clientY: Math.round(cRect.top + sl.cy),
+        })),
+      };
+    },
+    getOptimalTrayIndices: () => {
+      const needed = new Map(session.leftTarget);
+      const picks = [];
+      for (const item of session.tray) {
+        const rem = needed.get(item.ingId) || 0;
+        if (rem > 0) {
+          picks.push(item.slotIdx);
+          needed.set(item.ingId, rem - 1);
+        }
+      }
+      return picks;
+    },
+    simulatePolicy: (seed, policy) => simulateSingleGame(seed, policy),
+    restartWithSeed: (seed) => startNewGame(seed),
+  };
+
+  applyCharStyle();
+  syncHud();
+</script>
+</body>
+</html>

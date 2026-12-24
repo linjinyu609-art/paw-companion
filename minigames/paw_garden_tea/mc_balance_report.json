@@ -1,0 +1,757 @@
+{
+  "game_id": "paw_garden_tea",
+  "version": "1.0.0",
+  "generated_at": "2026-12-23T04:12:47.329Z",
+  "seed_start": 42,
+  "shared_seeds": 5000,
+  "n_runs": 10000,
+  "min_coins": 5,
+  "max_coins": 36,
+  "random_mean_score": 35,
+  "skilled_mean_score": 97.57,
+  "strategy_score_ratio": 2.788,
+  "median_duration_sec": 45.6,
+  "policies": {
+    "random_pick3": {
+      "runs": 5000,
+      "mean_score": 35,
+      "median_score": 35,
+      "p10_p90_score": [
+        24,
+        46
+      ],
+      "clear_rate_s80": 0,
+      "perfect_rate_s100": 0,
+      "mean_coins": 10.5,
+      "min_coins": 5,
+      "max_coins": 21,
+      "median_duration_sec": 39.2
+    },
+    "recipe_skilled": {
+      "runs": 5000,
+      "mean_score": 97.57,
+      "median_score": 100,
+      "p10_p90_score": [
+        92,
+        100
+      ],
+      "clear_rate_s80": 0.9966,
+      "perfect_rate_s100": 0.7364,
+      "mean_coins": 35.34,
+      "min_coins": 23,
+      "max_coins": 36,
+      "median_duration_sec": 45.6
+    }
+  },
+  "thresholds_check": {
+    "random_mean_in_30_42": true,
+    "random_clear_rate_le_0_02": true,
+    "skilled_mean_in_92_100": true,
+    "skilled_clear_rate_ge_0_95": true,
+    "strategy_ratio_ge_2_5": true,
+    "min_coins_ge_5": true,
+    "max_coins_le_80": true
+  },
+  "parity_fixtures_first_100": [
+    {
+      "seed": 42,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 43,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 44,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 45,
+      "random_score": 29,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 46,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 47,
+      "random_score": 21,
+      "random_coins": 6,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 48,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 49,
+      "random_score": 33,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 50,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 51,
+      "random_score": 46,
+      "random_coins": 14,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 52,
+      "random_score": 33,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 53,
+      "random_score": 44,
+      "random_coins": 13,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 54,
+      "random_score": 46,
+      "random_coins": 14,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 55,
+      "random_score": 52,
+      "random_coins": 16,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 56,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 57,
+      "random_score": 51,
+      "random_coins": 15,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 58,
+      "random_score": 21,
+      "random_coins": 6,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 59,
+      "random_score": 24,
+      "random_coins": 7,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 60,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 61,
+      "random_score": 46,
+      "random_coins": 14,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 62,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 63,
+      "random_score": 49,
+      "random_coins": 15,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 64,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 65,
+      "random_score": 52,
+      "random_coins": 16,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 66,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 67,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 68,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 69,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 70,
+      "random_score": 21,
+      "random_coins": 6,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 71,
+      "random_score": 24,
+      "random_coins": 7,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 72,
+      "random_score": 24,
+      "random_coins": 7,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 73,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 74,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 75,
+      "random_score": 26,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 76,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 77,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 78,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 79,
+      "random_score": 40,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 80,
+      "random_score": 46,
+      "random_coins": 14,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 81,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 82,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 83,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 84,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 85,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 86,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 87,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 88,
+      "random_score": 68,
+      "random_coins": 20,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 89,
+      "random_score": 43,
+      "random_coins": 13,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 90,
+      "random_score": 44,
+      "random_coins": 13,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 91,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 92,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 93,
+      "random_score": 43,
+      "random_coins": 13,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 94,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 95,
+      "random_score": 46,
+      "random_coins": 14,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 96,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 97,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 98,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 99,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 100,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 101,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 102,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 103,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 104,
+      "random_score": 54,
+      "random_coins": 16,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 105,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 106,
+      "random_score": 43,
+      "random_coins": 13,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 107,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 108,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 84,
+      "skilled_coins": 31
+    },
+    {
+      "seed": 109,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 110,
+      "random_score": 21,
+      "random_coins": 6,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 111,
+      "random_score": 49,
+      "random_coins": 15,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 112,
+      "random_score": 65,
+      "random_coins": 20,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 113,
+      "random_score": 33,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 114,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 115,
+      "random_score": 54,
+      "random_coins": 16,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 116,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 117,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 118,
+      "random_score": 51,
+      "random_coins": 15,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 119,
+      "random_score": 33,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 120,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 121,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 122,
+      "random_score": 44,
+      "random_coins": 13,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 123,
+      "random_score": 46,
+      "random_coins": 14,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 124,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 125,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 126,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 127,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 128,
+      "random_score": 33,
+      "random_coins": 10,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 129,
+      "random_score": 27,
+      "random_coins": 8,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 130,
+      "random_score": 21,
+      "random_coins": 6,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 131,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 132,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 133,
+      "random_score": 38,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 134,
+      "random_score": 30,
+      "random_coins": 9,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 135,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 136,
+      "random_score": 43,
+      "random_coins": 13,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 137,
+      "random_score": 32,
+      "random_coins": 10,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 138,
+      "random_score": 41,
+      "random_coins": 12,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 139,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 92,
+      "skilled_coins": 34
+    },
+    {
+      "seed": 140,
+      "random_score": 35,
+      "random_coins": 11,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    },
+    {
+      "seed": 141,
+      "random_score": 21,
+      "random_coins": 6,
+      "skilled_score": 100,
+      "skilled_coins": 36
+    }
+  ]
+}

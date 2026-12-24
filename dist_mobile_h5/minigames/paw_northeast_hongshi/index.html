@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>萌爪东北红十·亮牌找朋友</title>
+  <style>
+    :root {
+      --bg-deep: #2b151e;
+      --cream: #fffaf3;
+      --gold: #fbbf24;
+      --berry: #e11d48;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--cream);
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 44%, #613645 0%, #482633 66%, #2f1720 100%);
+    }
+    .topbar {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(76, 36, 46, 0.95) 0%, rgba(54, 25, 33, 0.88) 100%);
+      border-bottom: 1px solid rgba(255, 202, 194, 0.34);
+      z-index: 10;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #fffdf9;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 1px 6px rgba(225, 29, 72, 0.45);
+    }
+    .mult-chip {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .icon-btn {
+      border: 1px solid rgba(254, 243, 199, 0.28);
+      background: rgba(255, 255, 255, 0.10);
+      color: #fef3c7;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(251, 191, 36, 0.24);
+    }
+    @media (max-width: 450px) {
+      .topbar {
+        height: 34px;
+        min-height: 34px;
+        padding: 0 5px;
+        gap: 4px;
+      }
+      .brand-pill {
+        font-size: 10.5px;
+        padding: 2.5px 7px;
+      }
+      .mult-chip {
+        font-size: 9.5px;
+        padding: 2px 5px;
+      }
+      .icon-btn {
+        font-size: 10.5px;
+        padding: 2.5px 6px;
+      }
+    }
+    #stageWrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+    #pokerCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .toast {
+      position: absolute;
+      top: 44%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(34, 17, 24, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 13px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 25;
+      white-space: nowrap;
+      max-width: 94%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 10, 14, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 30;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: min(520px, 96%);
+      max-height: 92%;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf7 0%, #f8e8d4 100%);
+      color: #292524;
+      border: 2px solid #e11d48;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(225, 29, 72, 0.32);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #9f1239;
+    }
+    .close-pill {
+      border: none;
+      background: #ffe4e6;
+      color: #9f1239;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .seat-result {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(225, 29, 72, 0.25);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .seat-result.me {
+      border-color: #e11d48;
+      background: #fff1f2;
+    }
+    .seat-result .sr-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+    }
+    .pts-pos { color: #be123c; }
+    .pts-neg { color: #0f766e; }
+    .reward-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 11px;
+      padding: 7px 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #92400e;
+    }
+    .primary-cta {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 900;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.35);
+    }
+    .rules-list {
+      font-size: 12px;
+      line-height: 1.54;
+      color: #44403c;
+    }
+    .rules-list p {
+      margin: 5px 0;
+    }
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #94a3b8;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      z-index: 50;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-pill">🍓 东北红十</span>
+        <span id="multBadge" class="mult-chip">红十比王大 · 倍率 ×1</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnRules" class="icon-btn" type="button">📖 规则</button>
+        <button id="btnMute" class="icon-btn" type="button">🔊 音效</button>
+        <button id="btnRestart" class="icon-btn" type="button">🔄 新局</button>
+      </div>
+    </header>
+
+    <div id="stageWrap">
+      <canvas id="pokerCanvas"></canvas>
+      <div id="toast" class="toast"></div>
+
+      <!-- 东北红十规则卡 -->
+      <div id="rulesModal" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title">🍓 萌爪东北红十·正宗规则卡</div>
+            <button id="btnCloseRules" class="close-pill" type="button">收起</button>
+          </div>
+          <div class="rules-list">
+            <p><strong>👑 单张红十比王大：</strong>54张牌，单牌大小：<strong>红桃10 = 方片10 &gt; 大王 &gt; 小王 &gt; 2 &gt; A &gt; K &gt; Q &gt; J &gt; 黑10 &gt; 9..3</strong>（同级不可互管；红十与黑十严禁混组对子或炸弹）。首局持 <strong>♥3</strong> 者先出且首手必含 ♥3。</p>
+            <p><strong>💣 炸弹与顺子：</strong><strong>双红十至尊王炸 (♥10+♦10) &gt; 双王火箭 &gt; 四张重炸 &gt; 三张炸弹 &gt; 普通单/对/顺子</strong>（顺子5~12张仅限3~A，含黑10，禁含2/王/红十）。</p>
+            <p><strong>🔥 亮牌翻倍与暗打找朋友：</strong>持红十者分属一队（2v2），若一人独拿双红十则 <strong>1打3独打</strong>！开局可选<strong>「🔥亮红十(×2)」</strong>（按亮牌人数翻倍 ×2/×4）或<strong>「🤫暗打」</strong>（实战打出红十当场亮明身份）。</p>
+            <p><strong>🍵 零和茶点结算：</strong>2v2 包揽 1+2游双抓大胜（±4×倍率）、1+3游单胜（±2×倍率）、<strong>1+4游 vs 2+3游平局保本（全员0分）</strong>；1v3 只要产生头游即刻终局（独打头游 +6×倍率，联军头游各 +2×倍率）。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 本局结算弹窗 -->
+      <div id="resultModal" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title" id="resTitle">🍓 东北暖屋·红十战报</div>
+            <button id="btnCloseResult" class="close-pill" type="button">看牌桌</button>
+          </div>
+          <div id="resSubtitle" style="font-size:11.5px;color:#881337;margin-bottom:7px;font-weight:700;"></div>
+          <div id="resSeatsGrid" class="score-grid"></div>
+          <div id="resRewardStrip" class="reward-strip"></div>
+          <button id="btnPlayAgain" class="primary-cta" type="button">🍓 再来一局红十</button>
+        </div>
+      </div>
+
+      <div id="bossBar">🐾 喵爪暖屋茶歇静默中 · 按 Tab 键恢复牌桌</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+    import {
+      CARD_CLASS,
+      SEAT_COMPANIONS,
+      classifyPlay,
+      canBeatPlay,
+      createHongshiGame,
+      submitRevealDecision,
+      applyPlayAction,
+      buildAiObservation,
+      chooseAiRevealFromObs,
+      chooseAiPlayFromObs,
+      getPlayerSmartHints,
+      buildHongshiBridgeResult,
+    } from "./game_core.mjs";
+
+    const canvas = document.getElementById("pokerCanvas");
+    const ctx = canvas.getContext("2d");
+    const toastEl = document.getElementById("toast");
+    const multBadgeEl = document.getElementById("multBadge");
+    const rulesModal = document.getElementById("rulesModal");
+    const resultModal = document.getElementById("resultModal");
+    const bossBar = document.getElementById("bossBar");
+    const btnMute = document.getElementById("btnMute");
+
+    const audio = new PawSynthAudio(false);
+    const particles = new ParticlePool(84);
+    const floatTexts = new FloatingTextPool(24);
+
+    // 100% 自包含本地 ./assets/ 水彩精灵与三萌娘真头像
+    const sprites = {
+      redTenCrown: loadImg("./assets/red_ten_ruby_crown.png"),
+      jokerCat: loadImg("./assets/joker_cat_king.png"),
+      jokerFox: loadImg("./assets/joker_fox_moon.png"),
+      cardBack: loadImg("./assets/card_back_tanghulu_paw.png"),
+      crownMedal: loadImg("./assets/crown_first_place.png"),
+      sticker: loadImg("./assets/sticker_northeast_hongshi.png"),
+      avatar_whale: loadImg("./assets/avatar_whale.png"),
+      avatar_cat: loadImg("./assets/avatar_cat.png"),
+      avatar_fox: loadImg("./assets/avatar_fox.png"),
+    };
+    function loadImg(src) {
+      const img = new Image();
+      img.src = src;
+      return img;
+    }
+
+    let roundSeed = (Date.now() & 0x7fffffff) || 20261225;
+    let hostSeedApplied = false;
+    let gameState = null;
+    let roundToken = 0;
+    let roundStartMs = performance.now();
+    let roundSubmitted = false;
+    let toastTimer = 0;
+
+    // 玩家选牌与滑动连选状态
+    const selectedIds = new Set();
+    let hintCursor = 0;
+    let isDraggingCards = false;
+    let dragSelectMode = true;
+    const dragTouchedIds = new Set();
+
+    const hitRegions = {
+      handCards: [],  // { id, card, x, y, hitW, w, h }
+      actionBtns: [], // { id, label, enabled, x, y, w, h }
+    };
+
+    const bridge = createPawBridge({
+      gameId: "paw_northeast_hongshi",
+      version: "1.0.0",
+      title: "萌爪东北红十·亮牌找朋友",
+      onInit(hostState) {
+        audio.setMuted(hostState.muted);
+        syncMuteBtn();
+        if (!hostSeedApplied && Number.isFinite(hostState.seed) && hostState.seed > 0) {
+          hostSeedApplied = true;
+          roundSeed = hostState.seed >>> 0;
+          startNewRound(roundSeed);
+        }
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        syncMuteBtn();
+      },
+      onBossToggle(hidden) {
+        bossBar.classList.toggle("active", hidden);
+      },
+    });
+
+    function syncMuteBtn() {
+      btnMute.textContent = audio.muted ? "🔇 静音" : "🔊 音效";
+    }
+
+    function showToast(msg, ms = 1800) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("visible"), ms);
+    }
+
+    function updateTopMultiplierBadge() {
+      if (!gameState) return;
+      const knownReds = gameState.publicInfo.knownRoleBySeat;
+      const hasSolo = knownReds.includes("SOLO_RED");
+      const modeTag = hasSolo ? "1打3独打" : "红十比王大";
+      multBadgeEl.textContent = `${modeTag} · 倍率 ×${gameState.multiplier}`;
+    }
+
+    let playerInitialRedCount = 0;
+
+    function startNewRound(explicitSeed = null) {
+      roundToken++;
+      resultModal.classList.remove("open");
+      clearTimeout(toastTimer);
+      toastEl.classList.remove("visible");
+      roundSubmitted = false;
+      selectedIds.clear();
+      hintCursor = 0;
+      roundSeed = explicitSeed !== null ? (explicitSeed >>> 0) : ((roundSeed + 104729) >>> 0) || 20261225;
+      gameState = createHongshiGame({
+        seed: roundSeed,
+        startSeat: roundSeed & 3,
+        mustIncludeHeart3: true,
+      });
+      playerInitialRedCount = gameState.players[0].hand.filter((c) => c.isRedTen).length;
+      roundStartMs = performance.now();
+      updateTopMultiplierBadge();
+      audio.playMarimba(587.33, 0.45);
+      scheduleAiPump();
+    }
+
+    btnMute.addEventListener("click", () => bridge.setMuted(!audio.muted));
+    document.getElementById("btnRules").addEventListener("click", () => rulesModal.classList.add("open"));
+    document.getElementById("btnCloseRules").addEventListener("click", () => rulesModal.classList.remove("open"));
+    document.getElementById("btnRestart").addEventListener("click", () => {
+      startNewRound(null);
+      showToast("🍓 已重新洗牌发牌！");
+    });
+    document.getElementById("btnCloseResult").addEventListener("click", () => resultModal.classList.remove("open"));
+    document.getElementById("btnPlayAgain").addEventListener("click", () => startNewRound(null));
+
+    function getAiDelayMs() {
+      return window.__PAW_FAST_AI__ ? 12 : 280;
+    }
+
+    function scheduleAiPump() {
+      const token = roundToken;
+      setTimeout(() => {
+        if (token !== roundToken || !gameState) return;
+        stepGameAutomation();
+      }, getAiDelayMs());
+    }
+
+    function stepGameAutomation() {
+      if (!gameState) return;
+      if (gameState.phase === "ROUND_END") {
+        onRoundEnded();
+        return;
+      }
+
+      // 1. 开局亮牌阶段：AI 先提交自身亮牌决定；若玩家无红十则已自动为 NO_RED，直接进入出牌阶段!
+      if (gameState.phase === "REVEAL_PHASE") {
+        for (let s = 1; s < 4; s++) {
+          if (gameState.players[s].revealChoice === null) {
+            const obs = buildAiObservation(gameState, s);
+            const ch = chooseAiRevealFromObs(obs, SEAT_COMPANIONS[s].id, bridge.random);
+            submitRevealDecision(gameState, s, ch);
+          }
+        }
+        updateTopMultiplierBadge();
+        if (gameState.phase === "PLAY_PHASE") {
+          if (gameState.revealedPlayerCount > 0) {
+            showToast(`🔥 开局亮红十完成！本局倍率 ×${gameState.multiplier}`);
+          }
+          scheduleAiPump();
+        }
+        return;
+      }
+
+      // 2. 出牌阶段：轮到 AI 行动
+      if (gameState.phase === "PLAY_PHASE") {
+        const s = gameState.turnSeat;
+        if (s !== 0) {
+          const obs = buildAiObservation(gameState, s);
+          const act = chooseAiPlayFromObs(obs, SEAT_COMPANIONS[s].id, bridge.random);
+          applyPlayAction(gameState, s, act);
+          updateTopMultiplierBadge();
+
+          if (act.type === "PLAY") {
+            const pl = gameState.players[s].lastAction?.play;
+            const pos = getSeatAnchor(s);
+            if (pl && pl.bombLevel > 0) {
+              audio.playSparkle();
+              particles.burst(pos.x, pos.y, "#f43f5e", 16, Math.random);
+              floatTexts.spawn(pos.x, pos.y, `💣${pl.label}!`, "#fde047");
+            } else {
+              audio.playMarimba(523.25 + s * 45, 0.46);
+            }
+          } else {
+            audio.playSoftBump();
+          }
+
+          if (gameState.phase === "ROUND_END") onRoundEnded();
+          else scheduleAiPump();
+        }
+      }
+    }
+
+    function getSeatAnchor(seat) {
+      if (seat === 0) return { x: canvasCssW * 0.5, y: canvasCssH - 84 };
+      if (seat === 1) return { x: canvasCssW - 68, y: canvasCssH * 0.36 };
+      if (seat === 2) return { x: canvasCssW * 0.5, y: 46 };
+      return { x: 68, y: canvasCssH * 0.36 };
+    }
+
+    function onRoundEnded() {
+      if (roundSubmitted || !gameState) return;
+      roundSubmitted = true;
+      selectedIds.clear();
+
+      const durSec = Math.max(5, (performance.now() - roundStartMs) / 1000);
+      const payload = buildHongshiBridgeResult(gameState, durSec);
+      const submitted = bridge.submitResult(payload);
+
+      if (gameState.scores[0] > 0) {
+        audio.playVictoryChord();
+      } else {
+        audio.playMarimba(587.33, 0.52);
+      }
+
+      const st = gameState.settlement;
+      const outcomeLabels = {
+        RED_DOUBLE_WIN: "2v2 红十队包揽 1+2游 双抓大胜！",
+        ALLY_DOUBLE_WIN: "2v2 联军队包揽 1+2游 双抓反胜！",
+        RED_SINGLE_WIN: "2v2 红十队斩获 1+3游 获胜！",
+        ALLY_SINGLE_WIN: "2v2 联军队斩获 1+3游 获胜！",
+        DRAW_14_23: "2v2 1+4游 vs 2+3游 握手言和（全员 0 分保本）",
+        SOLO_WIN: "1v3 双红十独打抢下头游 · 一打三霸气全胜！",
+        ALLY_WIN: "1v3 联军抢先拿下头游 · 合力击败双十独打！",
+      };
+      document.getElementById("resSubtitle").textContent =
+        `${outcomeLabels[st.outcome] || st.outcome}（倍率 ×${st.multiplier} · 四家积分总和恒为 0）`;
+
+      const grid = document.getElementById("resSeatsGrid");
+      grid.innerHTML = "";
+      for (let s = 0; s < 4; s++) {
+        const comp = SEAT_COMPANIONS[s];
+        const p = gameState.players[s];
+        const sc = gameState.scores[s];
+        const isRed = st.redSeats.includes(s);
+        const campTag = st.mode === "1v3"
+          ? (s === st.soloSeat ? "👑双十独打" : "🛡️三家联军")
+          : (isRed ? "♥️红十阵营" : "🛡️联军阵营");
+        const rankTag = p.finishRank ? `第${p.finishRank}游` : "未跑完";
+        const card = document.createElement("div");
+        card.className = `seat-result${s === 0 ? " me" : ""}`;
+        card.innerHTML = `
+          <div class="sr-top">
+            <span>${comp.avatar} ${comp.name}</span>
+            <span class="${sc >= 0 ? "pts-pos" : "pts-neg"}">${sc >= 0 ? "+" + sc : sc} 茶点</span>
+          </div>
+          <div style="font-size:11px;color:#57534e;margin-top:3px;">${campTag} · ${rankTag}</div>
+        `;
+        grid.appendChild(card);
+      }
+
+      const sp = submitted.payload;
+      const stickerNote = sp.unlockedStickerId ? " · 🎉解锁东北冰糖红十贴纸!" : "";
+      document.getElementById("resRewardStrip").textContent =
+        `🎁 本局奖励：+${sp.coins} 萌爪币 · +${sp.fish} 小鱼干 · 好感 +${sp.loveDelta}${stickerNote}`;
+      resultModal.classList.add("open");
+    }
+
+    // ==================== Canvas 自适应尺寸与触屏滑动连选交互 ====================
+    let canvasCssW = 600;
+    let canvasCssH = 412;
+
+    function resizeCanvas() {
+      const wrap = document.getElementById("stageWrap");
+      const rect = wrap.getBoundingClientRect();
+      canvasCssW = Math.max(300, Math.floor(rect.width));
+      canvasCssH = Math.max(280, Math.floor(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(canvasCssW * dpr);
+      canvas.height = Math.round(canvasCssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    new ResizeObserver(resizeCanvas).observe(document.getElementById("stageWrap"));
+    resizeCanvas();
+
+    function getPt(ev) {
+      const r = canvas.getBoundingClientRect();
+      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+
+    function findCardAtPoint(pt) {
+      // 从右往左检测叠牌上层热区!
+      for (let i = hitRegions.handCards.length - 1; i >= 0; i--) {
+        const hc = hitRegions.handCards[i];
+        if (pt.x >= hc.x && pt.x <= hc.x + hc.w && pt.y >= hc.y - 12 && pt.y <= hc.y + hc.h) {
+          return hc;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener("pointerdown", (ev) => {
+      if (!gameState) return;
+      const pt = getPt(ev);
+
+      // 1. 先检查功能按钮点击
+      for (const btn of [...hitRegions.actionBtns]) {
+        if (pt.x >= btn.x && pt.x <= btn.x + btn.w && pt.y >= btn.y && pt.y <= btn.y + btn.h) {
+          handleActionButton(btn);
+          renderScene(0);
+          return;
+        }
+      }
+
+      // 2. 手牌点击或按下开启滑动连选
+      const hc = findCardAtPoint(pt);
+      if (hc && gameState.phase === "PLAY_PHASE") {
+        isDraggingCards = true;
+        dragTouchedIds.clear();
+        dragTouchedIds.add(hc.id);
+        dragSelectMode = !selectedIds.has(hc.id);
+        if (dragSelectMode) selectedIds.add(hc.id);
+        else selectedIds.delete(hc.id);
+        audio.playMarimba(659.25, 0.32);
+        renderScene(0);
+      }
+    });
+
+    canvas.addEventListener("pointermove", (ev) => {
+      if (!isDraggingCards) return;
+      const pt = getPt(ev);
+      const hc = findCardAtPoint(pt);
+      if (hc && !dragTouchedIds.has(hc.id)) {
+        dragTouchedIds.add(hc.id);
+        if (dragSelectMode) selectedIds.add(hc.id);
+        else selectedIds.delete(hc.id);
+        audio.playMarimba(698.46, 0.25);
+        renderScene(0);
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      isDraggingCards = false;
+      dragTouchedIds.clear();
+    });
+
+    function checkCurrentSelectionLegal() {
+      if (!gameState || gameState.phase !== "PLAY_PHASE" || gameState.turnSeat !== 0) return null;
+      if (selectedIds.size === 0) return null;
+      const handMap = new Map(gameState.players[0].hand.map((c) => [c.id, c]));
+      const picked = [];
+      for (const id of selectedIds) {
+        if (handMap.has(id)) picked.push(handMap.get(id));
+      }
+      if (picked.length === 0) return null;
+      if (gameState.isFirstPlayOfRound && gameState.mustIncludeHeart3) {
+        if (!picked.some((c) => c.id === "H3")) return null;
+      }
+      const pl = classifyPlay(picked);
+      if (!pl) return null;
+      if (gameState.trickLead && !canBeatPlay(pl, gameState.trickLead.play)) return null;
+      return pl;
+    }
+
+    function handleActionButton(btn) {
+      if (!gameState || !btn.enabled) {
+        if (btn && !btn.enabled) {
+          audio.playSoftBump();
+          if (btn.id === "PLAY_SEL") {
+            const mustH3 = gameState.isFirstPlayOfRound && gameState.mustIncludeHeart3;
+            showToast(
+              mustH3 && ![...selectedIds].includes("H3")
+                ? "💡 首局第一手牌必须包含红桃3 (♥3) 哦~"
+                : "💡 所选牌型不合法或管不住桌面牌（红黑十不能混对哦）"
+            );
+          }
+        }
+        return;
+      }
+
+      if (btn.id === "REVEAL_YES" || btn.id === "REVEAL_NO") {
+        const ch = btn.id === "REVEAL_YES" ? "REVEAL" : "HIDE";
+        submitRevealDecision(gameState, 0, ch);
+        updateTopMultiplierBadge();
+        audio.playSparkle();
+        showToast(ch === "REVEAL" ? "🔥 已亮红十翻倍！气势拉满！" : "🤫 已选择暗打，悄悄配合队友！");
+        scheduleAiPump();
+        return;
+      }
+
+      if (btn.id === "SMART_HINT") {
+        const hints = getPlayerSmartHints(gameState, 0);
+        if (hints.length === 0) {
+          showToast("💡 当前没有能管住的牌，点【不出】让一手吧~");
+          audio.playSoftBump();
+          return;
+        }
+        const pick = hints[hintCursor % hints.length];
+        hintCursor++;
+        selectedIds.clear();
+        for (const c of pick.cards) selectedIds.add(c.id);
+        audio.playMarimba(783.99, 0.4);
+        return;
+      }
+
+      if (btn.id === "CLEAR_SEL") {
+        selectedIds.clear();
+        audio.playMarimba(493.88, 0.35);
+        return;
+      }
+
+      if (btn.id === "PASS") {
+        if (!gameState.trickLead || gameState.turnSeat !== 0) return;
+        selectedIds.clear();
+        applyPlayAction(gameState, 0, { type: "PASS" });
+        audio.playSoftBump();
+        scheduleAiPump();
+        return;
+      }
+
+      if (btn.id === "PLAY_SEL") {
+        const validPlay = checkCurrentSelectionLegal();
+        if (!validPlay) return;
+        const ids = validPlay.cards.map((c) => c.id);
+        selectedIds.clear();
+        hintCursor = 0;
+        applyPlayAction(gameState, 0, { type: "PLAY", cardIds: ids });
+        updateTopMultiplierBadge();
+        if (validPlay.bombLevel > 0) {
+          audio.playSparkle();
+          particles.burst(canvasCssW * 0.5, canvasCssH * 0.48, "#f43f5e", 20, Math.random);
+          floatTexts.spawn(canvasCssW * 0.5, canvasCssH * 0.46, `💣${validPlay.label}!`, "#fde047");
+        } else {
+          audio.playMarimba(659.25, 0.55);
+        }
+        if (gameState.phase === "ROUND_END") onRoundEnded();
+        else scheduleAiPump();
+      }
+    }
+
+    // ==================== 软萌果冻扑克与东北暖屋冰糖葫芦桌席渲染 ====================
+    function roundRectPath(x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawKawaiiCard(x, y, w, h, card, opts = {}) {
+      const selected = Boolean(opts.selected);
+      const r = Math.min(9.5, w * 0.19);
+      const baseH = Math.max(2.6, h * 0.065);
+      const faceH = h - baseH * 0.65;
+
+      ctx.save();
+
+      // 接触暗影 / 选中粉金光晕
+      if (selected) {
+        ctx.fillStyle = "rgba(244, 63, 94, 0.34)";
+        roundRectPath(x - 2, y - 2, w + 4, h + 3.5, r + 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(38, 14, 23, 0.30)";
+        roundRectPath(x + 0.8, y + 2, w, h - 0.5, r);
+        ctx.fill();
+      }
+
+      // 草莓粉玉 3D 底座 (红十采用璀璨暖金底座!)
+      ctx.fillStyle = card.isRedTen ? "#F59E0B" : "#E88693";
+      roundRectPath(x, y + baseH * 0.35, w, h - baseH * 0.35, r);
+      ctx.fill();
+      ctx.strokeStyle = card.isRedTen ? "#B45309" : "#B55B6D";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 暖奶霜果冻牌面 (Y >= 0.92，与暖豆沙山楂绒桌面对比度 >= 9:1)
+      const grad = ctx.createLinearGradient(x, y, x, y + faceH);
+      if (card.isRedTen) {
+        grad.addColorStop(0, "#FFFDF6");
+        grad.addColorStop(0.55, "#FFF5E4");
+        grad.addColorStop(1, "#FDE4CE");
+      } else {
+        grad.addColorStop(0, "#FFFDF9");
+        grad.addColorStop(0.6, "#FFF9F1");
+        grad.addColorStop(1, "#F7EBDD");
+      }
+      ctx.fillStyle = grad;
+      roundRectPath(x, y, w, faceH, r);
+      ctx.fill();
+
+      ctx.strokeStyle = selected ? "#E11D48" : (card.isRedTen ? "#EA580C" : "#BC8A85");
+      ctx.lineWidth = selected ? 2.0 : (card.isRedTen ? 1.5 : 1.05);
+      roundRectPath(x + 0.5, y + 0.5, w - 1, faceH - 1, r);
+      ctx.stroke();
+
+      const isRedSuit = card.suit === "H" || card.suit === "D" || card.id === "RJ";
+      const inkCol = card.isRedTen ? "#BE123C" : (isRedSuit ? "#DC2626" : "#1E293B");
+
+      // 左上角高对比点数与花色索引 (叠牌露边宽度 >= 24px 也能一眼看清!)
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      if (card.cardClass === CARD_CLASS.JOKER) {
+        ctx.fillStyle = card.id === "RJ" ? "#DC2626" : "#3730A3";
+        const fz = Math.max(9.5, Math.round(w * 0.22));
+        ctx.font = `900 ${fz}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(card.id === "RJ" ? "大" : "小", x + 3.5, y + 3);
+        ctx.fillText("王", x + 3.5, y + 3 + fz + 1);
+      } else {
+        const fz = Math.max(11, Math.round(w * 0.27));
+        ctx.fillStyle = inkCol;
+        ctx.font = `900 ${fz}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(card.rankLabel, x + 3.5, y + 2.5);
+        ctx.font = `800 ${Math.max(10, Math.round(w * 0.23))}px sans-serif`;
+        ctx.fillText(card.suitSymbol, x + 4, y + 3 + fz);
+      }
+
+      // 牌面中央软萌插画徽章
+      const cx = x + w * 0.56;
+      const cy = y + faceH * 0.58;
+      if (card.isRedTen) {
+        if (sprites.redTenCrown.complete && sprites.redTenCrown.naturalWidth > 0) {
+          const s = Math.min(w * 0.66, faceH * 0.56);
+          ctx.drawImage(sprites.redTenCrown, cx - s * 0.5, cy - s * 0.5, s, s);
+        }
+        // 顶部金色「红十」微章
+        if (w >= 40) {
+          ctx.fillStyle = "#E11D48";
+          roundRectPath(x + w - 18, y + 2.5, 15.5, 11, 3.5);
+          ctx.fill();
+          ctx.fillStyle = "#FFFDF8";
+          ctx.font = "800 7.5px -apple-system, 'PingFang SC', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("皇", x + w - 10.2, y + 8.2);
+        }
+      } else if (card.id === "RJ" && sprites.jokerCat.complete && sprites.jokerCat.naturalWidth > 0) {
+        const s = Math.min(w * 0.68, faceH * 0.58);
+        ctx.drawImage(sprites.jokerCat, cx - s * 0.5, cy - s * 0.5, s, s);
+      } else if (card.id === "BJ" && sprites.jokerFox.complete && sprites.jokerFox.naturalWidth > 0) {
+        const s = Math.min(w * 0.68, faceH * 0.58);
+        ctx.drawImage(sprites.jokerFox, cx - s * 0.5, cy - s * 0.5, s, s);
+      } else {
+        ctx.fillStyle = isRedSuit ? "rgba(225, 29, 72, 0.22)" : "rgba(30, 41, 59, 0.16)";
+        ctx.font = `900 ${Math.round(w * 0.44)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(card.suitSymbol, cx + 1, cy + 2);
+      }
+
+      // 首出红桃3温馨提示小标
+      if (opts.markFirstH3 && card.id === "H3") {
+        ctx.fillStyle = "#EA580C";
+        roundRectPath(x + w - 23, y + 2.5, 20.5, 11.5, 3.5);
+        ctx.fill();
+        ctx.fillStyle = "#FFFDF8";
+        ctx.font = "800 7.5px -apple-system, 'PingFang SC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("首出", x + w - 12.7, y + 8.3);
+      }
+
+      ctx.restore();
+    }
+
+    function drawWarmNortheastTable(W, H) {
+      ctx.save();
+      // 暖红松木外框
+      const wood = ctx.createLinearGradient(0, 0, 0, H);
+      wood.addColorStop(0, "#7C4547");
+      wood.addColorStop(1, "#4C272A");
+      ctx.fillStyle = wood;
+      ctx.fillRect(0, 0, W, H);
+
+      // 低明度暖山楂豆沙茶绒桌面 (相对亮度 Y ~ 0.05 <= 0.33，衬托高明度果冻扑克)
+      const pad = 5;
+      const felt = ctx.createRadialGradient(W * 0.5, H * 0.42, 16, W * 0.5, H * 0.46, Math.max(W, H) * 0.68);
+      felt.addColorStop(0, "#5F3543");
+      felt.addColorStop(0.64, "#472531");
+      felt.addColorStop(1, "#311821");
+      ctx.fillStyle = felt;
+      roundRectPath(pad, pad, W - pad * 2, H - pad * 2, 13);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 212, 200, 0.28)";
+      ctx.lineWidth = 1.3;
+      roundRectPath(pad + 1.5, pad + 1.5, W - (pad + 1.5) * 2, H - (pad + 1.5) * 2, 11.5);
+      ctx.stroke();
+
+      // 外围四角糖葫芦暖红圆果暗饰
+      const corners = [[20, 18], [W - 22, 18], [20, H - 18], [W - 22, H - 18]];
+      ctx.fillStyle = "rgba(251, 146, 168, 0.14)";
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+        ctx.arc(cx + 6.5, cy + 3.5, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function getPublicRoleBadge(seat) {
+      const role = gameState.publicInfo.knownRoleBySeat[seat];
+      if (role === "SOLO_RED") return { text: "🔥双十独打", col: "#fda4af", bg: "rgba(159, 18, 57, 0.72)" };
+      if (role === "RED") return { text: "♥️红十队", col: "#fecdd3", bg: "rgba(190, 18, 60, 0.65)" };
+      if (role === "ALLY") return { text: "🛡️联军队", col: "#bae6fd", bg: "rgba(3, 105, 161, 0.60)" };
+      return { text: "❓暗打", col: "#e9d5ff", bg: "rgba(88, 28, 135, 0.42)" };
+    }
+
+    function renderScene(dt) {
+      const W = canvasCssW;
+      const H = canvasCssH;
+      const isCompact = W < 500;
+
+      drawWarmNortheastTable(W, H);
+      if (!gameState) return;
+
+      hitRegions.handCards.length = 0;
+      hitRegions.actionBtns.length = 0;
+
+      // 1. 三位萌娘水彩真头像席位 + 剩余手牌背 + 阵营身份标 + 气泡
+      drawOpponentSeats(W, H, isCompact);
+
+      // 2. 牌桌中央各家本轮出牌展示区
+      drawCenterTablePlays(W, H, isCompact);
+
+      // 3. 玩家操作按钮栏 (开局亮红十/暗打 或 出牌/提示/重选/不出)
+      const actionBarY = isCompact ? 196 : 254;
+      drawPlayerActionBar(W, H, actionBarY, isCompact);
+
+      // 4. 玩家南家信息栏与软萌果冻扑克手牌区 (宽屏单排大扇展 / 380x420 上下双排 7+7 零溢出!)
+      drawSouthPlayerHand(W, H, isCompact);
+
+      particles.updateAndDraw(ctx, dt);
+      floatTexts.updateAndDraw(ctx, dt);
+    }
+
+    function drawOneSeatCard(x, y, w, h, seat, isCompact) {
+      const comp = SEAT_COMPANIONS[seat];
+      const p = gameState.players[seat];
+      const isTurn = gameState.phase === "PLAY_PHASE" && gameState.turnSeat === seat;
+      const roleBadge = getPublicRoleBadge(seat);
+      const avImg = sprites[`avatar_${comp.id}`];
+      const avSize = isCompact ? 24 : 32;
+
+      ctx.save();
+      ctx.fillStyle = isTurn ? "rgba(82, 34, 50, 0.94)" : "rgba(42, 20, 29, 0.80)";
+      roundRectPath(x, y, w, h, 11);
+      ctx.fill();
+      ctx.strokeStyle = isTurn ? "#fbbf24" : "rgba(255, 214, 206, 0.25)";
+      ctx.lineWidth = isTurn ? 1.9 : 1;
+      ctx.stroke();
+
+      const avX = x + 4;
+      const avY = y + (h - avSize) * 0.5;
+      if (avImg && avImg.complete && avImg.naturalWidth > 0) {
+        ctx.drawImage(avImg, avX, avY - 1, avSize, avSize);
+      }
+
+      const tx = avX + avSize + 4;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = `800 ${isCompact ? 10.5 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillStyle = "#fff8f6";
+      ctx.fillText(comp.name, tx, y + 11);
+
+      // 右上剩余张数或跑完头游皇冠
+      ctx.textAlign = "right";
+      if (p.finishRank) {
+        ctx.fillStyle = "#fde047";
+        ctx.font = "900 10px -apple-system, 'PingFang SC', sans-serif";
+        ctx.fillText(`👑${p.finishRank}游`, x + w - 5, y + 11);
+      } else {
+        ctx.fillStyle = p.hand.length <= 3 ? "#fda4af" : "#fde68a";
+        ctx.font = "800 10px -apple-system, 'PingFang SC', sans-serif";
+        ctx.fillText(`${p.hand.length}张`, x + w - 5, y + 11);
+      }
+
+      // 阵营明暗身份胶囊
+      ctx.fillStyle = roleBadge.bg;
+      const rw = Math.min(w - (tx - x) - 4, isCompact ? 54 : 62);
+      roundRectPath(tx, y + h - 16, rw, 13, 6.5);
+      ctx.fill();
+      ctx.fillStyle = roleBadge.col;
+      ctx.font = "800 8.8px -apple-system, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(roleBadge.text, tx + rw * 0.5, y + h - 9.2);
+
+      // 气泡短句
+      if (p.bubbleText && gameState.stepCount <= p.bubbleExpireStep) {
+        const bw = Math.min(138, Math.max(76, p.bubbleText.length * 10 + 14));
+        const bx = seat === 1 ? x + w - bw : x;
+        const by = seat === 2 ? y + h + 3 : y - 19;
+        ctx.fillStyle = "rgba(255, 250, 245, 0.96)";
+        roundRectPath(bx, by, bw, 17, 8.5);
+        ctx.fill();
+        ctx.fillStyle = "#9f1239";
+        ctx.font = "700 9.5px -apple-system, 'PingFang SC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.bubbleText, bx + bw * 0.5, by + 9);
+      }
+      ctx.restore();
+    }
+
+    function drawOpponentSeats(W, H, isCompact) {
+      const bw = isCompact ? 98 : 122;
+      const bh = 37;
+      // 北家 (Seat 2 · 奶橘)
+      drawOneSeatCard((W - bw) * 0.5, 7, bw, bh, 2, isCompact);
+      // 西家 (Seat 3 · 雪团)
+      drawOneSeatCard(7, isCompact ? 48 : 54, bw, bh, 3, isCompact);
+      // 东家 (Seat 1 · 汐汐)
+      drawOneSeatCard(W - bw - 7, isCompact ? 48 : 54, bw, bh, 1, isCompact);
+    }
+
+    function drawCenterTablePlays(W, H, isCompact) {
+      const cw = isCompact ? 30 : 38;
+      const ch = isCompact ? 42 : 53;
+      const step = isCompact ? 15 : 19;
+
+      // 各家最近一手动作展示锚点
+      const slots = [
+        { seat: 0, cx: W * 0.5, cy: isCompact ? 162 : 210 },
+        { seat: 1, cx: W - (isCompact ? 82 : 124), cy: isCompact ? 116 : 138 },
+        { seat: 2, cx: W * 0.5, cy: isCompact ? 72 : 84 },
+        { seat: 3, cx: isCompact ? 82 : 124, cy: isCompact ? 116 : 138 },
+      ];
+
+      for (const sl of slots) {
+        const act = gameState.players[sl.seat].lastAction;
+        if (!act) continue;
+        if (act.kind === "PASS") {
+          ctx.save();
+          ctx.fillStyle = "rgba(30, 15, 22, 0.72)";
+          roundRectPath(sl.cx - 24, sl.cy - 10, 48, 20, 10);
+          ctx.fill();
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "800 10.5px -apple-system, 'PingFang SC', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("不出", sl.cx, sl.cy + 0.5);
+          ctx.restore();
+        } else if (act.play) {
+          const cards = act.play.cards;
+          const totalW = cw + (cards.length - 1) * step;
+          let sx = sl.cx - totalW * 0.5;
+          const sy = sl.cy - ch * 0.5;
+          for (let i = 0; i < cards.length; i++) {
+            drawKawaiiCard(sx + i * step, sy, cw, ch, cards[i]);
+          }
+          // 炸弹/顺子金色铭牌
+          if (act.play.bombLevel > 0 || act.play.type === "STRAIGHT") {
+            ctx.save();
+            const tag = act.play.label;
+            const tw = tag.length * 10 + 12;
+            ctx.fillStyle = act.play.bombLevel > 0 ? "#e11d48" : "#d97706";
+            roundRectPath(sl.cx - tw * 0.5, sy + ch - 8, tw, 15, 7.5);
+            ctx.fill();
+            ctx.fillStyle = "#fffdf8";
+            ctx.font = "800 9px -apple-system, 'PingFang SC', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(tag, sl.cx, sy + ch - 0.5);
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    function drawPlayerActionBar(W, H, y, isCompact) {
+      const p0 = gameState.players[0];
+      const btns = [];
+
+      // A. 开局亮红十 / 暗打选择栏
+      if (gameState.phase === "REVEAL_PHASE" && p0.revealChoice === null) {
+        const myRedCount = p0.hand.filter((c) => c.isRedTen).length;
+        const labelYes = myRedCount === 2 ? "🔥 亮双红十独打 (×2)" : "🔥 亮红十翻倍 (×2)";
+        btns.push({ id: "REVEAL_YES", label: labelYes, enabled: true, bg: "#e11d48" });
+        btns.push({ id: "REVEAL_NO", label: "🤫 暗打 (藏身份)", enabled: true, bg: "#6d28d9" });
+      } else if (gameState.phase === "PLAY_PHASE" && gameState.turnSeat === 0) {
+        const canPass = Boolean(gameState.trickLead);
+        const validSel = checkCurrentSelectionLegal();
+        btns.push({ id: "SMART_HINT", label: "💡提示", enabled: true, bg: "#d97706" });
+        btns.push({ id: "CLEAR_SEL", label: "🧹重选", enabled: selectedIds.size > 0, bg: "#64748b" });
+        if (canPass) {
+          btns.push({ id: "PASS", label: "不出", enabled: true, bg: "#475569" });
+        }
+        btns.push({
+          id: "PLAY_SEL",
+          label: validSel ? `🐾出牌(${validSel.label})` : "🐾出牌",
+          enabled: Boolean(validSel),
+          bg: validSel ? "#e11d48" : "#7f1d1d",
+        });
+      }
+
+      if (btns.length === 0) return;
+
+      const btnH = isCompact ? 29 : 32;
+      const gap = isCompact ? 6 : 9;
+      const widths = btns.map((b) => Math.min(isCompact ? 132 : 168, Math.max(54, b.label.length * (isCompact ? 10.5 : 11.5) + 18)));
+      const totalW = widths.reduce((a, b) => a + b, 0) + gap * (btns.length - 1);
+      let curX = (W - totalW) * 0.5;
+
+      for (let i = 0; i < btns.length; i++) {
+        const b = btns[i];
+        const bw = widths[i];
+        ctx.save();
+        ctx.globalAlpha = b.enabled ? 1.0 : 0.48;
+        ctx.fillStyle = b.bg;
+        roundRectPath(curX, y, bw, btnH, 15);
+        ctx.fill();
+        ctx.strokeStyle = "#fff1f2";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${isCompact ? 10.8 : 11.8}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(b.label, curX + bw * 0.5, y + btnH * 0.52);
+        ctx.restore();
+
+        hitRegions.actionBtns.push({ ...b, x: curX, y, w: bw, h: btnH });
+        curX += bw + gap;
+      }
+    }
+
+    function drawSouthPlayerHand(W, H, isCompact) {
+      const p0 = gameState.players[0];
+      const role0 = getPublicRoleBadge(0);
+      const myReds = playerInitialRedCount;
+      const selfKnowsTag = myReds === 2 ? "👑你持双红十(1打3)" : (myReds === 1 ? "♥️你是红十队" : "🛡️你是联军队");
+      const mustH3 = gameState.isFirstPlayOfRound && gameState.mustIncludeHeart3;
+
+      const infoY = isCompact ? 228 : 292;
+      ctx.save();
+      ctx.font = `800 ${isCompact ? 10.5 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#fde68a";
+      ctx.fillText(`🐾你 · ${selfKnowsTag} (${role0.text})`, 10, infoY + 8);
+
+      if (p0.finishRank) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fda4af";
+        ctx.fillText(`👑 已跑完 · 第${p0.finishRank}游!`, W - 10, infoY + 8);
+      } else if (gameState.turnSeat === 0 && gameState.phase === "PLAY_PHASE") {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fbcfe8";
+        ctx.fillText(mustH3 ? "✨轮到你首出(必含♥3)" : "✨轮到你出牌(可滑动连选)", W - 10, infoY + 8);
+      }
+      ctx.restore();
+
+      const hand = p0.hand;
+      if (hand.length === 0) return;
+
+      // 宽屏 600x448：单排舒展扇展 (cardW=52, cardH=74, 露边 step=36~42px，大字超好点!)
+      if (!isCompact) {
+        const cardW = 52;
+        const cardH = 74;
+        const baseY = H - cardH - 8;
+        const maxSpan = W - 24;
+        const step = hand.length > 1
+          ? Math.min(44, Math.floor((maxSpan - cardW) / (hand.length - 1)))
+          : 0;
+        const totalW = cardW + (hand.length - 1) * step;
+        let sx = (W - totalW) * 0.5;
+
+        for (let i = 0; i < hand.length; i++) {
+          const c = hand[i];
+          const isSel = selectedIds.has(c.id);
+          const visualLift = isSel ? 11 : 0;
+          drawKawaiiCard(sx, baseY - visualLift, cardW, cardH, c, {
+            selected: isSel,
+            markFirstH3: mustH3,
+          });
+          // 静态基准槽位热区 (叠牌前一张有效点击宽为 step，最后一张为完整 cardW)
+          const hitW = i === hand.length - 1 ? cardW : step;
+          hitRegions.handCards.push({ id: c.id, card: c, x: sx, y: baseY, w: hitW, fullW: cardW, h: cardH });
+          sx += step;
+        }
+        return;
+      }
+
+      // 紧凑视口 380x420：自动切换上下 7+7 双排大字扑克 (cardW=48, cardH=64, 露边 step=44px，完全不挤!)
+      const split = Math.min(7, Math.ceil(hand.length / 2));
+      const rows = [hand.slice(0, split), hand.slice(split)];
+      const cardW = 48;
+      const cardH = 62;
+      const row2Y = H - cardH - 5;
+      const row1Y = row2Y - cardH - 6;
+      const ys = [row1Y, row2Y];
+
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        const items = rows[rIdx];
+        if (items.length === 0) continue;
+        const step = items.length > 1 ? Math.min(45, Math.floor((W - 20 - cardW) / (items.length - 1))) : 0;
+        const rw = cardW + (items.length - 1) * step;
+        let sx = (W - rw) * 0.5;
+        const by = ys[rIdx];
+
+        for (let i = 0; i < items.length; i++) {
+          const c = items[i];
+          const isSel = selectedIds.has(c.id);
+          drawKawaiiCard(sx, by - (isSel ? 7 : 0), cardW, cardH, c, {
+            selected: isSel,
+            markFirstH3: mustH3,
+          });
+          const hitW = i === items.length - 1 ? cardW : step;
+          hitRegions.handCards.push({ id: c.id, card: c, x: sx, y: by, w: hitW, fullW: cardW, h: cardH });
+          sx += step;
+        }
+      }
+    }
+
+    // 暴露无头 Chrome E2E 与督导稳定性探针只读钩子 (兼容 __PAW_MAHJONG_TEST__ 字符串手牌 ID 守恒断言!)
+    const testApi = {
+      getState: () => gameState,
+      getHitRegions: () => hitRegions,
+      setFastAi: (flag) => {
+        window.__PAW_FAST_AI__ = Boolean(flag);
+      },
+      startRoundWithSeed: (seed) => {
+        bridge.reseed((seed >>> 0) ^ 0x33cc33cc);
+        startNewRound(seed);
+        renderScene(0);
+      },
+    };
+    window.__PAW_HONGSHI_TEST__ = testApi;
+    window.__PAW_MAHJONG_TEST__ = {
+      ...testApi,
+      getState: () =>
+        gameState
+          ? {
+              ...gameState,
+              players: gameState.players.map((p) => ({
+                ...p,
+                hand: p.hand.map((c) => c.id),
+              })),
+            }
+          : null,
+    };
+
+    startNewRound(roundSeed);
+    bridge.startLoop((dt) => {
+      renderScene(dt);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+.tab-bar-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10rpx;
+}
+.t-btn {
+  text-align: center;
+  padding: 12rpx 6rpx;
+  border-radius: 16rpx;
+  background: rgba(45, 33, 59, 0.8);
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.t-btn.on {
+  background: rgba(225, 29, 72, 0.32);
+  color: #fff1f2;
+  border: 1rpx solid #fb7185;
+}

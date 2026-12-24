@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>晋韵萌爪·山西硬扣点</title>
+  <style>
+    :root {
+      --bg-deep: #2a1720;
+      --cream: #fffaf3;
+      --gold: #fbbf24;
+      --lantern: #e11d48;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--cream);
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #5e3846 0%, #462934 66%, #2f1a23 100%);
+    }
+    .topbar {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(72, 36, 46, 0.94) 0%, rgba(52, 26, 34, 0.86) 100%);
+      border-bottom: 1px solid rgba(255, 198, 189, 0.32);
+      z-index: 10;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #db2777 0%, #ea580c 100%);
+      color: #fffdf9;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 1px 6px rgba(219, 39, 119, 0.42);
+    }
+    .rule-hint-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .icon-btn {
+      border: 1px solid rgba(254, 243, 199, 0.28);
+      background: rgba(255, 255, 255, 0.09);
+      color: #fef3c7;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: rgba(251, 191, 36, 0.24);
+    }
+    @media (max-width: 460px) {
+      .topbar {
+        height: 34px;
+        min-height: 34px;
+        padding: 0 5px;
+        gap: 4px;
+      }
+      .rule-hint-chip {
+        display: none;
+      }
+      .brand-pill {
+        font-size: 10.5px;
+        padding: 2.5px 8px;
+      }
+      .icon-btn {
+        font-size: 10.5px;
+        padding: 2.5px 6px;
+      }
+    }
+    #stageWrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+    #mahjongCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+    .toast {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(28, 19, 16, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fef3c7;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 13px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 25;
+      white-space: nowrap;
+      max-width: 94%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 16, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 30;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: min(520px, 96%);
+      max-height: 92%;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffcf5 0%, #f6e8ce 100%);
+      color: #292524;
+      border: 2px solid #b45309;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(180, 83, 9, 0.35);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #9a3412;
+    }
+    .close-pill {
+      border: none;
+      background: #fed7aa;
+      color: #9a3412;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .seat-result {
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(180, 83, 9, 0.28);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .seat-result.me {
+      border-color: #d97706;
+      background: #fff7ed;
+    }
+    .seat-result .sr-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+    }
+    .pts-pos { color: #b91c1c; }
+    .pts-neg { color: #0f766e; }
+    .reward-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 11px;
+      padding: 7px 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #92400e;
+    }
+    .primary-cta {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #d97706 0%, #b91c1c 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 900;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(185, 28, 28, 0.35);
+    }
+    .rules-list {
+      font-size: 12px;
+      line-height: 1.54;
+      color: #44403c;
+    }
+    .rules-list p {
+      margin: 5px 0;
+    }
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #94a3b8;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      z-index: 50;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-pill">🏮 山西无耗子硬扣点</span>
+        <span class="rule-hint-chip">必报听 · 1-2禁胡 · 3-5自摸 · 6-10捉铳</span>
+      </div>
+      <div class="top-actions">
+        <button id="btnRules" class="icon-btn" type="button">📖 扣点规则</button>
+        <button id="btnMute" class="icon-btn" type="button">🔊 音效</button>
+        <button id="btnRestart" class="icon-btn" type="button">🔄 新局</button>
+      </div>
+    </header>
+
+    <div id="stageWrap">
+      <canvas id="mahjongCanvas"></canvas>
+      <div id="toast" class="toast"></div>
+
+      <!-- 扣点规则卡弹窗 -->
+      <div id="rulesModal" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title">🏮 晋韵无耗子硬扣点·正宗规则卡</div>
+            <button id="btnCloseRules" class="close-pill" type="button">收起</button>
+          </div>
+          <div class="rules-list">
+            <p><strong>🀄 136张无耗子纯算张：</strong>万、筒、条 1~9 与 东、南、西、北、中、发、白 共 136 张，<strong>无任何耗子/赖子，只可碰杠不可吃牌</strong>。</p>
+            <p><strong>🔔 严格必报听 + 死听防呆：</strong>未报听者一律不可胡牌！成听时点击金色<strong>「🔔报听」</strong>选择舍牌即可锁定报听（仅听 1、2 点禁胡牌的死听会被自动拦截保护）。报听后锁手自动摸切，仅在不改全部听口与番倍时可暗杠。</p>
+            <p><strong>🎯 点数胡牌硬门槛：</strong>万筒条按牌面计 1~9 点，<strong>东南西北中发白一律计 10 点</strong>！<br/>
+              · <strong>1 点、2 点</strong>：禁胡（自摸与点炮均不可胡）；<br/>
+              · <strong>3 点、4 点、5 点</strong>：<strong>仅限自摸胡</strong>（严禁捉铳接炮）；<br/>
+              · <strong>6~9 点及风字 10 点</strong>：<strong>既可捉铳点炮，也可自摸胡</strong>！</p>
+            <p><strong>🍵 扣点计分与未报听包三家：</strong>单份茶点分 = 所胡点数 × 番倍（平胡×1、清一色×2、一条龙×2、七小对×2、豪华七小对×4）。自摸三家各付 1 份；<strong>捉铳点炮时，若点炮者未报听则一家包三家（独付 3 份）</strong>，若点炮者已报听摸切点炮则三家各付 1 份。暗杠每家付 10 分，巴杠每家付 5 分，直杠未报听点杠包 15 分。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 本局结算弹窗 -->
+      <div id="resultModal" class="modal-backdrop">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="modal-title" id="resTitle">🏮 晋韵茶院·扣点战报</div>
+            <button id="btnCloseResult" class="close-pill" type="button">看牌桌</button>
+          </div>
+          <div id="resSubtitle" style="font-size:11.5px;color:#78350f;margin-bottom:7px;font-weight:700;"></div>
+          <div id="resSeatsGrid" class="score-grid"></div>
+          <div id="resRewardStrip" class="reward-strip"></div>
+          <button id="btnPlayAgain" class="primary-cta" type="button">🏮 再搓一局硬扣点</button>
+        </div>
+      </div>
+
+      <div id="bossBar">🐾 喵爪晋韵茶歇静默中 · 按 Tab 键恢复牌桌</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+    import { tileName, getKoudianPoints } from "../shared/mahjong/tiles.mjs";
+    import { roundRectPath, drawTileFace, drawTileBack, drawCutePawStamp, drawWarmKawaiiTeaTable } from "../shared/mahjong/tile_renderer.mjs";
+    import { MahjongSynthAudio } from "../shared/mahjong/mahjong_audio.mjs";
+    import {
+      SEAT_COMPANIONS,
+      createShanxiGame,
+      inspectKoudianTenpai13,
+      getLegalSelfActions,
+      applySelfAction,
+      submitRobKongResponse,
+      submitDiscardResponse,
+      chooseAiSelfAction,
+      chooseAiReaction,
+      buildShanxiBridgeResult,
+    } from "./game_core.mjs";
+
+    const canvas = document.getElementById("mahjongCanvas");
+    const ctx = canvas.getContext("2d");
+    const toastEl = document.getElementById("toast");
+    const rulesModal = document.getElementById("rulesModal");
+    const resultModal = document.getElementById("resultModal");
+    const bossBar = document.getElementById("bossBar");
+    const btnMute = document.getElementById("btnMute");
+
+    const audio = new MahjongSynthAudio(false);
+    const particles = new ParticlePool(84);
+    const floatTexts = new FloatingTextPool(24);
+
+    const sprites = {
+      tileFront: loadImg("./assets/tile_front_jade.png"),
+      tileBack: loadImg("./assets/tile_back_celadon.png"),
+      tileBackPeach: loadImg("./assets/tile_back_peach_paw.png"),
+      tongOnePaw: loadImg("./assets/tong_one_sakura_paw.png"),
+      birdChubby: loadImg("./assets/bird_chubby_sparrow.png"),
+      birdOne: loadImg("./assets/bird_bamboo_one.png"),
+      kawaiiZhong: loadImg("./assets/kawaii_zhong_bell.png"),
+      kawaiiFa: loadImg("./assets/kawaii_fa_clover_bell.png"),
+      kawaiiBai: loadImg("./assets/kawaii_bai_catear_frame.png"),
+      sealZhong: loadImg("./assets/seal_zhong_crimson.png"),
+      sealFa: loadImg("./assets/seal_fa_teal.png"),
+      sealBai: loadImg("./assets/seal_bai_pawframe.png"),
+      lantern: loadImg("./assets/shanxi_lantern_bell.png"),
+      compass: loadImg("./assets/jin_courtyard_compass.png"),
+      seal: loadImg("./assets/wind_paw_seal.png"),
+      sticker: loadImg("./assets/sticker_shanxi_koudian.png"),
+      avatar_whale: loadImg("./assets/avatar_whale.png"),
+      avatar_cat: loadImg("./assets/avatar_cat.png"),
+      avatar_fox: loadImg("./assets/avatar_fox.png"),
+    };
+    function loadImg(src) {
+      const img = new Image();
+      img.src = src;
+      return img;
+    }
+
+    const juiceFx = {
+      riverBounce: null,
+      stampPop: null,
+    };
+    function triggerRiverBounce(seat) {
+      if (window.__PAW_FAST_AI__ || !gameState) return;
+      juiceFx.riverBounce = {
+        seat,
+        riverIndex: Math.max(0, gameState.players[seat].river.length - 1),
+        startMs: performance.now(),
+      };
+    }
+    function triggerStampPop(seat, label, color = "#ec4899") {
+      if (window.__PAW_FAST_AI__) return;
+      juiceFx.stampPop = { seat, label, color, startMs: performance.now() };
+    }
+
+    let roundSeed = (Date.now() & 0x7fffffff) || 20261224;
+    let gameState = null;
+    let roundToken = 0;
+    let roundStartMs = performance.now();
+    let roundSubmitted = false;
+    let hoveredHandUid = null;
+    let baotingSelectMode = false;
+    let toastTimer = 0;
+
+    const hitRegions = {
+      handTiles: [],   // { uid, tileType, legal, canBaoting, x, y, w, h }
+      actionBtns: [],  // { id, label, payload, x, y, w, h }
+    };
+
+    let hostSeedApplied = false;
+
+    const bridge = createPawBridge({
+      gameId: "paw_shanxi_koudian",
+      version: "1.1.0",
+      title: "晋韵萌爪·山西硬扣点",
+      onInit(hostState) {
+        audio.setMuted(hostState.muted);
+        syncMuteBtn();
+        if (!hostSeedApplied && Number.isFinite(hostState.seed) && hostState.seed > 0) {
+          hostSeedApplied = true;
+          roundSeed = hostState.seed >>> 0;
+          startNewRound(roundSeed);
+        }
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        syncMuteBtn();
+      },
+      onBossToggle(hidden) {
+        bossBar.classList.toggle("active", hidden);
+      },
+    });
+
+    function syncMuteBtn() {
+      btnMute.textContent = audio.muted ? "🔇 静音" : "🔊 音效";
+    }
+
+    function showToast(msg, ms = 1800) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("visible"), ms);
+    }
+
+    function startNewRound(explicitSeed = null) {
+      roundToken++;
+      resultModal.classList.remove("open");
+      roundSubmitted = false;
+      hoveredHandUid = null;
+      baotingSelectMode = false;
+      roundSeed = explicitSeed !== null ? (explicitSeed >>> 0) : ((roundSeed + 104729) >>> 0) || 20261224;
+      gameState = createShanxiGame({
+        seed: roundSeed,
+        dealerSeat: 0,
+      });
+      roundStartMs = performance.now();
+      audio.playShuffle();
+      scheduleAiPump();
+    }
+
+    btnMute.addEventListener("click", () => bridge.setMuted(!audio.muted));
+    document.getElementById("btnRules").addEventListener("click", () => rulesModal.classList.add("open"));
+    document.getElementById("btnCloseRules").addEventListener("click", () => rulesModal.classList.remove("open"));
+    document.getElementById("btnRestart").addEventListener("click", () => {
+      startNewRound(null);
+      showToast("🏮 已重新洗牌开启新局！");
+    });
+    document.getElementById("btnCloseResult").addEventListener("click", () => resultModal.classList.remove("open"));
+    document.getElementById("btnPlayAgain").addEventListener("click", () => startNewRound(null));
+
+    function getAiDelayMs() {
+      return window.__PAW_FAST_AI__ ? 12 : 240;
+    }
+
+    function scheduleAiPump() {
+      const token = roundToken;
+      setTimeout(() => {
+        if (token !== roundToken || !gameState) return;
+        stepGameAutomation();
+      }, getAiDelayMs());
+    }
+
+    function stepGameAutomation() {
+      if (!gameState) return;
+
+      if (gameState.phase === "ROUND_END") {
+        onRoundEnded();
+        return;
+      }
+
+      if (gameState.phase === "SELF_TURN") {
+        const s = gameState.turnSeat;
+        if (s !== 0) {
+          const wasBt = gameState.players[s].isBaoting;
+          const act = chooseAiSelfAction(gameState, s, SEAT_COMPANIONS[s].id, bridge.random);
+          applySelfAction(gameState, s, act);
+          if (act.type === "SELF_HU") {
+            playWinCelebration(s, "自摸✨");
+          } else if (act.type === "CONCEALED_KONG" || act.type === "ADDED_KONG") {
+            audio.playKong();
+            triggerStampPop(s, "杠✨", "#38bdf8");
+          } else if (act.declareBaoting && !wasBt) {
+            audio.playSparkle();
+            triggerStampPop(s, "报听🔔", "#f59e0b");
+            triggerRiverBounce(s);
+            const pos = getSeatAnchor(s);
+            floatTexts.spawn(pos.x, pos.y, "🔔报听!", "#fbbf24");
+          } else {
+            audio.playTileClick(0.96 + s * 0.03);
+            triggerRiverBounce(s);
+          }
+
+          if (gameState.phase === "ROUND_END") onRoundEnded();
+          else scheduleAiPump();
+          return;
+        }
+
+        // 玩家回合：若已报听锁手且无自摸胡、无合法暗杠，自动顺畅摸切
+        const p0 = gameState.players[0];
+        const legal0 = getLegalSelfActions(gameState, 0);
+        if (p0.isBaoting && !legal0.canHu && legal0.kongActions.length === 0 && legal0.legalDiscardUids.length === 1) {
+          const token = roundToken;
+          setTimeout(() => {
+            if (token !== roundToken || gameState.phase !== "SELF_TURN" || gameState.turnSeat !== 0) return;
+            const lCheck = getLegalSelfActions(gameState, 0);
+            if (p0.isBaoting && !lCheck.canHu && lCheck.kongActions.length === 0) {
+              applySelfAction(gameState, 0, { type: "DISCARD", tileUid: lCheck.legalDiscardUids[0], declareBaoting: false });
+              audio.playTileClick(1.02);
+              floatTexts.spawn(canvasCssW * 0.5, canvasCssH - 96, "报听摸切", "#fde68a");
+              renderTable(0);
+              if (gameState.phase === "ROUND_END") onRoundEnded();
+              else scheduleAiPump();
+            }
+          }, window.__PAW_FAST_AI__ ? 12 : 280);
+        }
+        return;
+      }
+
+      if (gameState.phase === "ROB_KONG_WINDOW" && gameState.pendingKong) {
+        const pk = gameState.pendingKong;
+        for (const sStr of Object.keys(pk.eligibleMap)) {
+          const s = Number(sStr);
+          if (s !== 0 && pk.choices[s] === undefined) {
+            const ch = chooseAiReaction(gameState, s, SEAT_COMPANIONS[s].id, bridge.random);
+            submitRobKongResponse(gameState, s, ch);
+            if (ch === "HU") playWinCelebration(s, "抢杠捉铳!");
+            if (gameState.phase === "ROUND_END") {
+              onRoundEnded();
+              return;
+            }
+            if (gameState.phase !== "ROB_KONG_WINDOW") {
+              scheduleAiPump();
+              return;
+            }
+          }
+        }
+        return;
+      }
+
+      if (gameState.phase === "REACTION_WINDOW" && gameState.pendingDiscard) {
+        const pd = gameState.pendingDiscard;
+        for (const sStr of Object.keys(pd.eligibleMap)) {
+          const s = Number(sStr);
+          if (s !== 0 && pd.choices[s] === undefined) {
+            const ch = chooseAiReaction(gameState, s, SEAT_COMPANIONS[s].id, bridge.random);
+            submitDiscardResponse(gameState, s, ch);
+            if (ch === "HU") playWinCelebration(s, "捉铳胡!");
+            else if (ch === "KONG") audio.playKong();
+            else if (ch === "PENG") audio.playPeng();
+            if (gameState.phase === "ROUND_END") {
+              onRoundEnded();
+              return;
+            }
+            if (gameState.phase !== "REACTION_WINDOW") {
+              scheduleAiPump();
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    function getSeatAnchor(seat) {
+      if (seat === 0) return { x: canvasCssW * 0.5, y: canvasCssH - 76 };
+      if (seat === 1) return { x: canvasCssW - 64, y: canvasCssH * 0.36 };
+      if (seat === 2) return { x: canvasCssW * 0.5, y: 42 };
+      return { x: 64, y: canvasCssH * 0.36 };
+    }
+
+    function playWinCelebration(seat, label = "胡牌✨") {
+      const lastWin = gameState.players[seat].winHistory[gameState.players[seat].winHistory.length - 1];
+      const pos = getSeatAnchor(seat);
+      audio.playHu(lastWin && lastWin.points >= 8);
+      triggerStampPop(seat, "胡✨", "#ec4899");
+      particles.burst(pos.x, pos.y, "#f472b6", 18, Math.random);
+      const txt = lastWin ? `${label} ${lastWin.points}点×${lastWin.multiplier}` : label;
+      floatTexts.spawn(pos.x, pos.y - 8, txt, "#fde047");
+    }
+
+    function onRoundEnded() {
+      if (roundSubmitted || !gameState) return;
+      roundSubmitted = true;
+      baotingSelectMode = false;
+      const durSec = Math.max(5, (performance.now() - roundStartMs) / 1000);
+      const payload = buildShanxiBridgeResult(gameState, durSec);
+      const submitted = bridge.submitResult(payload);
+
+      if (gameState.scores[0] >= 0) audio.playHu(true);
+      else audio.playMarimba(587.33, 0.55);
+
+      let reasonTxt = "牌墙摸尽 · 荒庄和局";
+      if (gameState.endReason === "SELF_DRAW_WIN") reasonTxt = "报听自摸 · 三家均付茶点";
+      else if (gameState.endReason === "DISCARD_WIN_BAO" || gameState.endReason === "ROB_KONG_WIN")
+        reasonTxt = "捉铳成功 · 未报听放铳一家包三家！";
+      else if (gameState.endReason === "DISCARD_WIN_SHARED")
+        reasonTxt = "捉铳成功 · 已报听摸切三家均摊";
+
+      document.getElementById("resSubtitle").textContent = `${reasonTxt}（四家茶点积分总和恒为 0）`;
+
+      const grid = document.getElementById("resSeatsGrid");
+      grid.innerHTML = "";
+      for (let s = 0; s < 4; s++) {
+        const comp = SEAT_COMPANIONS[s];
+        const p = gameState.players[s];
+        const sc = gameState.scores[s];
+        const w = p.winHistory[0] || null;
+        const statusTxt = w
+          ? `${w.isSelfDraw ? "自摸" : (w.isBaoThree ? "捉铳(未报听包三家)" : "捉铳")} · ${w.summaryText}`
+          : (p.isBaoting ? "🔔已报听" : "未报听");
+        const card = document.createElement("div");
+        card.className = `seat-result${s === 0 ? " me" : ""}`;
+        card.innerHTML = `
+          <div class="sr-top">
+            <span>${comp.avatar} ${comp.name} (${comp.wind})</span>
+            <span class="${sc >= 0 ? "pts-pos" : "pts-neg"}">${sc >= 0 ? "+" + sc : sc} 茶点</span>
+          </div>
+          <div style="font-size:11px;color:#57534e;margin-top:3px;">${statusTxt}</div>
+        `;
+        grid.appendChild(card);
+      }
+
+      const sp = submitted.payload;
+      const stickerNote = sp.unlockedStickerId ? " · 🎉解锁晋韵茶院扣点贴纸!" : "";
+      document.getElementById("resRewardStrip").textContent =
+        `🎁 本局奖励：+${sp.coins} 萌爪币 · +${sp.fish} 小鱼干 · 好感 +${sp.loveDelta}${stickerNote}`;
+      resultModal.classList.add("open");
+    }
+
+    let canvasCssW = 600;
+    let canvasCssH = 412;
+
+    function resizeCanvas() {
+      const wrap = document.getElementById("stageWrap");
+      const rect = wrap.getBoundingClientRect();
+      canvasCssW = Math.max(300, Math.floor(rect.width));
+      canvasCssH = Math.max(280, Math.floor(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(canvasCssW * dpr);
+      canvas.height = Math.round(canvasCssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    new ResizeObserver(resizeCanvas).observe(document.getElementById("stageWrap"));
+    resizeCanvas();
+
+    function getCanvasPoint(ev) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    }
+
+    canvas.addEventListener("pointermove", (ev) => {
+      const pt = getCanvasPoint(ev);
+      let found = null;
+      for (let i = hitRegions.handTiles.length - 1; i >= 0; i--) {
+        const ht = hitRegions.handTiles[i];
+        if (pt.x >= ht.x && pt.x <= ht.x + ht.w && pt.y >= ht.y && pt.y <= ht.y + ht.h) {
+          found = ht.uid;
+          break;
+        }
+      }
+      hoveredHandUid = found;
+    });
+    canvas.addEventListener("pointerleave", () => {
+      hoveredHandUid = null;
+    });
+
+    canvas.addEventListener("click", (ev) => {
+      if (!gameState) return;
+      const pt = getCanvasPoint(ev);
+
+      // 1. 浮动操作按钮点击 (🔔报听 / 胡! / 杠 / 碰 / 过)
+      for (const ab of [...hitRegions.actionBtns]) {
+        if (pt.x >= ab.x && pt.x <= ab.x + ab.w && pt.y >= ab.y && pt.y <= ab.y + ab.h) {
+          handleActionBtn(ab);
+          renderTable(0);
+          return;
+        }
+      }
+
+      // 2. 手牌点击 (普通出牌 或 报听模式下选定报听宣言牌打出!)
+      if (gameState.phase === "SELF_TURN" && gameState.turnSeat === 0) {
+        const legalNow = getLegalSelfActions(gameState, 0);
+        const btSet = new Set(legalNow.baotingCandidates.map((c) => c.discardUid));
+
+        for (let i = hitRegions.handTiles.length - 1; i >= 0; i--) {
+          const ht = hitRegions.handTiles[i];
+          if (pt.x >= ht.x && pt.x <= ht.x + ht.w && pt.y >= ht.y && pt.y <= ht.y + ht.h) {
+            if (!gameState.players[0].hand.includes(ht.uid)) return;
+
+            if (baotingSelectMode) {
+              if (!btSet.has(ht.uid)) {
+                audio.playSoftBump();
+                showToast("💡 请点击标有金色【听】字的候选牌完成报听（1~2点死听已自动拦截）", 1700);
+                return;
+              }
+              baotingSelectMode = false;
+              applySelfAction(gameState, 0, { type: "DISCARD", tileUid: ht.uid, declareBaoting: true });
+              hoveredHandUid = null;
+              audio.playSparkle();
+              triggerStampPop(0, "报听🔔", "#f59e0b");
+              triggerRiverBounce(0);
+              floatTexts.spawn(canvasCssW * 0.5, canvasCssH - 110, "🔔报听锁定!", "#fbbf24");
+              showToast("🏮 已声明报听！6~10点可捉铳点炮，3~5点可自摸！", 1700);
+              renderTable(0);
+              if (gameState.phase === "ROUND_END") onRoundEnded();
+              else scheduleAiPump();
+              return;
+            }
+
+            if (!legalNow.legalDiscardUids.includes(ht.uid)) {
+              audio.playSoftBump();
+              showToast("🔒 已报听锁手状态仅可打出新摸牌或自摸/暗杠哦~", 1500);
+              return;
+            }
+            applySelfAction(gameState, 0, { type: "DISCARD", tileUid: ht.uid, declareBaoting: false });
+            hoveredHandUid = null;
+            audio.playTileClick(1.0);
+            triggerRiverBounce(0);
+            renderTable(0);
+            if (gameState.phase === "ROUND_END") onRoundEnded();
+            else scheduleAiPump();
+            return;
+          }
+        }
+      }
+    });
+
+    function handleActionBtn(ab) {
+      if (!gameState) return;
+      if (ab.id === "TOGGLE_BAOTING") {
+        baotingSelectMode = !baotingSelectMode;
+        audio.playTileClick(1.15);
+        if (baotingSelectMode) {
+          showToast("🔔 请点击下方带【听】字的手牌打出，即可完成报听！", 1800);
+        }
+        return;
+      }
+
+      if (gameState.phase === "SELF_TURN" && gameState.turnSeat === 0) {
+        const legal0 = getLegalSelfActions(gameState, 0);
+        if (ab.id === "SELF_HU") {
+          if (!legal0.canHu) return;
+          applySelfAction(gameState, 0, { type: "SELF_HU" });
+          playWinCelebration(0, "自摸胡✨");
+          if (gameState.phase === "ROUND_END") onRoundEnded();
+          else scheduleAiPump();
+          return;
+        }
+        if (ab.id === "SELF_KONG") {
+          const ok = legal0.kongActions.some(
+            (k) => k.kind === ab.payload?.kind && k.tileType === ab.payload?.tileType
+          );
+          if (!ok) return;
+          applySelfAction(gameState, 0, { type: ab.payload.kind, tileType: ab.payload.tileType });
+          audio.playKong();
+          floatTexts.spawn(canvasCssW * 0.5, canvasCssH - 110, "开杠!", "#7dd3fc");
+          scheduleAiPump();
+          return;
+        }
+        if (ab.id === "SELF_PASS") {
+          const p0 = gameState.players[0];
+          if (p0.isBaoting && legal0.legalDiscardUids.length === 1) {
+            applySelfAction(gameState, 0, { type: "DISCARD", tileUid: legal0.legalDiscardUids[0], declareBaoting: false });
+            audio.playTileClick(1.0);
+            if (gameState.phase === "ROUND_END") onRoundEnded();
+            else scheduleAiPump();
+          } else {
+            window.__DISMISSED_SELF_STEP__ = gameState.stepCount;
+            audio.playTileClick(0.9);
+          }
+          return;
+        }
+      }
+
+      if (
+        gameState.phase === "ROB_KONG_WINDOW" &&
+        gameState.pendingKong?.eligibleMap[0] &&
+        gameState.pendingKong.choices[0] === undefined
+      ) {
+        const choice = ab.id === "REACT_HU" ? "HU" : "PASS";
+        submitRobKongResponse(gameState, 0, choice);
+        if (choice === "HU") playWinCelebration(0, "抢杠捉铳✨");
+        else audio.playTileClick(0.9);
+        if (gameState.phase === "ROUND_END") onRoundEnded();
+        else scheduleAiPump();
+        return;
+      }
+
+      if (
+        gameState.phase === "REACTION_WINDOW" &&
+        gameState.pendingDiscard?.eligibleMap[0] &&
+        gameState.pendingDiscard.choices[0] === undefined
+      ) {
+        const map = { REACT_HU: "HU", REACT_KONG: "KONG", REACT_PENG: "PENG", REACT_PASS: "PASS" };
+        const choice = map[ab.id] || "PASS";
+        submitDiscardResponse(gameState, 0, choice);
+        if (choice === "HU") playWinCelebration(0, "捉铳胡✨");
+        else if (choice === "KONG") { audio.playKong(); triggerStampPop(0, "杠✨", "#38bdf8"); }
+        else if (choice === "PENG") { audio.playPeng(); triggerStampPop(0, "碰✨", "#fb923c"); }
+        else audio.playTileClick(0.9);
+        if (gameState.phase === "ROUND_END") onRoundEnded();
+        else scheduleAiPump();
+      }
+    }
+
+    // ==================== Canvas 双视口晋韵软萌豆沙茶席渲染 ====================
+    function renderTable(dt) {
+      const W = canvasCssW;
+      const H = canvasCssH;
+      const isCompact = W < 500;
+
+      drawWarmKawaiiTeaTable(ctx, W, H, "shanxi");
+
+      if (!gameState) return;
+
+      hitRegions.handTiles.length = 0;
+      hitRegions.actionBtns.length = 0;
+
+      const compassY = isCompact ? 86 : 132;
+      const compassSize = isCompact ? 50 : 68;
+      drawCenterCompass(W * 0.5, compassY, compassSize, isCompact);
+
+      drawOpponents(W, H, isCompact);
+      drawRivers(W, H, compassY, isCompact);
+
+      const midBarY = isCompact ? 168 : 246;
+      drawBaotingRadarAndActions(W, H, midBarY, isCompact);
+
+      drawSouthPlayerZone(W, H, isCompact);
+
+      drawStampPopOverlay();
+      particles.updateAndDraw(ctx, dt);
+      floatTexts.updateAndDraw(ctx, dt);
+    }
+
+    function drawCenterCompass(cx, cy, size, isCompact) {
+      ctx.save();
+      ctx.fillStyle = "rgba(58, 28, 39, 0.54)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 206, 196, 0.34)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      drawCutePawStamp(ctx, cx, cy - 2, size * 0.25, "rgba(255, 212, 204, 0.32)", 4);
+
+      const pillW = isCompact ? 78 : 96;
+      const pillH = isCompact ? 17 : 19;
+      ctx.fillStyle = "rgba(40, 19, 28, 0.88)";
+      roundRectPath(ctx, cx - pillW * 0.5, cy + size * 0.32, pillW, pillH, 9.5);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 198, 189, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe4e6";
+      ctx.font = `800 ${isCompact ? 9.5 : 10.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const turnComp = SEAT_COMPANIONS[gameState.turnSeat];
+      ctx.fillText(`余${gameState.wall.length}张·${turnComp.wind}`, cx, cy + size * 0.32 + pillH * 0.52);
+      ctx.restore();
+    }
+
+    function drawSeatBadge(x, y, w, h, seat, isTurn, isCompact) {
+      const comp = SEAT_COMPANIONS[seat];
+      const p = gameState.players[seat];
+      const sc = gameState.scores[seat];
+      const avatarImg = sprites[`avatar_${comp.id}`];
+      const avSize = isCompact ? 24 : 32;
+
+      ctx.save();
+      ctx.fillStyle = p.isBaoting
+        ? "rgba(88, 24, 42, 0.92)"
+        : (isTurn ? "rgba(74, 35, 50, 0.94)" : "rgba(42, 21, 30, 0.78)");
+      roundRectPath(ctx, x, y, w, h, 11);
+      ctx.fill();
+      ctx.strokeStyle = p.isBaoting ? "#fbbf24" : (isTurn ? "#f9a8d4" : "rgba(255, 218, 210, 0.24)");
+      ctx.lineWidth = p.isBaoting || isTurn ? 1.8 : 1;
+      ctx.stroke();
+
+      const avX = x + 4;
+      const avY = y + (h - avSize) * 0.5;
+      if (avatarImg && avatarImg.complete && avatarImg.naturalWidth > 0) {
+        ctx.drawImage(avatarImg, avX, avY - 1, avSize, avSize);
+      } else {
+        ctx.font = "14px sans-serif";
+        ctx.fillText(comp.avatar, avX + 4, y + h * 0.5);
+      }
+
+      const textLeft = avX + avSize + 4;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = `800 ${isCompact ? 10.5 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillStyle = "#fff8f6";
+      ctx.fillText(comp.name, textLeft, y + 11);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = sc >= 0 ? "#fde047" : "#bae6fd";
+      ctx.font = `800 ${isCompact ? 10 : 10.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillText(`${sc >= 0 ? "+" + sc : sc}`, x + w - 5, y + 11);
+
+      ctx.textAlign = "left";
+      ctx.font = "800 9px -apple-system, 'PingFang SC', sans-serif";
+      if (p.isBaoting) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillText("🔔已报听!", textLeft, y + h - 9);
+        if (sprites.lantern.complete && sprites.lantern.naturalWidth > 0) {
+          ctx.drawImage(sprites.lantern, x + w - 18, y + h - 19, 14, 17);
+        }
+      } else {
+        ctx.fillStyle = "#e2c6cf";
+        ctx.fillText("未报听", textLeft, y + h - 9);
+      }
+
+      if (p.bubbleText && gameState.stepCount <= p.bubbleExpireStep) {
+        const bw = Math.min(144, Math.max(80, p.bubbleText.length * 10 + 14));
+        const bx = seat === 1 ? x + w - bw : x;
+        const by = seat === 2 ? y + h + 3 : y - 19;
+        ctx.fillStyle = "rgba(255, 250, 245, 0.96)";
+        roundRectPath(ctx, bx, by, bw, 17, 8.5);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(244, 114, 182, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = "#9d174d";
+        ctx.font = "700 9.5px -apple-system, 'PingFang SC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.bubbleText, bx + bw * 0.5, by + 9);
+      }
+      ctx.restore();
+    }
+
+    function drawOpponents(W, H, isCompact) {
+      const bw = isCompact ? 96 : 118;
+      const bh = 36;
+
+      const nX = isCompact ? W * 0.5 - bw * 0.5 : 138;
+      drawSeatBadge(nX, 6, bw, bh, 2, gameState.turnSeat === 2, isCompact);
+      if (!isCompact) {
+        const p2 = gameState.players[2];
+        let curX = nX + bw + 8;
+        const backCount = Math.min(10, p2.hand.length);
+        for (let i = 0; i < backCount; i++) {
+          drawTileBack(ctx, curX + i * 13.5, 10, 14, 21, sprites);
+        }
+        curX += backCount * 13.5 + 8;
+        drawMiniMelds(curX, 9, p2.melds, 17, 24);
+      } else {
+        drawMiniMelds(nX + bw + 4, 11, gameState.players[2].melds, 13, 18);
+      }
+
+      drawSeatBadge(6, isCompact ? 46 : 48, bw, bh, 3, gameState.turnSeat === 3, isCompact);
+      drawMiniMelds(8, isCompact ? 85 : 88, gameState.players[3].melds, isCompact ? 14 : 16, isCompact ? 19 : 22);
+
+      drawSeatBadge(W - bw - 6, isCompact ? 46 : 48, bw, bh, 1, gameState.turnSeat === 1, isCompact);
+      const p1Melds = gameState.players[1].melds;
+      if (p1Melds.length > 0) {
+        const mTotalW = p1Melds.length * 3 * (isCompact ? 14.5 : 16.5);
+        drawMiniMelds(Math.max(W - bw - 16, W - 8 - mTotalW), isCompact ? 85 : 88, p1Melds, isCompact ? 14 : 16, isCompact ? 19 : 22);
+      }
+    }
+
+    function drawMiniMelds(startX, startY, melds, tw, th) {
+      let cx = startX;
+      for (let m = 0; m < melds.length; m++) {
+        const meld = melds[m];
+        for (let i = 0; i < meld.uids.length; i++) {
+          if (meld.kind === "kong_concealed" && (i === 0 || i === 3)) {
+            drawTileBack(ctx, cx, startY, tw, th, sprites);
+          } else {
+            drawTileFace(ctx, cx, startY, tw, th, meld.tileType, sprites);
+          }
+          cx += tw + 1;
+        }
+        cx += 4;
+      }
+    }
+
+    function drawRivers(W, H, compassY, isCompact) {
+      const tw = isCompact ? 15 : 19;
+      const th = isCompact ? 21 : 26;
+      const cols = isCompact ? 6 : 9;
+
+      drawSeatRiver(gameState.players[2], W * 0.5 - (cols * (tw + 1.5)) * 0.5, 44, tw, th, cols, 2);
+      drawSeatRiver(gameState.players[0], W * 0.5 - (cols * (tw + 1.5)) * 0.5, compassY + (isCompact ? 38 : 48), tw, th, cols, 2);
+      const sideCols = isCompact ? 4 : 5;
+      drawSeatRiver(gameState.players[3], isCompact ? 104 : 126, compassY - th, tw, th, sideCols, 3);
+      drawSeatRiver(gameState.players[1], W - (isCompact ? 104 : 126) - sideCols * (tw + 1.5), compassY - th, tw, th, sideCols, 3);
+
+      if (gameState.pendingDiscard) {
+        const pd = gameState.pendingDiscard;
+        const hw = isCompact ? 26 : 32;
+        const hh = isCompact ? 36 : 44;
+        const hx = W * 0.5 + (isCompact ? 34 : 52);
+        const hy = compassY - hh * 0.5;
+        drawTileFace(ctx, hx, hy, hw, hh, pd.tileType, sprites, { highlightWin: true });
+      }
+    }
+
+    function drawSeatRiver(player, startX, startY, tw, th, cols, maxRows) {
+      const riverUids = player.river;
+      const limit = cols * maxRows;
+      const offset = riverUids.length > limit ? riverUids.length - limit : 0;
+      const slice = riverUids.slice(offset);
+      const now = performance.now();
+
+      for (let i = 0; i < slice.length; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const absIdx = offset + i;
+        const isBtTile = absIdx === player.baotingRiverIndex;
+        const rx = startX + col * (tw + 1.5);
+        const ry = startY + row * (th + 2);
+
+        const rb = juiceFx.riverBounce;
+        if (rb && rb.seat === player.seat && rb.riverIndex === absIdx && now - rb.startMs < 160) {
+          const t = (now - rb.startMs) / 160;
+          const sc = t < 0.45 ? 1.15 - (t / 0.45) * 0.21 : 0.94 + ((t - 0.45) / 0.55) * 0.06;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 196, 212, ${(1 - t) * 0.65})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(rx + tw * 0.5, ry + th * 0.5, tw * (0.45 + t * 0.55), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.translate(rx + tw * 0.5, ry + th * 0.5);
+          ctx.scale(sc, sc);
+          drawTileFace(ctx, -tw * 0.5, -th * 0.5, tw, th, slice[i] >> 2, sprites, { selected: isBtTile });
+          ctx.restore();
+        } else {
+          drawTileFace(ctx, rx, ry, tw, th, slice[i] >> 2, sprites, { selected: isBtTile });
+        }
+      }
+    }
+
+    function drawStampPopOverlay() {
+      const sp = juiceFx.stampPop;
+      if (!sp) return;
+      const elapsed = performance.now() - sp.startMs;
+      if (elapsed >= 280) {
+        juiceFx.stampPop = null;
+        return;
+      }
+      const t = elapsed / 280;
+      const scale = t < 0.35 ? 0.6 + (t / 0.35) * 0.54 : 1.14 - ((t - 0.35) / 0.65) * 0.14;
+      const alpha = t > 0.72 ? (1 - t) / 0.28 : 1;
+      const pos = getSeatAnchor(sp.seat);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.translate(pos.x, pos.y - 18);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fffdf8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#fffdf8";
+      ctx.font = "900 11px -apple-system, 'PingFang SC', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(sp.label, 0, 1);
+      ctx.restore();
+    }
+
+    function drawBaotingRadarAndActions(W, H, y, isCompact) {
+      const p0 = gameState.players[0];
+      const btns = [];
+
+      let legalSelf = null;
+      if (gameState.phase === "SELF_TURN" && gameState.turnSeat === 0) {
+        legalSelf = getLegalSelfActions(gameState, 0);
+
+        if (!p0.isBaoting && legalSelf.baotingCandidates.length > 0) {
+          btns.push({
+            id: "TOGGLE_BAOTING",
+            label: baotingSelectMode ? "取消报听" : "🔔 报听!",
+            bg: baotingSelectMode ? "#64748b" : "#d97706",
+          });
+        }
+
+        if (window.__DISMISSED_SELF_STEP__ !== gameState.stepCount) {
+          if (legalSelf.canHu) {
+            btns.push({
+              id: "SELF_HU",
+              label: `自摸胡!(${legalSelf.huEval.points}点)`,
+              bg: "#e11d48",
+            });
+          }
+          for (const ka of legalSelf.kongActions) {
+            btns.push({
+              id: "SELF_KONG",
+              label: `杠 ${tileName(ka.tileType)}`,
+              bg: "#0284c7",
+              payload: ka,
+            });
+          }
+          if (legalSelf.canHu || legalSelf.kongActions.length > 0) {
+            btns.push({ id: "SELF_PASS", label: "过", bg: "#475569" });
+          }
+        }
+      } else if (
+        gameState.phase === "ROB_KONG_WINDOW" &&
+        gameState.pendingKong?.eligibleMap[0] &&
+        gameState.pendingKong.choices[0] === undefined
+      ) {
+        const ev = gameState.pendingKong.eligibleMap[0].huEval;
+        btns.push({ id: "REACT_HU", label: `抢杠胡!(${ev.points}点)`, bg: "#e11d48" });
+        btns.push({ id: "REACT_PASS", label: "过", bg: "#475569" });
+      } else if (
+        gameState.phase === "REACTION_WINDOW" &&
+        gameState.pendingDiscard?.eligibleMap[0] &&
+        gameState.pendingDiscard.choices[0] === undefined
+      ) {
+        const el = gameState.pendingDiscard.eligibleMap[0];
+        if (el.canHu) btns.push({ id: "REACT_HU", label: `捉铳胡!(${el.huEval.points}点)`, bg: "#e11d48" });
+        if (el.canKong) btns.push({ id: "REACT_KONG", label: "直杠", bg: "#0284c7" });
+        if (el.canPeng) btns.push({ id: "REACT_PENG", label: "碰牌", bg: "#d97706" });
+        btns.push({ id: "REACT_PASS", label: "过", bg: "#475569" });
+      }
+
+      let rightBtnUsedW = 0;
+      if (btns.length > 0) {
+        const btnH = isCompact ? 31 : 34;
+        const gap = 6;
+        const widths = btns.map((b) => Math.max(52, b.label.length * 11.5 + 16));
+        const totalW = widths.reduce((a, b) => a + b, 0) + gap * (btns.length - 1);
+        rightBtnUsedW = totalW + 14;
+        let curX = Math.max(8, W - totalW - 10);
+
+        for (let i = 0; i < btns.length; i++) {
+          const b = btns[i];
+          const bw = widths[i];
+          ctx.save();
+          ctx.fillStyle = b.bg;
+          roundRectPath(ctx, curX, y + 3, bw, btnH, 16);
+          ctx.fill();
+          ctx.strokeStyle = "#fef3c7";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `900 ${isCompact ? 11 : 12}px -apple-system, "PingFang SC", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(b.label, curX + bw * 0.5, y + 3 + btnH * 0.52);
+          ctx.restore();
+
+          hitRegions.actionBtns.push({ ...b, x: curX, y: y + 3, w: bw, h: btnH });
+          curX += bw + gap;
+        }
+      }
+
+      // 🔔 报听点数预览雷达条：展示每张听口的【点数 + 可捉铳/仅自摸 + 剩余张】
+      let radarItems = null;
+      let radarPrefix = "🔔听口:";
+      if (p0.isBaoting && p0.hand.length + p0.melds.length * 3 === 13) {
+        const info = inspectKoudianTenpai13(p0.hand, p0.melds, gameState, 0);
+        radarItems = info.waitItems;
+        radarPrefix = "🏮已报听:";
+      } else if (legalSelf && legalSelf.baotingCandidates.length > 0) {
+        const match = hoveredHandUid !== null
+          ? legalSelf.baotingCandidates.find((c) => c.discardUid === hoveredHandUid)
+          : (baotingSelectMode ? legalSelf.baotingCandidates[0] : null);
+        if (match) {
+          radarItems = match.waitItems;
+          radarPrefix = baotingSelectMode ? `🔔打${match.discardName}听:` : `💡可报听:`;
+        }
+      }
+
+      const maxAvailW = W - rightBtnUsedW - 14;
+      if (radarItems && radarItems.length > 0 && maxAvailW >= 180) {
+        const itemSlotW = isCompact ? 82 : 92;
+        const prefixW = isCompact ? 62 : 76;
+        const maxShow = Math.max(1, Math.min(radarItems.length, Math.floor((maxAvailW - prefixW) / itemSlotW)));
+        const stripW = Math.min(maxAvailW, prefixW + maxShow * itemSlotW + 8);
+        const stripH = isCompact ? 32 : 35;
+        const sx = btns.length > 0 ? 8 : (W - stripW) * 0.5;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(24, 18, 16, 0.9)";
+        roundRectPath(ctx, sx, y + 2, stripW, stripH, 10);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.6)";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#fde047";
+        ctx.font = `800 ${isCompact ? 10 : 11}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(radarPrefix, sx + 7, y + 2 + stripH * 0.52);
+
+        let ix = sx + prefixW;
+        for (let i = 0; i < maxShow; i++) {
+          const it = radarItems[i];
+          drawTileFace(ctx, ix, y + 5, 19, 27, it.tileType, sprites);
+          const tagCol = !it.canSelfDraw ? "#94a3b8" : (it.canDiscardWin ? "#fb7185" : "#38bdf8");
+          const shortTag = !it.canSelfDraw ? "禁胡" : (it.canDiscardWin ? "可捉铳" : "仅自摸");
+          ctx.fillStyle = "#fef3c7";
+          ctx.font = "800 9px -apple-system, 'PingFang SC', sans-serif";
+          ctx.fillText(`${it.points}点·剩${it.remaining}`, ix + 22, y + 11);
+          ctx.fillStyle = tagCol;
+          ctx.font = "800 9px -apple-system, 'PingFang SC', sans-serif";
+          ctx.fillText(shortTag, ix + 22, y + 24);
+          ix += itemSlotW;
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawSouthPlayerZone(W, H, isCompact) {
+      const p0 = gameState.players[0];
+      const sc0 = gameState.scores[0];
+      const isMyTurn = gameState.phase === "SELF_TURN" && gameState.turnSeat === 0;
+      const legalInfo = isMyTurn ? getLegalSelfActions(gameState, 0) : null;
+      const legalSet = legalInfo ? new Set(legalInfo.legalDiscardUids) : new Set();
+      const btSet = legalInfo ? new Set(legalInfo.baotingCandidates.map((c) => c.discardUid)) : new Set();
+
+      const infoY = isCompact ? 210 : 290;
+      ctx.save();
+      ctx.font = `800 ${isCompact ? 11 : 12}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = p0.isBaoting ? "#fbbf24" : (isMyTurn ? "#fde047" : "#e2e8f0");
+      const btStatus = p0.isBaoting
+        ? " · 🏮🔔已报听(锁手)"
+        : (baotingSelectMode ? " · 🔔请选带[听]牌打出" : " · 未报听");
+      ctx.fillText(`🐾你(南) 茶点:${sc0 >= 0 ? "+" + sc0 : sc0}${btStatus}`, 10, infoY + 10);
+      ctx.restore();
+
+      const hand = p0.hand;
+      const orderedHand = orderHandWithDrawnRight(hand, gameState.lastDrawnUid, isMyTurn);
+
+      // ==================== 600x448 宽牌桌：单排舒展立牌 (单牌宽 36~40px) ====================
+      if (!isCompact) {
+        const handY = H - 64;
+        let curX = 10;
+
+        if (p0.melds.length > 0) {
+          const mtw = 24;
+          const mth = 34;
+          const my = handY + 20;
+          for (const meld of p0.melds) {
+            for (let i = 0; i < meld.uids.length; i++) {
+              if (meld.kind === "kong_concealed" && (i === 0 || i === 3)) {
+                drawTileBack(ctx, curX, my, mtw, mth, sprites);
+              } else {
+                drawTileFace(ctx, curX, my, mtw, mth, meld.tileType, sprites);
+              }
+              curX += mtw + 1;
+            }
+            curX += 6;
+          }
+          curX += 4;
+        }
+
+        const availW = W - curX - 10;
+        const n = orderedHand.length;
+        if (n === 0) return;
+        const hasDrawnGap = isMyTurn && Number.isInteger(gameState.lastDrawnUid) && orderedHand.includes(gameState.lastDrawnUid);
+        const gap = 1.5;
+        const drawnExtraGap = hasDrawnGap ? 7 : 0;
+        const tileW = Math.min(40, Math.max(36, Math.floor((availW - (n - 1) * gap - drawnExtraGap) / Math.max(1, n))));
+        const tileH = Math.round(tileW * 1.42);
+
+        const totalRowW = n * tileW + (n - 1) * gap + drawnExtraGap;
+        let tx = curX + Math.max(0, (availW - totalRowW) * 0.5);
+
+        for (let i = 0; i < orderedHand.length; i++) {
+          const uid = orderedHand[i];
+          const tType = uid >> 2;
+          if (hasDrawnGap && i === orderedHand.length - 1) tx += drawnExtraGap;
+
+          const canBt = btSet.has(uid);
+          const isLegal = baotingSelectMode ? canBt : (!isMyTurn || legalSet.has(uid));
+          const visualLift = (hoveredHandUid === uid && isLegal) ? 5 : (baotingSelectMode && canBt ? 5 : 0);
+
+          const badge = canBt
+            ? { text: "听", bg: "#d97706" }
+            : (tType >= 27 ? { text: "10", bg: "#8D304B" } : null);
+
+          drawTileFace(ctx, tx, handY - visualLift, tileW, tileH, tType, sprites, {
+            selected: (hoveredHandUid === uid && isLegal) || (baotingSelectMode && canBt),
+            isLocked: p0.isBaoting,
+            dimmed: isMyTurn && !isLegal,
+            pointsBadge: badge,
+          });
+          // 静态基准槽位绑定热区 (0px 动画漂移!)
+          hitRegions.handTiles.push({ uid, tileType: tType, legal: isLegal, canBaoting: canBt, x: tx, y: handY, w: tileW, h: tileH });
+          tx += tileW + gap;
+        }
+        return;
+      }
+
+      // ==================== 380x420 紧凑兜底：自动切换 7+7 上下双排大字手牌 (单牌宽 43px) ====================
+      if (p0.melds.length > 0) {
+        drawMiniMelds(10, infoY + 22, p0.melds, 17, 23);
+      }
+
+      const splitIdx = Math.min(7, Math.ceil(orderedHand.length / 2));
+      const row1 = orderedHand.slice(0, splitIdx);
+      const row2 = orderedHand.slice(splitIdx);
+
+      const tileW = 43;
+      const tileH = 56;
+      const gap = 3.5;
+      const row2Y = H - tileH - 5;
+      const row1Y = row2Y - tileH - 5;
+
+      const rows = [
+        { items: row1, y: row1Y, isBottom: false },
+        { items: row2, y: row2Y, isBottom: true },
+      ];
+
+      for (const rObj of rows) {
+        if (rObj.items.length === 0) continue;
+        const hasDrawn = rObj.isBottom && isMyTurn && Number.isInteger(gameState.lastDrawnUid) && rObj.items.includes(gameState.lastDrawnUid);
+        const extra = hasDrawn ? 7 : 0;
+        const rw = rObj.items.length * tileW + (rObj.items.length - 1) * gap + extra;
+        let tx = (W - rw) * 0.5;
+
+        for (let i = 0; i < rObj.items.length; i++) {
+          const uid = rObj.items[i];
+          const tType = uid >> 2;
+          if (hasDrawn && i === rObj.items.length - 1) tx += extra;
+
+          const canBt = btSet.has(uid);
+          const isLegal = baotingSelectMode ? canBt : (!isMyTurn || legalSet.has(uid));
+          const visualLift = ((hoveredHandUid === uid && isLegal) || (baotingSelectMode && canBt)) ? 4 : 0;
+          const badge = canBt
+            ? { text: "听", bg: "#d97706" }
+            : (tType >= 27 ? { text: "10", bg: "#8D304B" } : null);
+
+          drawTileFace(ctx, tx, rObj.y - visualLift, tileW, tileH, tType, sprites, {
+            selected: (hoveredHandUid === uid && isLegal) || (baotingSelectMode && canBt),
+            isLocked: p0.isBaoting,
+            dimmed: isMyTurn && !isLegal,
+            pointsBadge: badge,
+          });
+          // 静态基准槽位绑定热区 (0px 动画漂移!)
+          hitRegions.handTiles.push({ uid, tileType: tType, legal: isLegal, canBaoting: canBt, x: tx, y: rObj.y, w: tileW, h: tileH });
+          tx += tileW + gap;
+        }
+      }
+    }
+
+    function orderHandWithDrawnRight(hand, lastDrawnUid, isMyTurn) {
+      if (!isMyTurn || !Number.isInteger(lastDrawnUid) || !hand.includes(lastDrawnUid)) {
+        return hand;
+      }
+      const without = hand.filter((u) => u !== lastDrawnUid);
+      without.push(lastDrawnUid);
+      return without;
+    }
+
+    window.__PAW_KOUDIAN_TEST__ = {
+      getState: () => gameState,
+      getHitRegions: () => hitRegions,
+      isBaotingSelectMode: () => baotingSelectMode,
+      getRecommendedSelfAction: () => {
+        if (!gameState || gameState.phase !== "SELF_TURN" || gameState.turnSeat !== 0) return null;
+        return chooseAiSelfAction(gameState, 0, "heuristic", bridge.random);
+      },
+      getRecommendedReaction: () => {
+        if (!gameState) return "PASS";
+        return chooseAiReaction(gameState, 0, "heuristic", bridge.random);
+      },
+      setFastAi: (flag) => {
+        window.__PAW_FAST_AI__ = Boolean(flag);
+      },
+      startRoundWithSeed: (seed) => {
+        bridge.reseed((seed >>> 0) ^ 0x55aa55aa);
+        startNewRound(seed);
+        renderTable(0);
+      },
+    };
+
+    startNewRound(roundSeed);
+    bridge.startLoop((dt) => {
+      renderTable(dt);
+    });
+  </script>
+</body>
+</html>
