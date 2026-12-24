@@ -1722,10 +1722,11 @@ function getPlotProgress(plot, nowMs) {
 function getSceneFloorBounds() {
   if (P.isMiniMode) {
     const rightPad = P.miniSizeTier === 'S' ? 78 : 92;
+    const floorLift = (typeof miniCapsuleOpen !== 'undefined' && miniCapsuleOpen) ? 82 : 18;
     return {
       xMin: Math.max(96, PW - 148),
       xMax: Math.max(106, PW - rightPad),
-      yFloor: Math.max(130, PH - 18)
+      yFloor: Math.max(130, PH - floorLift)
     };
   }
   if (P.sceneMode === 'nest') {
@@ -3207,7 +3208,7 @@ function animate(now) {
     (P.isMiniMode && miniPopoverOpen && miniActiveIframeGame) ||
     (!P.isMiniMode && sandboxBackdrop && sandboxBackdrop.style.display !== 'none')
   );
-  if (!activeEmbeddedIframe && (!miniMicroSleeping || !activeCharObj || P.earFlowers[P.charId] || (P.equippedHat && P.equippedHat !== 'hat_none'))) {
+  if (!activeEmbeddedIframe && (!miniMicroSleeping || !activeCharObj || (P.isMiniMode && isSoftwareWebGL) || P.earFlowers[P.charId] || (P.equippedHat && P.equippedHat !== 'hat_none'))) {
     drawForegroundFX(t, sceneCharScale);
   }
 
@@ -3245,6 +3246,10 @@ const FAST_BOOT_IDLE_SPRITES = {};
 function getFastBootIdleSprite(cid) {
   if (!FAST_BOOT_IDLE_SPRITES[cid]) {
     const im = new Image();
+    im.onload = () => {
+      wakeMiniMicroSleep();
+      scheduleNextAnimFrame(0);
+    };
     im.src = `./assets_clean/${cid}_idle.png?v=15`;
     FAST_BOOT_IDLE_SPRITES[cid] = im;
   }
@@ -3254,8 +3259,8 @@ function getFastBootIdleSprite(cid) {
 function drawForegroundFX(t, sceneCharScale) {
   fxCtx.clearRect(0, 0, PW, PH);
 
-  // 0. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes
-  if (!activeCharObj) {
+  // 0. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes (or under software WebGL)
+  if (!activeCharObj || (P.isMiniMode && isSoftwareWebGL)) {
     const fbIm = getFastBootIdleSprite(P.charId);
     if (fbIm && fbIm.complete && fbIm.naturalWidth > 0) {
       const fh = 220 * sceneCharScale;
@@ -5015,8 +5020,9 @@ function syncImmediateMiniGeometry() {
   P.targetYPx = null;
   P.vxPx = 0;
   P.vyPx = 0;
+  const floorLift = miniCapsuleOpen ? 82 : 18;
   P.xPx = Math.max(106, PW - rightPad);
-  P.yPx = Math.max(130, PH - 18);
+  P.yPx = Math.max(130, PH - floorLift);
   const charH = Math.round(220 * sc);
   const hbW = Math.round(180 * sc);
   hitbox.style.width = `${hbW}px`;
