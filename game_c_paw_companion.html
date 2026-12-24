@@ -840,7 +840,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { evaluateAssistantUtterance, WHITELISTED_APPS } from './assistant_nlu.mjs';
+import { evaluateAssistantUtterance, WHITELISTED_APPS } from './assistant_nlu.mjs?v=131';
 
 // ================= Procedural Synth Audio + Healing Music-Box BGM + 3-Track Offline Ambient Mixer =================
 let actx = null, muted = false;
@@ -1026,27 +1026,45 @@ const bubble = document.getElementById('speech-bubble');
 let PW = window.innerWidth, PH = window.innerHeight;
 const isBootMiniQuery = new URLSearchParams(window.location.search).get('desk') === '1';
 let isSoftwareWebGL = false;
-if (isBootMiniQuery) {
-  try {
-    const testCv = document.createElement('canvas');
-    testCv.width = 2;
-    testCv.height = 2;
-    const tgl = testCv.getContext('webgl') || testCv.getContext('experimental-webgl');
-    if (tgl) {
-      const dbg = tgl.getExtension('WEBGL_debug_renderer_info');
-      const rnd = dbg ? String(tgl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(tgl.getParameter(tgl.RENDERER) || '');
-      if (/swiftshader|llvmpipe|software/i.test(rnd)) {
-        isSoftwareWebGL = true;
-      }
-      const lose = tgl.getExtension('WEBGL_lose_context');
-      if (lose) lose.loseContext();
+try {
+  const testCv = document.createElement('canvas');
+  testCv.width = 2;
+  testCv.height = 2;
+  const tgl = testCv.getContext('webgl') || testCv.getContext('experimental-webgl');
+  if (!tgl) {
+    isSoftwareWebGL = true;
+  } else if (isBootMiniQuery) {
+    const dbg = tgl.getExtension('WEBGL_debug_renderer_info');
+    const rnd = dbg ? String(tgl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(tgl.getParameter(tgl.RENDERER) || '');
+    if (/swiftshader|llvmpipe|software/i.test(rnd)) {
+      isSoftwareWebGL = true;
     }
-  } catch (_) {}
+    const lose = tgl.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext();
+  }
+} catch (_) {
+  isSoftwareWebGL = true;
 }
-const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: !isBootMiniQuery });
-renderer.setPixelRatio(Math.min(isBootMiniQuery ? 1.25 : 2, window.devicePixelRatio || 1));
-renderer.setSize((isBootMiniQuery && isSoftwareWebGL) ? 1 : PW, (isBootMiniQuery && isSoftwareWebGL) ? 1 : PH, false);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+let renderer;
+try {
+  if (isBootMiniQuery && isSoftwareWebGL) {
+    throw new Error('use_2d_sprite_compositor');
+  }
+  renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: !isBootMiniQuery });
+  renderer.setPixelRatio(Math.min(isBootMiniQuery ? 1.25 : 2, window.devicePixelRatio || 1));
+  renderer.setSize(PW, PH, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+} catch (_) {
+  isSoftwareWebGL = true;
+  renderer = {
+    domElement: threeCanvas,
+    setPixelRatio() {},
+    setSize() {},
+    setScissorTest() {},
+    setScissor() {},
+    render() {}
+  };
+}
 
 const scene = new THREE.Scene();
 let WORLD_H = 10.0;
@@ -3292,13 +3310,30 @@ function getFastBootIdleSprite(cid) {
 function drawForegroundFX(t, sceneCharScale) {
   fxCtx.clearRect(0, 0, PW, PH);
 
-  // 0. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes (or under software WebGL)
+  // 0. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes (or under software/GDI WebView2 mode)
   if (!activeCharObj || (P.isMiniMode && isSoftwareWebGL)) {
     const fbIm = getFastBootIdleSprite(P.charId);
     if (fbIm && fbIm.complete && fbIm.naturalWidth > 0) {
+      const breath = P.dragging ? 0 : Math.sin(t * 2.5) * 0.015;
+      const sx = P.squashX * (1 - breath * 0.4) * (P.facing < 0 ? -1 : 1);
+      const sy = P.squashY * (1 + breath);
       const fh = 220 * sceneCharScale;
       const fw = fh * (fbIm.naturalWidth / fbIm.naturalHeight);
-      fxCtx.drawImage(fbIm, P.xPx - fw * 0.5, P.yPx - fh, fw, fh);
+      // Soft contact shadow under shoes (non-zero alpha dark charcoal != #010302 chroma key)
+      if (!P.dragging) {
+        fxCtx.save();
+        fxCtx.fillStyle = 'rgba(6, 12, 24, 0.30)';
+        fxCtx.beginPath();
+        fxCtx.ellipse(P.xPx, P.yPx - 2, fw * 0.34, 6 * sceneCharScale, 0, 0, Math.PI * 2);
+        fxCtx.fill();
+        fxCtx.restore();
+      }
+      fxCtx.save();
+      fxCtx.translate(P.xPx, P.yPx);
+      if (P.dragging) fxCtx.rotate(Math.sin(t * 16) * 0.075);
+      fxCtx.scale(sx, sy);
+      fxCtx.drawImage(fbIm, -fw * 0.5, -fh, fw, fh);
+      fxCtx.restore();
     }
   }
 
@@ -3378,6 +3413,10 @@ function drawForegroundFX(t, sceneCharScale) {
     const hatItem = SHOP_ITEMS.find(x => x.id === P.equippedHat);
     if (hatItem && hatItem.spriteKey) {
       const him = V16_SPRITES[hatItem.spriteKey];
+      if (him && !him.src) {
+        him.onload = () => { wakeMiniMicroSleep(); scheduleNextAnimFrame(0); };
+        him.src = `./assets_nest_garden/v16/${hatItem.spriteKey}.png?v=16`;
+      }
       const cfg = HAT_RENDER_CFG[hatItem.spriteKey] || { w: 46, yBottomFromFeet: 186, dx: 0 };
       if (him && him.complete && him.naturalWidth > 0) {
         const hw = cfg.w * sceneCharScale;

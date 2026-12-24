@@ -58,7 +58,7 @@ namespace PawCompanionWin
     {
         public const int CompactWidthDip = 236;
         public const int CompactHeightDip = 256;
-        public const int ExpandedWidthDip = 446;
+        public const int ExpandedWidthDip = 468;
         public const int ExpandedHeightDip = 556;
         public const int WideMahjongWidthDip = 656;
         public const int WideMahjongHeightDip = 586;
@@ -834,6 +834,7 @@ namespace PawCompanionWin
         public const int WS_EX_TOOLWINDOW = 0x00000080;
         public const int WS_EX_LAYERED = 0x00080000;
         public const int WS_EX_NOACTIVATE = 0x08000000;
+        public const uint LWA_COLORKEY = 0x00000001;
         public const int VK_LBUTTON = 0x01;
         public const int VK_RBUTTON = 0x02;
         public const int WM_HOTKEY = 0x0312;
@@ -891,8 +892,29 @@ namespace PawCompanionWin
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
         private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
+
         [DllImport("user32.dll")]
         public static extern short GetAsyncKeyState(int vKey);
+
+        public static uint ColorToWin32ColorRef(Color c)
+        {
+            return (uint)(c.R | (c.G << 8) | (c.B << 16));
+        }
+
+        public static void EnforceColorKeyTransparency(IntPtr hWnd, Color chromaKey)
+        {
+            if (hWnd == IntPtr.Zero) return;
+            long ex = GetWindowExStyle(hWnd);
+            if ((ex & WS_EX_LAYERED) == 0)
+            {
+                long next = ex | WS_EX_LAYERED;
+                if (IntPtr.Size == 8) SetWindowLongPtr64(hWnd, GWL_EXSTYLE, new IntPtr(next));
+                else SetWindowLong32(hWnd, GWL_EXSTYLE, (int)next);
+            }
+            SetLayeredWindowAttributes(hWnd, ColorToWin32ColorRef(chromaKey), 255, LWA_COLORKEY);
+        }
 
         public static long GetWindowExStyle(IntPtr hWnd)
         {
@@ -900,22 +922,26 @@ namespace PawCompanionWin
             return GetWindowLong32(hWnd, GWL_EXSTYLE);
         }
 
-        public static void SetWindowClickThrough(IntPtr hWnd, bool clickThrough)
+        public static void SetWindowClickThrough(IntPtr hWnd, bool clickThrough, Color chromaKey)
         {
             if (hWnd == IntPtr.Zero) return;
             long ex = GetWindowExStyle(hWnd);
             long target = clickThrough
                 ? ((ex | WS_EX_LAYERED | WS_EX_TRANSPARENT))
                 : ((ex | WS_EX_LAYERED) & ~((long)WS_EX_TRANSPARENT));
-            if (target == ex) return;
-            if (IntPtr.Size == 8)
+            if (target != ex)
             {
-                SetWindowLongPtr64(hWnd, GWL_EXSTYLE, new IntPtr(target));
+                if (IntPtr.Size == 8)
+                {
+                    SetWindowLongPtr64(hWnd, GWL_EXSTYLE, new IntPtr(target));
+                }
+                else
+                {
+                    SetWindowLong32(hWnd, GWL_EXSTYLE, (int)target);
+                }
             }
-            else
-            {
-                SetWindowLong32(hWnd, GWL_EXSTYLE, (int)target);
-            }
+            // Re-assert LWA_COLORKEY so Win32 never drops GDI color-key transparency after GWL_EXSTYLE toggle!
+            SetLayeredWindowAttributes(hWnd, ColorToWin32ColorRef(chromaKey), 255, LWA_COLORKEY);
         }
 
         [DllImport("user32.dll")]
@@ -1221,12 +1247,18 @@ namespace PawCompanionWin
             get
             {
                 CreateParams cp = base.CreateParams;
+                // Do NOT set WS_EX_LAYERED manually before WinForms OnHandleCreated runs TransparencyKey setup!
                 cp.ExStyle |= Win32Native.WS_EX_TOPMOST
                     | Win32Native.WS_EX_TOOLWINDOW
-                    | Win32Native.WS_EX_NOACTIVATE
-                    | Win32Native.WS_EX_LAYERED;
+                    | Win32Native.WS_EX_NOACTIVATE;
                 return cp;
             }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Win32Native.EnforceColorKeyTransparency(Handle, DesktopChromaKey);
         }
 
         public PawDesktopForm(string appDir, string webDir)
@@ -1391,7 +1423,7 @@ namespace PawCompanionWin
                 if (wantClickThrough != _isClickThrough)
                 {
                     _isClickThrough = wantClickThrough;
-                    Win32Native.SetWindowClickThrough(Handle, wantClickThrough);
+                    Win32Native.SetWindowClickThrough(Handle, wantClickThrough, DesktopChromaKey);
                 }
 
                 bool mouseDown = ((Win32Native.GetAsyncKeyState(Win32Native.VK_LBUTTON) & 0x8000) != 0)
@@ -1489,12 +1521,16 @@ namespace PawCompanionWin
                 _webView = new WebView2();
                 _webView.Dock = DockStyle.Fill;
                 _webView.BackColor = DesktopChromaKey;
-                _webView.DefaultBackgroundColor = DesktopChromaKey;
+                // CRITICAL: WebView2 DirectComposition visual MUST use Color.Transparent (alpha=0), NOT opaque DesktopChromaKey!
+                // DWM applies LWA_COLORKEY to Form's GDI surface underneath WebView2's alpha=0 DirectComposition visual.
+                _webView.DefaultBackgroundColor = Color.Transparent;
                 Controls.Add(_webView);
 
-                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(browserExecutableFolder, userDataDir);
+                CoreWebView2EnvironmentOptions envOpts = new CoreWebView2EnvironmentOptions("--disable-gpu", null, null, false, null);
+                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(browserExecutableFolder, userDataDir, envOpts);
                 await _webView.EnsureCoreWebView2Async(env);
-                _webView.DefaultBackgroundColor = DesktopChromaKey;
+                _webView.DefaultBackgroundColor = Color.Transparent;
+                Win32Native.EnforceColorKeyTransparency(Handle, DesktopChromaKey);
 
                 CoreWebView2 core = _webView.CoreWebView2;
                 core.Settings.AreDefaultContextMenusEnabled = false;
@@ -1512,7 +1548,7 @@ namespace PawCompanionWin
                     CoreWebView2HostResourceAccessKind.Allow
                 );
                 _webViewReady = true;
-                core.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1&winchroma=1");
+                core.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1&build=131");
             }
             catch
             {
@@ -1748,7 +1784,7 @@ namespace PawCompanionWin
                 string cur = (_webView.Source != null) ? _webView.Source.ToString() : string.Empty;
                 if (cur.IndexOf("game_c_paw_companion.html", StringComparison.OrdinalIgnoreCase) < 0 || cur.IndexOf("desk=1", StringComparison.OrdinalIgnoreCase) < 0)
                 {
-                    _webView.CoreWebView2.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1&winchroma=1");
+                    _webView.CoreWebView2.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1&build=131");
                     return;
                 }
                 _webView.CoreWebView2.ExecuteScriptAsync("window.PET && window.PET.setMiniMode && window.PET.setMiniMode(true); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();");
@@ -2248,7 +2284,9 @@ namespace PawCompanionWin
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static int LaunchWindowsGui(string baseDir)
         {
-            Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF010302");
+            // "0" = ARGB(0,0,0,0) transparent WebView2 backing + "--disable-gpu" forces GDI compositing so Win32 LWA_COLORKEY punches 100% transparent background!
+            Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0");
+            Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-gpu");
             Win32Native.TryEnablePerMonitorV2Dpi();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

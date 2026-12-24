@@ -605,7 +605,7 @@ private func pawCarbonHotKeyHandler(
 final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     static let wideMahjongWidth: CGFloat = 668.0
     static let wideMahjongHeight: CGFloat = 650.0
-    static let expandedWidth: CGFloat = 446.0
+    static let expandedWidth: CGFloat = 468.0
     static let expandedHeight: CGFloat = 626.0
     static let compactIdleWidth: CGFloat = 256.0
     static let compactIdleHeight: CGFloat = 268.0
@@ -746,7 +746,7 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
             }
         }
 
-        let targetURLStr = "http://127.0.0.1:\(server.port)/game_c_paw_companion.html?desk=1&transparent=1"
+        let targetURLStr = "http://127.0.0.1:\(server.port)/game_c_paw_companion.html?desk=1&transparent=1&build=131"
         if let u = URL(string: targetURLStr) {
             webView.load(URLRequest(url: u))
         }
@@ -1183,7 +1183,7 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         panel.orderFrontRegardless()
         let curUrl = webView.url?.absoluteString ?? ""
         if !curUrl.contains("game_c_paw_companion.html") || !curUrl.contains("desk=1") {
-            if let u = URL(string: "http://127.0.0.1:\(server.port)/game_c_paw_companion.html?desk=1&transparent=1") {
+            if let u = URL(string: "http://127.0.0.1:\(server.port)/game_c_paw_companion.html?desk=1&transparent=1&build=131") {
                 webView.load(URLRequest(url: u))
             }
             return
