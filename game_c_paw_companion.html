@@ -518,6 +518,7 @@
     <div class="pill">🪙 萌爪币 <b id="ui-coins" style="color:var(--amber)">160</b></div>
     <div class="pill">💗 亲密 <b id="ui-love" style="color:var(--pink)">Lv.1 (20%)</b></div>
     <button class="btn btn-mint" id="btn-afk" onclick="window.PET.toggleAFK()">🐾 自动看家: 关</button>
+    <button class="btn" id="btn-top-assistant" style="border-color:rgba(52,211,153,0.55);color:#a7f3d0;" onclick="window.PET.openAssistantCommandBar()" title="语音唤醒与桌面快捷助手 (Option+Space / Alt+Space)">🎙️ 汐汐助手</button>
     <button class="btn btn-amber" id="btn-codex" onclick="window.PET.openCodexModal()">📖 图鉴手账</button>
     <button class="btn" id="btn-ambient" onclick="window.PET.toggleAmbientPanel()">🎧 白噪音</button>
     <button class="btn" id="btn-carelog" onclick="window.PET.openCareLogModal()">📒 动态</button>
@@ -745,6 +746,7 @@
       <button class="mini-cap-btn" onclick="window.PET.openFullNestFromMini()" title="在浏览器大窗口打开完整温馨小窝与后花园">⤢大屏</button>
     </div>
     <div class="mini-cap-row">
+      <button class="mini-cap-btn" style="border-color:rgba(52,211,153,0.58);color:#a7f3d0;" onclick="window.PET.openAssistantCommandBar()" title="语音唤醒“你好汐汐”与桌面快捷助手 (Option+Space / Alt+Space)">🎙️助手</button>
       <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('minigames')" title="东北红十·川麻·山西扣点与休闲棋牌">♟️棋牌</button>
       <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('quiz')" title="253题动物冷知识快答">🧠快答</button>
       <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('codex')" title="萌爪治愈收集手账">📖手账</button>
@@ -759,6 +761,7 @@
 <div id="desk-mini-popover" role="dialog" aria-label="喵爪桌伴右下角轻浮窗">
   <div class="mini-pop-head">
     <div class="mini-pop-tabs">
+      <button class="mini-pop-tab" id="mp-tab-assistant" onclick="window.PET.openMiniPopover('assistant')">🎙️助手</button>
       <button class="mini-pop-tab active" id="mp-tab-minigames" onclick="window.PET.openMiniPopover('minigames')">♟️棋牌</button>
       <button class="mini-pop-tab" id="mp-tab-quiz" onclick="window.PET.openMiniPopover('quiz')">🧠快答</button>
       <button class="mini-pop-tab" id="mp-tab-codex" onclick="window.PET.openMiniPopover('codex')">📖手账</button>
@@ -837,6 +840,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { evaluateAssistantUtterance, WHITELISTED_APPS } from './assistant_nlu.mjs';
 
 // ================= Procedural Synth Audio + Healing Music-Box BGM + 3-Track Offline Ambient Mixer =================
 let actx = null, muted = false;
@@ -1372,6 +1376,11 @@ let P = {
     flowers: {},
     fish: {},
     stickers: {}
+  },
+  assistant: {
+    customName: '',
+    customWakeWord: '',
+    history: []
   }
 };
 
@@ -1463,7 +1472,12 @@ function buildSaveObject() {
     settledResultIds: Array.isArray(P.settledResultIds) ? P.settledResultIds.slice(-120) : [],
     answeredQuizHashes: Array.isArray(P.answeredQuizHashes) ? P.answeredQuizHashes.slice(0, 600) : [],
     seenCycleQuizHashes: Array.isArray(P.seenCycleQuizHashes) ? P.seenCycleQuizHashes.slice(0, 600) : [],
-    codex: P.codex
+    codex: P.codex,
+    assistant: {
+      customName: String(P.assistant?.customName || '').slice(0, 16),
+      customWakeWord: String(P.assistant?.customWakeWord || '').slice(0, 20),
+      history: Array.isArray(P.assistant?.history) ? P.assistant.history.slice(0, 8) : []
+    }
   };
 }
 
@@ -1525,6 +1539,13 @@ function applyParsedSaveData(d) {
       flowers: (d.codex.flowers && typeof d.codex.flowers === 'object') ? { ...d.codex.flowers } : {},
       fish: (d.codex.fish && typeof d.codex.fish === 'object') ? { ...d.codex.fish } : {},
       stickers: (d.codex.stickers && typeof d.codex.stickers === 'object') ? { ...d.codex.stickers } : {}
+    };
+  }
+  if (d.assistant && typeof d.assistant === 'object') {
+    P.assistant = {
+      customName: typeof d.assistant.customName === 'string' ? d.assistant.customName.trim().slice(0, 16) : '',
+      customWakeWord: typeof d.assistant.customWakeWord === 'string' ? d.assistant.customWakeWord.trim().slice(0, 20) : '',
+      history: Array.isArray(d.assistant.history) ? d.assistant.history.slice(0, 8) : []
     };
   }
   syncCodexFromHistory('历史收录');
@@ -1634,6 +1655,11 @@ function syncTopHUD() {
   const afkBtn = document.getElementById('btn-afk');
   afkBtn.textContent = `🐾 自动看家: ${P.afkEnabled ? '开' : '关'}`;
   afkBtn.classList.toggle('active', P.afkEnabled);
+  const topAsstBtn = document.getElementById('btn-top-assistant');
+  if (topAsstBtn) {
+    const nm = (P.assistant?.customName || '').trim() || ({ whale: '汐汐', cat: '奶橘', fox: '雪团' }[P.charId] || '汐汐');
+    topAsstBtn.textContent = `🎙️ ${nm}助手`;
+  }
   renderSceneSubHUD();
 }
 
@@ -2732,6 +2758,13 @@ function openFishCatchModal(sp, lenCm, gotFert) {
 
 // ================= Drag, Head-Pat & Keyboard Rice Generation =================
 window.addEventListener('keydown', e => {
+  if ((e.altKey || e.ctrlKey) && e.code === 'Space') {
+    e.preventDefault();
+    if (typeof window.PET?.openAssistantCommandBar === 'function') {
+      window.PET.openAssistantCommandBar();
+    }
+    return;
+  }
   if (e.key === 'Escape') {
     if (typeof window.PET?.dismissMiniOverlays === 'function' && (miniPopoverOpen || miniCapsuleOpen)) {
       e.preventDefault();
@@ -5120,7 +5153,7 @@ async function openMiniDeskPopover(tab = 'minigames') {
   miniPopoverOpen = true;
   bubble.style.opacity = '0';
   P.bubbleTimer = 0;
-  ['minigames', 'quiz', 'codex', 'ambient', 'world'].forEach(k => {
+  ['assistant', 'minigames', 'quiz', 'codex', 'ambient', 'world'].forEach(k => {
     const el = document.getElementById('mp-tab-' + k);
     if (el) el.classList.toggle('active', k === tab);
   });
@@ -5149,7 +5182,7 @@ function mountSandboxIframeInMiniPopover(gameId, entryUrl, title, opts = null) {
   miniPopoverOpen = true;
   bubble.style.opacity = '0';
   P.bubbleTimer = 0;
-  ['minigames', 'quiz', 'codex', 'ambient', 'world'].forEach(k => {
+  ['assistant', 'minigames', 'quiz', 'codex', 'ambient', 'world'].forEach(k => {
     const el = document.getElementById('mp-tab-' + k);
     if (el) el.classList.toggle('active', k === 'minigames');
   });
@@ -5208,6 +5241,11 @@ function renderMiniDeskPopoverBody(tab = miniPopoverTab) {
   const fullGameBtn = document.getElementById('mp-open-full-game-btn');
   if (fullGameBtn) fullGameBtn.style.display = 'none';
   miniPopoverBody.classList.remove('iframe-tight');
+
+  if (tab === 'assistant') {
+    renderMiniAssistantPopoverBody();
+    return;
+  }
 
   if (tab === 'minigames') {
     const ordered = getOrderedRegistryGames();
@@ -5434,6 +5472,7 @@ window.PET.dismissMiniOverlays = function() {
     miniCapsuleOpen = false;
     changed = true;
   }
+  notifyNativeAssistantInputFocus(false);
   if (miniPopoverOpen || miniActiveIframeGame) {
     closeMiniDeskPopover();
     return;
@@ -5441,6 +5480,691 @@ window.PET.dismissMiniOverlays = function() {
   if (changed) {
     syncMiniCapsuleVisibility();
   }
+};
+
+// ================= Cycle-7 (PAW-ASSIST-A01): Dual-Mode Voice Wake-Word & Safe Desktop Assistant =================
+let assistantVoiceState = {
+  listening: false,
+  status: 'off', // 'off' | 'listening' | 'armed' | 'denied' | 'unavailable'
+  detail: '本地离线语音未开启（点右侧按钮随时开启，也可直接打字或点快捷按钮）',
+  liveTranscript: ''
+};
+let assistantArmedUntil = 0;
+let assistantArmedTimerId = null;
+let assistantLastExecSig = '';
+let assistantLastExecTs = 0;
+let assistantCountdown = { endTs: 0, label: '', intervalId: null };
+let webFallbackRecognizer = null;
+
+function getDefaultCharShortName(cid = P.charId) {
+  return ({ whale: '汐汐', cat: '奶橘', fox: '雪团' })[cid] || '汐汐';
+}
+
+function getActiveAssistantName() {
+  const custom = String(P.assistant?.customName || '').trim();
+  return custom || getDefaultCharShortName(P.charId);
+}
+
+function getActiveWakeDisplayList() {
+  const nm = getActiveAssistantName();
+  const cw = String(P.assistant?.customWakeWord || '').trim();
+  const base = [`你好${nm}`, `嘿${nm}`];
+  if (cw && !base.includes(cw)) base.unshift(cw);
+  return base;
+}
+
+function escapeHtmlSafe(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function recordAssistantHistory(cmdText, replyText) {
+  if (!P.assistant) P.assistant = { customName: '', customWakeWord: '', history: [] };
+  if (!Array.isArray(P.assistant.history)) P.assistant.history = [];
+  const d = new Date();
+  const ts = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  P.assistant.history.unshift({
+    time: ts,
+    cmd: String(cmdText || '').slice(0, 42),
+    reply: String(replyText || '').slice(0, 68)
+  });
+  if (P.assistant.history.length > 6) P.assistant.history.length = 6;
+  saveGameState();
+}
+
+function notifyNativeAssistantInputFocus(active) {
+  try {
+    if (window.webkit?.messageHandlers?.pawNativeBridge) {
+      window.webkit.messageHandlers.pawNativeBridge.postMessage({
+        action: 'assistantFocusInput',
+        active: Boolean(active)
+      });
+      return;
+    }
+    if (window.chrome?.webview && typeof window.chrome.webview.postMessage === 'function') {
+      window.chrome.webview.postMessage(JSON.stringify({
+        type: 'assistantFocusInput',
+        active: Boolean(active)
+      }));
+    }
+  } catch (_) {}
+}
+
+function syncNativeWakeWords() {
+  const wakeWords = Array.from(new Set([
+    ...getActiveWakeDisplayList(),
+    '你好汐汐', '嘿汐汐', '你好奶橘', '嘿奶橘', '你好雪团', '嘿雪团'
+  ]));
+  try {
+    if (window.webkit?.messageHandlers?.pawNativeBridge) {
+      window.webkit.messageHandlers.pawNativeBridge.postMessage({
+        action: 'assistantSyncWakeWords',
+        assistantName: getActiveAssistantName(),
+        wakeWords
+      });
+      return;
+    }
+    if (window.chrome?.webview && typeof window.chrome.webview.postMessage === 'function') {
+      window.chrome.webview.postMessage(JSON.stringify({
+        type: 'assistantSyncWakeWords',
+        assistantName: getActiveAssistantName(),
+        wakeWords
+      }));
+    }
+  } catch (_) {}
+}
+
+function armAssistantListeningWindow(durationMs = 8500) {
+  assistantArmedUntil = Date.now() + durationMs;
+  if (assistantArmedTimerId) clearTimeout(assistantArmedTimerId);
+  assistantArmedTimerId = setTimeout(() => {
+    assistantArmedUntil = 0;
+    refreshAssistantPanelIfVisible();
+  }, durationMs + 60);
+  refreshAssistantPanelIfVisible();
+}
+
+function formatRemainMMSS(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function startAssistantCountdown(minutes) {
+  const ms = Math.round(Math.max(0.05, Number(minutes) || 5) * 60 * 1000);
+  if (assistantCountdown.intervalId) clearInterval(assistantCountdown.intervalId);
+  const label = minutes === 25 ? '25分钟伴读番茄钟' : `${minutes}分钟提醒`;
+  assistantCountdown.endTs = Date.now() + ms;
+  assistantCountdown.label = label;
+  if (minutes === 25 && P.pomodoroSec <= 0 && typeof window.PET?.togglePomodoro === 'function') {
+    window.PET.togglePomodoro();
+  }
+  assistantCountdown.intervalId = setInterval(() => {
+    const rem = assistantCountdown.endTs - Date.now();
+    const timerSpan = document.getElementById('asst-live-timer');
+    if (timerSpan && rem > 0) {
+      timerSpan.textContent = `⏰ ${assistantCountdown.label}：剩余 ${formatRemainMMSS(rem)}`;
+    }
+    if (rem <= 0) {
+      clearInterval(assistantCountdown.intervalId);
+      assistantCountdown.intervalId = null;
+      assistantCountdown.endTs = 0;
+      const nm = getActiveAssistantName();
+      chime(587, 1046, 0.22, 'sine', 0.11);
+      setTimeout(() => chime(784, 1175, 0.24, 'triangle', 0.10), 180);
+      const doneMsg = `⏰ 主人主人！${nm}提醒你：刚才定的【${label}】到点啦～喝口水放松一下眼睛吧！`;
+      wakeMiniMicroSleep();
+      say(doneMsg, 6.0);
+      recordAssistantHistory(label, '⏰ 已准时响铃提醒主人休息');
+      refreshAssistantPanelIfVisible();
+    }
+  }, 500);
+}
+
+function cancelAssistantCountdown() {
+  if (assistantCountdown.intervalId) {
+    clearInterval(assistantCountdown.intervalId);
+    assistantCountdown.intervalId = null;
+  }
+  assistantCountdown.endTs = 0;
+  assistantCountdown.label = '';
+}
+
+function dispatchNativeOrWebDesktopAction(parsed, rawInputText) {
+  const nm = getActiveAssistantName();
+  const hasMacBridge = Boolean(window.webkit?.messageHandlers?.pawNativeBridge);
+  const hasWinBridge = Boolean(window.chrome?.webview && typeof window.chrome.webview.postMessage === 'function');
+
+  // 1. Native macOS / Windows Shell Execution (Zero-Shell Whitelist Router)
+  if (hasMacBridge || hasWinBridge) {
+    const msg = {
+      action: 'assistantExec',
+      type: 'assistantExec',
+      intent: parsed.intent,
+      appId: parsed.appId || parsed.slot || '',
+      mediaOp: parsed.intent === 'media_ctrl' ? parsed.slot : '',
+      searchEngine: parsed.intent === 'web_search' ? (parsed.appId || 'bing') : '',
+      query: parsed.query || '',
+      rawCmd: String(rawInputText || '').slice(0, 48)
+    };
+    if (hasMacBridge) {
+      window.webkit.messageHandlers.pawNativeBridge.postMessage(msg);
+    } else {
+      window.chrome.webview.postMessage(JSON.stringify(msg));
+    }
+    return;
+  }
+
+  // 2. Browser-Preview Safe Fallback (when running in plain http://127.0.0.1:8972 browser tab)
+  if (parsed.intent === 'open_app' || parsed.intent === 'music_search') {
+    const appMeta = WHITELISTED_APPS.find(a => a.appId === parsed.appId) || { label: parsed.appId, fallbackWeb: 'https://cn.bing.com/' };
+    let targetUrl = appMeta.fallbackWeb;
+    if (parsed.intent === 'music_search' && parsed.query) {
+      const qEnc = encodeURIComponent(parsed.query);
+      if (parsed.appId === 'qq_music') targetUrl = `https://y.qq.com/n/ryqq/search?w=${qEnc}`;
+      else if (parsed.appId === 'netease_music') targetUrl = `https://music.163.com/#/search/m/?s=${qEnc}`;
+      else targetUrl = `https://cn.bing.com/search?q=${encodeURIComponent(appMeta.label + ' ' + parsed.query)}`;
+    }
+    if (targetUrl) {
+      try { window.open(targetUrl, '_blank', 'noopener'); } catch (_) {}
+      const summary = parsed.query
+        ? `🎵 ${nm}已帮你打开【${appMeta.label}】并搜索「${parsed.query}」啦～`
+        : `🎵 当前在浏览器预览模式，${nm}已帮你打开【${appMeta.label}】网页版（桌面客户端版可直接拉起本机软件）～`;
+      say(summary, 4.0);
+      recordAssistantHistory(rawInputText, summary);
+      refreshAssistantPanelIfVisible();
+    } else {
+      const tip = `💡 在桌面客户端（Mac .app / Windows .exe）中喊「${rawInputText}」可直接拉起本机【${appMeta.label}】哦！`;
+      say(tip, 4.0);
+      recordAssistantHistory(rawInputText, tip);
+      refreshAssistantPanelIfVisible();
+    }
+    return;
+  }
+
+  if (parsed.intent === 'web_search') {
+    const qEnc = encodeURIComponent(parsed.query);
+    const urlMap = {
+      baidu: `https://www.baidu.com/s?wd=${qEnc}`,
+      bilibili: `https://search.bilibili.com/all?keyword=${qEnc}`,
+      github: `https://github.com/search?q=${qEnc}`,
+      bing: `https://cn.bing.com/search?q=${qEnc}`
+    };
+    const u = urlMap[parsed.appId] || urlMap.bing;
+    try { window.open(u, '_blank', 'noopener'); } catch (_) {}
+    const msg = `🔎 ${nm}已帮你在浏览器搜索「${parsed.query}」～`;
+    say(msg, 3.6);
+    recordAssistantHistory(rawInputText, msg);
+    refreshAssistantPanelIfVisible();
+    return;
+  }
+
+  if (parsed.intent === 'media_ctrl') {
+    const opNames = { play: '继续播放', pause: '暂停播放', next: '切换下一首', prev: '切换上一首', vol_up: '调高音量', vol_down: '调低音量' };
+    const msg = `⏯️ 已收到「${opNames[parsed.slot] || parsed.slot}」（在 Mac/Win 桌面客户端中将直接发送系统硬件媒体键控制音乐软件）～`;
+    say(msg, 3.8);
+    recordAssistantHistory(rawInputText, msg);
+    refreshAssistantPanelIfVisible();
+  }
+}
+
+function handleEvaluatedAssistantIntent(res, rawText, fromVoice = false) {
+  const nm = getActiveAssistantName();
+  if (!res.woke || res.intent === 'ignore') return false;
+
+  // Deduplicate identical voice command within 1.3s window
+  const sig = `${res.intent}:${res.slot}:${res.query}`;
+  const now = Date.now();
+  if (fromVoice && res.intent !== 'wake_ack' && sig === assistantLastExecSig && (now - assistantLastExecTs) < 1300) {
+    return false;
+  }
+  assistantLastExecSig = sig;
+  assistantLastExecTs = now;
+
+  wakeMiniMicroSleep();
+  initAudio();
+  P.squashX = 1.14;
+  P.squashY = 0.88;
+
+  if (res.intent === 'wake_ack') {
+    armAssistantListeningWindow(8500);
+    chime(587, 988, 0.14, 'sine', 0.09);
+    const ack = `✨ 我在呢主人！我是${nm}～请说指令（比如“打开QQ音乐”“下一首”“5分钟提醒”）`;
+    say(ack, 4.2);
+    recordAssistantHistory(rawText || `你好${nm}`, `✨ ${nm}已应答候命 (8秒免唤醒词)`);
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
+  // Consumed an actionable command -> disarm 2-stage window
+  assistantArmedUntil = 0;
+
+  if (res.intent === 'blocked_unsafe') {
+    chime(320, 220, 0.15, 'triangle', 0.08);
+    const warn = `🛡️ 安全护盾拦截：${nm}只执行白名单常用软件、切歌、搜索与定时提醒，绝不执行删改或终端危险命令哦！`;
+    say(warn, 4.2);
+    recordAssistantHistory(rawText, warn);
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
+  if (res.intent === 'cancel_noop') {
+    chime(480, 390, 0.10, 'sine', 0.06);
+    const msg = `🐾 好哒，${nm}已取消刚才的指令，随时叫我～`;
+    say(msg, 2.8);
+    recordAssistantHistory(rawText, msg);
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
+  if (res.intent === 'cancel_timer') {
+    cancelAssistantCountdown();
+    chime(520, 392, 0.11, 'sine', 0.07);
+    const msg = `⏰ 已帮你取消当前倒计时提醒啦～`;
+    say(msg, 3.0);
+    recordAssistantHistory(rawText, msg);
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
+  if (res.intent === 'set_timer') {
+    startAssistantCountdown(res.minutes || 5);
+    chime(587, 880, 0.14, 'sine', 0.09);
+    const msg = `⏰ 好嘞！${nm}已为你设好【${res.minutes === 25 ? '25分钟伴读番茄钟' : res.minutes + '分钟提醒'}】，到点准时叫你！`;
+    say(msg, 3.8);
+    recordAssistantHistory(rawText, msg);
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
+  if (res.intent === 'switch_char') {
+    window.PET.switchChar(res.slot);
+    recordAssistantHistory(rawText, `🐾 已切换陪伴伙伴为 ${getDefaultCharShortName(res.slot)}`);
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
+  if (res.intent === 'open_minigame') {
+    const g = getOrderedRegistryGames().find(x => x.gameId === res.slot) || {
+      gameId: res.slot,
+      entryUrl: `./minigames/${res.slot}/index.html`,
+      title: res.slot
+    };
+    chime(587, 880, 0.14, 'sine', 0.08);
+    recordAssistantHistory(rawText, `🎲 已为你开局《${g.title}》`);
+    window.PawMiniGameHost.openSandboxGame(g.gameId, g.entryUrl, g.title);
+    return true;
+  }
+
+  if (res.intent === 'companion_op') {
+    if (res.slot === 'ambient_rain') {
+      window.PET.applyAmbientPreset(42, 24, 30);
+      const msg = `🌧️ ${nm}已为你开启雨夜书房专注白噪音～`;
+      say(msg, 3.5);
+      recordAssistantHistory(rawText, msg);
+      refreshAssistantPanelIfVisible();
+      return true;
+    }
+    if (res.slot === 'open_full_nest') {
+      recordAssistantHistory(rawText, `🏡 已打开全屏温馨小窝与后花园`);
+      window.PET.openFullNestFromMini();
+      return true;
+    }
+  }
+
+  if (res.intent === 'open_app' || res.intent === 'music_search' || res.intent === 'media_ctrl' || res.intent === 'web_search') {
+    chime(587, 932, 0.13, 'sine', 0.08);
+    dispatchNativeOrWebDesktopAction(res, rawText);
+    return true;
+  }
+
+  return false;
+}
+
+function buildAssistantPanelInnerHtml() {
+  const nm = getActiveAssistantName();
+  const wakes = getActiveWakeDisplayList();
+  const isArmed = assistantArmedUntil > Date.now();
+  const listening = Boolean(assistantVoiceState.listening);
+  const statusDot = isArmed
+    ? '🟡'
+    : (listening ? '🟢' : (assistantVoiceState.status === 'denied' ? '🔴' : '⚪'));
+  const statusLabel = isArmed
+    ? `已唤醒候命（8秒内直接说指令）`
+    : (listening
+      ? `本地离线监听中 · 喊「${wakes[0]}」`
+      : assistantVoiceState.detail);
+
+  const timerRem = assistantCountdown.endTs > Date.now() ? (assistantCountdown.endTs - Date.now()) : 0;
+  const timerHtml = timerRem > 0
+    ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:9px;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.45);font-size:11px;color:#fde68a;">
+        <span id="asst-live-timer">⏰ ${escapeHtmlSafe(assistantCountdown.label)}：剩余 ${formatRemainMMSS(timerRem)}</span>
+        <button class="btn" style="padding:1px 7px;font-size:10px;" onclick="window.PET.runAssistantText('取消倒计时')">取消</button>
+      </div>`
+    : '';
+
+  const liveBar = assistantVoiceState.liveTranscript
+    ? `<div style="font-size:10.5px;color:#7dd3fc;padding:3px 7px;border-radius:7px;background:rgba(15,23,42,0.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👂 识别到：${escapeHtmlSafe(assistantVoiceState.liveTranscript)}</div>`
+    : '';
+
+  const quickChips = [
+    ['🎵 打开QQ音乐', '打开QQ音乐'],
+    ['☁️ 网易云音乐', '打开网易云音乐'],
+    ['💬 打开微信', '打开微信'],
+    ['🐦 打开飞书', '打开飞书'],
+    ['💻 VS Code', '打开VS Code'],
+    ['🌐 浏览器', '打开浏览器'],
+    ['⏯️ 播放/暂停', '暂停播放'],
+    ['⏭️ 下一首', '下一首歌'],
+    ['⏰ 5分提醒', '定个5分钟倒计时'],
+    ['🍅 25分番茄钟', '开启番茄钟'],
+    ['♥️ 东北红十', '来一把东北红十'],
+    ['🀄 四川麻将', '打开四川麻将']
+  ].map(([label, cmd]) =>
+    `<button class="btn" style="padding:3px 7px;font-size:10.5px;justify-content:center;" onclick="window.PET.runAssistantText('${cmd}')">${label}</button>`
+  ).join('');
+
+  const hist = Array.isArray(P.assistant?.history) ? P.assistant.history.slice(0, 3) : [];
+  const histHtml = hist.length
+    ? hist.map(h =>
+        `<div style="font-size:10px;color:#cbd5e1;padding:3px 6px;border-radius:6px;background:rgba(15,23,42,0.68);line-height:1.32;">
+          <span style="color:#64748b;">[${escapeHtmlSafe(h.time)}]</span> <b style="color:#bae6fd;">${escapeHtmlSafe(h.cmd)}</b> → ${escapeHtmlSafe(h.reply)}
+        </div>`
+      ).join('')
+    : `<div style="font-size:10px;color:#94a3b8;">💡 试试直接输入「打开QQ音乐」「打开QQ音乐搜周杰伦」「下一首」或点上方快捷芯片！</div>`;
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(16,185,129,0.11);border:1px solid rgba(52,211,153,0.36);">
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:12px;font-weight:800;color:#ecfdf5;">✨ 桌面助手：${escapeHtmlSafe(nm)} <span style="font-weight:600;font-size:10.5px;color:#6ee7b7;">（唤醒词：${escapeHtmlSafe(wakes.slice(0, 2).join(' / '))}）</span></div>
+        <div style="font-size:10px;color:#a7f3d0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${statusDot} ${escapeHtmlSafe(statusLabel)}</div>
+      </div>
+      <button class="btn ${listening ? 'btn-pink active' : 'btn-mint'}" style="padding:4px 8px;font-size:10.5px;flex-shrink:0;" onclick="window.PET.toggleAssistantVoice()">
+        ${listening ? '🔇 关语音' : '🎙️ 开语音唤醒'}
+      </button>
+    </div>
+    ${liveBar}
+    ${timerHtml}
+    <form onsubmit="event.preventDefault();window.PET.submitAssistantInput();" style="display:flex;gap:5px;margin:0;">
+      <input id="assistant-cmd-input" type="text" autocomplete="off"
+        placeholder="给${escapeHtmlSafe(nm)}下指令：如 打开QQ音乐 / 搜周杰伦 / 5分钟提醒…"
+        onfocus="window.PET.onAssistantInputFocus(true)"
+        style="flex:1;min-width:0;height:29px;padding:0 9px;border-radius:8px;border:1.5px solid rgba(56,189,248,0.48);background:rgba(9,15,28,0.92);color:#f8fafc;font-size:11.5px;outline:none;" />
+      <button type="submit" class="btn btn-amber" style="height:29px;padding:0 10px;font-size:11px;flex-shrink:0;">执行 ↵</button>
+    </form>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">${quickChips}</div>
+    <div style="padding:6px 8px;border-radius:9px;background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.22);display:flex;flex-direction:column;gap:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#fde68a;">
+        <strong>🏷️ 自定义她的名字与专属唤醒词（同音字自动兼容）</strong>
+        <span style="color:#94a3b8;font-size:9.5px;">快捷键 Option/Alt+Space</span>
+      </div>
+      <div style="display:flex;gap:4px;align-items:center;">
+        <input id="asst-custom-name" type="text" maxlength="12" value="${escapeHtmlSafe(P.assistant?.customName || '')}"
+          placeholder="名字(默认${escapeHtmlSafe(getDefaultCharShortName())})"
+          onfocus="window.PET.onAssistantInputFocus(true)"
+          style="width:104px;height:24px;padding:0 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.32);background:rgba(9,15,28,0.9);color:#f8fafc;font-size:11px;" />
+        <input id="asst-custom-wake" type="text" maxlength="16" value="${escapeHtmlSafe(P.assistant?.customWakeWord || '')}"
+          placeholder="自定义唤醒词(如 嘿${escapeHtmlSafe(nm)})"
+          onfocus="window.PET.onAssistantInputFocus(true)"
+          style="flex:1;min-width:0;height:24px;padding:0 6px;border-radius:6px;border:1px solid rgba(148,163,184,0.32);background:rgba(9,15,28,0.9);color:#f8fafc;font-size:11px;" />
+        <button type="button" class="btn btn-mint" style="height:24px;padding:0 7px;font-size:10.5px;" onclick="window.PET.saveAssistantProfileFromUI()">💾保存</button>
+        <button type="button" class="btn" style="height:24px;padding:0 6px;font-size:10px;" onclick="window.PET.resetAssistantProfile()">重置</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3px;margin-top:auto;">${histHtml}</div>
+  `;
+}
+
+function renderMiniAssistantPopoverBody() {
+  miniPopoverBody.innerHTML = buildAssistantPanelInnerHtml();
+}
+
+function refreshAssistantPanelIfVisible() {
+  // Avoid clobbering user typing if they are actively editing an input inside the assistant tab
+  const activeEl = document.activeElement;
+  const typingInInput = activeEl && (activeEl.id === 'assistant-cmd-input' || activeEl.id === 'asst-custom-name' || activeEl.id === 'asst-custom-wake') && activeEl.value.length > 0;
+  if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'assistant' && !typingInInput) {
+    renderMiniAssistantPopoverBody();
+  }
+  const modalCard = document.getElementById('asst-fullscreen-modal-root');
+  if (!P.isMiniMode && modalCard && !typingInInput) {
+    modalCard.innerHTML = buildAssistantPanelInnerHtml();
+  }
+}
+
+window.PET.onAssistantInputFocus = function(active) {
+  notifyNativeAssistantInputFocus(Boolean(active));
+};
+
+window.PET.openAssistantCommandBar = async function() {
+  wakeMiniMicroSleep();
+  initAudio();
+  notifyNativeAssistantInputFocus(true);
+  if (P.isMiniMode) {
+    await openMiniDeskPopover('assistant');
+  } else {
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:15px;color:#a7f3d0;">🎙️ ${escapeHtmlSafe(getActiveAssistantName())} · 桌面语音与快捷指令助手</strong>
+        <button class="btn" onclick="window.PET.closeModal()">✕ 关闭</button>
+      </div>
+      <div id="asst-fullscreen-modal-root" style="display:flex;flex-direction:column;gap:8px;">
+        ${buildAssistantPanelInnerHtml()}
+      </div>
+    `);
+  }
+  setTimeout(() => {
+    const inp = document.getElementById('assistant-cmd-input');
+    if (inp) inp.focus();
+  }, 45);
+};
+
+window.PET.submitAssistantInput = function() {
+  const inp = document.getElementById('assistant-cmd-input');
+  if (!inp) return;
+  const txt = String(inp.value || '').trim();
+  if (!txt) return;
+  inp.value = '';
+  window.PET.runAssistantText(txt);
+};
+
+window.PET.runAssistantText = function(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const res = evaluateAssistantUtterance(raw, {
+    armed: true,
+    customName: getActiveAssistantName(),
+    customWakeWord: P.assistant?.customWakeWord || ''
+  });
+  handleEvaluatedAssistantIntent(res, raw, false);
+  return res;
+};
+
+window.PET.saveAssistantProfileFromUI = function() {
+  const nmEl = document.getElementById('asst-custom-name');
+  const wkEl = document.getElementById('asst-custom-wake');
+  const cleanName = String(nmEl ? nmEl.value : '').replace(/[;&|`$<>\\\r\n]/g, '').trim().slice(0, 12);
+  const cleanWake = String(wkEl ? wkEl.value : '').replace(/[;&|`$<>\\\r\n]/g, '').trim().slice(0, 16);
+  P.assistant = {
+    ...(P.assistant || {}),
+    customName: cleanName,
+    customWakeWord: cleanWake
+  };
+  saveGameState();
+  syncTopHUD();
+  syncNativeWakeWords();
+  chime(587, 988, 0.14, 'sine', 0.08);
+  const nm = getActiveAssistantName();
+  const wakes = getActiveWakeDisplayList();
+  const msg = `✨ 记住啦！以后我就叫「${nm}」，喊我「${wakes[0]}」就能随时唤醒我帮你干活～`;
+  say(msg, 4.0);
+  recordAssistantHistory('修改名字与唤醒词', `昵称=${nm} · 唤醒词=${wakes.slice(0, 2).join('/')}`);
+  if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'assistant') {
+    renderMiniAssistantPopoverBody();
+  } else {
+    refreshAssistantPanelIfVisible();
+  }
+};
+
+window.PET.resetAssistantProfile = function() {
+  P.assistant = { ...(P.assistant || {}), customName: '', customWakeWord: '' };
+  saveGameState();
+  syncTopHUD();
+  syncNativeWakeWords();
+  const nm = getActiveAssistantName();
+  say(`🐾 已恢复默认名字「${nm}」（唤醒词：你好${nm} / 嘿${nm}）～`, 3.2);
+  if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'assistant') {
+    renderMiniAssistantPopoverBody();
+  } else {
+    refreshAssistantPanelIfVisible();
+  }
+};
+
+window.PET.toggleAssistantVoice = function() {
+  initAudio();
+  const wantEnable = !assistantVoiceState.listening;
+  const wakeWords = Array.from(new Set([
+    ...getActiveWakeDisplayList(),
+    '你好汐汐', '嘿汐汐', '你好奶橘', '嘿奶橘', '你好雪团', '嘿雪团'
+  ]));
+  if (window.webkit?.messageHandlers?.pawNativeBridge) {
+    window.webkit.messageHandlers.pawNativeBridge.postMessage({
+      action: 'assistantSetVoice',
+      enabled: wantEnable,
+      assistantName: getActiveAssistantName(),
+      wakeWords
+    });
+    return;
+  }
+  if (window.chrome?.webview && typeof window.chrome.webview.postMessage === 'function') {
+    window.chrome.webview.postMessage(JSON.stringify({
+      type: 'assistantSetVoice',
+      enabled: wantEnable,
+      assistantName: getActiveAssistantName(),
+      wakeWords
+    }));
+    return;
+  }
+  // Pure Web Browser Fallback (only when user explicitly clicks in Chrome preview)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    assistantVoiceState = {
+      listening: false,
+      status: 'unavailable',
+      detail: '当前浏览器不支持语音接口（请使用 Mac/Win 桌面客户端或直接在下方输入指令）',
+      liveTranscript: ''
+    };
+    refreshAssistantPanelIfVisible();
+    return;
+  }
+  if (!wantEnable) {
+    if (webFallbackRecognizer) {
+      try { webFallbackRecognizer.onend = null; webFallbackRecognizer.stop(); } catch (_) {}
+      webFallbackRecognizer = null;
+    }
+    assistantVoiceState = {
+      listening: false,
+      status: 'off',
+      detail: '语音监听已关闭（可随时重新开启或直接打字下指令）',
+      liveTranscript: ''
+    };
+    refreshAssistantPanelIfVisible();
+    return;
+  }
+  try {
+    const rec = new SR();
+    rec.lang = 'zh-CN';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = ev => {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const resItem = ev.results[i];
+        const txt = String(resItem[0]?.transcript || '').trim();
+        if (txt) window.__PAW_ON_NATIVE_SPEECH(txt, Boolean(resItem.isFinal));
+      }
+    };
+    rec.onerror = err => {
+      assistantVoiceState = {
+        listening: false,
+        status: 'denied',
+        detail: `麦克风未授权或暂不可用 (${err?.error || 'error'})，可直接打字发指令`,
+        liveTranscript: ''
+      };
+      webFallbackRecognizer = null;
+      refreshAssistantPanelIfVisible();
+    };
+    rec.onend = () => {
+      if (webFallbackRecognizer === rec && assistantVoiceState.listening) {
+        setTimeout(() => { try { rec.start(); } catch (_) {} }, 350);
+      }
+    };
+    webFallbackRecognizer = rec;
+    rec.start();
+    assistantVoiceState = {
+      listening: true,
+      status: 'listening',
+      detail: `浏览器语音监听中 · 喊「${getActiveWakeDisplayList()[0]}」`,
+      liveTranscript: ''
+    };
+    refreshAssistantPanelIfVisible();
+  } catch (_) {}
+};
+
+// Native Shell -> WebView Callbacks (macOS SFSpeechRecognizer / Windows System.Speech / Global Hotkey)
+window.__PAW_ON_NATIVE_SPEECH = function(transcript, isFinal = true) {
+  const txt = String(transcript || '').trim();
+  if (!txt) return false;
+  assistantVoiceState.liveTranscript = txt;
+  const isArmed = assistantArmedUntil > Date.now();
+  if (!isFinal) {
+    refreshAssistantPanelIfVisible();
+    return false;
+  }
+  const res = evaluateAssistantUtterance(txt, {
+    armed: isArmed,
+    customName: getActiveAssistantName(),
+    customWakeWord: P.assistant?.customWakeWord || ''
+  });
+  const handled = handleEvaluatedAssistantIntent(res, txt, true);
+  if (!handled) {
+    refreshAssistantPanelIfVisible();
+  }
+  return handled;
+};
+
+window.__PAW_ON_NATIVE_VOICE_STATE = function(st) {
+  if (!st || typeof st !== 'object') return;
+  assistantVoiceState = {
+    listening: Boolean(st.listening),
+    status: String(st.status || (st.listening ? 'listening' : 'off')),
+    detail: String(st.detail || ''),
+    liveTranscript: assistantVoiceState.liveTranscript || ''
+  };
+  if (st.listening) {
+    say(`🎙️ 本地离线语音已开启！喊我「${getActiveWakeDisplayList()[0]}，打开QQ音乐」试试吧～`, 3.6);
+  }
+  refreshAssistantPanelIfVisible();
+};
+
+window.__PAW_ON_NATIVE_ACTION_RESULT = function(res) {
+  if (!res || typeof res !== 'object') return;
+  const msg = String(res.summary || '✨ 已执行桌面指令！');
+  wakeMiniMicroSleep();
+  say(msg, 4.0);
+  recordAssistantHistory(res.rawCmd || res.appId || '桌面指令', msg);
+  refreshAssistantPanelIfVisible();
+};
+
+window.__PAW_OPEN_ASSISTANT_HOTKEY = function() {
+  if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'assistant') {
+    window.PET.dismissMiniOverlays();
+    return;
+  }
+  window.PET.openAssistantCommandBar();
 };
 
 window.PET.answerQuizInMini = function(choice) {

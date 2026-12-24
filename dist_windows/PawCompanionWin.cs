@@ -14,6 +14,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -725,6 +726,7 @@ namespace PawCompanionWin
             string[] probePaths = new string[]
             {
                 "/game_c_paw_companion.html",
+                "/assistant_nlu.mjs",
                 "/trivia_verified.json",
                 "/minigames/registry.json",
                 "/minigames/shared/mahjong/tiles.mjs",
@@ -834,6 +836,18 @@ namespace PawCompanionWin
         public const int WS_EX_NOACTIVATE = 0x08000000;
         public const int VK_LBUTTON = 0x01;
         public const int VK_RBUTTON = 0x02;
+        public const int WM_HOTKEY = 0x0312;
+        public const uint MOD_ALT = 0x0001;
+        public const uint VK_SPACE = 0x20;
+        public const int HOTKEY_ID_ASSISTANT = 9001;
+
+        public const byte VK_VOLUME_MUTE = 0xAD;
+        public const byte VK_VOLUME_DOWN = 0xAE;
+        public const byte VK_VOLUME_UP = 0xAF;
+        public const byte VK_MEDIA_NEXT_TRACK = 0xB0;
+        public const byte VK_MEDIA_PREV_TRACK = 0xB1;
+        public const byte VK_MEDIA_PLAY_PAUSE = 0xB3;
+        public const uint KEYEVENTF_KEYUP = 0x0002;
 
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         public const uint SWP_NOACTIVATE = 0x0010;
@@ -842,6 +856,28 @@ namespace PawCompanionWin
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+        public static void TapVirtualKey(byte vk)
+        {
+            try
+            {
+                keybd_event(vk, 0, 0, UIntPtr.Zero);
+                keybd_event(vk, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            }
+            catch { }
+        }
 
         [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)]
         private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
@@ -940,6 +976,198 @@ namespace PawCompanionWin
     // =========================================================================
     // 6. Bottom-Right Non-Activating Desktop Pet Form + WebView2 + NotifyIcon
     // =========================================================================
+    // =========================================================================
+    // 5B. Reflection-Loaded Windows Offline Speech Bridge (System.Speech GAC)
+    //     Zero extra DLLs in portable ZIP; cross-compiles cleanly under Mono!
+    // =========================================================================
+    public sealed class WinOfflineSpeechBridge : IDisposable
+    {
+        private object _engine;
+        private Type _engineType;
+        private string[] _wakeWords = new string[] { "你好汐汐", "嘿汐汐", "你好奶橘", "你好雪团" };
+        public bool IsListening { get; private set; }
+
+        public Action<string, bool> OnTranscript;
+        public Action<bool, string, string> OnStateChanged;
+
+        public void UpdateWakeWords(string[] words)
+        {
+            if (words != null && words.Length > 0)
+            {
+                _wakeWords = words;
+                if (IsListening)
+                {
+                    StartListening();
+                }
+            }
+        }
+
+        public void StartListening()
+        {
+            StopListening(true);
+            try
+            {
+                Assembly speechAsm = Assembly.Load("System.Speech, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35");
+                if (speechAsm == null)
+                {
+                    EmitState(false, "unavailable", "未找到 Windows 内置 System.Speech 组件，可使用 Alt+Space 指令框");
+                    return;
+                }
+                _engineType = speechAsm.GetType("System.Speech.Recognition.SpeechRecognitionEngine", false);
+                Type choicesType = speechAsm.GetType("System.Speech.Recognition.Choices", false);
+                Type gbType = speechAsm.GetType("System.Speech.Recognition.GrammarBuilder", false);
+                Type grammarType = speechAsm.GetType("System.Speech.Recognition.Grammar", false);
+                Type asyncModeType = speechAsm.GetType("System.Speech.Recognition.RecognizeMode", false);
+                if (_engineType == null || choicesType == null || gbType == null || grammarType == null || asyncModeType == null)
+                {
+                    EmitState(false, "unavailable", "当前系统语音引擎接口不完整，可直接打字下指令");
+                    return;
+                }
+
+                // Locate zh-CN installed recognizer
+                object zhRecognizerInfo = null;
+                MethodInfo installedMethod = _engineType.GetMethod("InstalledRecognizers", BindingFlags.Public | BindingFlags.Static);
+                IEnumerable recognizers = installedMethod != null ? (installedMethod.Invoke(null, null) as IEnumerable) : null;
+                if (recognizers != null)
+                {
+                    foreach (object info in recognizers)
+                    {
+                        PropertyInfo cultProp = info.GetType().GetProperty("Culture");
+                        System.Globalization.CultureInfo ci = cultProp != null ? (cultProp.GetValue(info, null) as System.Globalization.CultureInfo) : null;
+                        if (ci != null && ci.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
+                        {
+                            zhRecognizerInfo = info;
+                            break;
+                        }
+                    }
+                }
+                if (zhRecognizerInfo == null)
+                {
+                    EmitState(false, "unavailable", "Windows 尚未安装中文离线语音识别包（设置→时间和语言→语音 添加中文），可直接按 Alt+Space 打字发指令");
+                    return;
+                }
+
+                object eng = Activator.CreateInstance(_engineType, new object[] { zhRecognizerInfo });
+                MethodInfo setMic = _engineType.GetMethod("SetInputToDefaultAudioDevice", Type.EmptyTypes);
+                setMic.Invoke(eng, null);
+
+                // Build high-recall Chinese wake + desktop shortcut grammar (includes homophones!)
+                List<string> wakePool = new List<string>(_wakeWords);
+                foreach (string extra in new string[] { "你好汐汐", "你好西西", "你好希希", "嘿汐汐", "嘿西西", "你好奶橘", "你好雪团" })
+                {
+                    if (!wakePool.Contains(extra)) wakePool.Add(extra);
+                }
+                string[] cmdPool = new string[]
+                {
+                    "打开QQ音乐", "帮我打开QQ音乐", "打开网易云音乐", "打开酷狗音乐",
+                    "打开微信", "帮我打开微信", "打开飞书", "打开腾讯会议",
+                    "打开浏览器", "打开VSCode", "打开代码编辑器", "打开计算器", "打开资源管理器", "打开终端",
+                    "下一首歌", "播放下一首歌", "切歌", "上一首歌", "暂停播放", "继续播放", "继续放歌",
+                    "开启番茄钟", "定个五分钟倒计时", "定个十分钟倒计时", "定个十五分钟倒计时", "取消倒计时",
+                    "来一把东北红十", "打开四川麻将", "玩山西扣点麻将", "切换成奶橘", "切换成雪团", "切换成汐汐"
+                };
+
+                List<string> fullPhrases = new List<string>();
+                foreach (string w in wakePool)
+                {
+                    fullPhrases.Add(w);
+                    foreach (string c in cmdPool)
+                    {
+                        fullPhrases.Add(w + c);
+                    }
+                }
+                foreach (string c in cmdPool)
+                {
+                    fullPhrases.Add(c);
+                }
+
+                object choices = Activator.CreateInstance(choicesType, new object[] { fullPhrases.ToArray() });
+                object gb = Activator.CreateInstance(gbType);
+                PropertyInfo gbCulture = gbType.GetProperty("Culture");
+                PropertyInfo riCulture = zhRecognizerInfo.GetType().GetProperty("Culture");
+                if (gbCulture != null && riCulture != null)
+                {
+                    gbCulture.SetValue(gb, riCulture.GetValue(zhRecognizerInfo, null), null);
+                }
+                gbType.GetMethod("Append", new Type[] { choicesType }).Invoke(gb, new object[] { choices });
+                object grammar = Activator.CreateInstance(grammarType, new object[] { gb });
+                _engineType.GetMethod("LoadGrammar", new Type[] { grammarType }).Invoke(eng, new object[] { grammar });
+
+                EventInfo recEvt = _engineType.GetEvent("SpeechRecognized");
+                if (recEvt != null)
+                {
+                    MethodInfo handlerMethod = typeof(WinOfflineSpeechBridge).GetMethod("HandleSpeechRecognized", BindingFlags.Instance | BindingFlags.NonPublic);
+                    Delegate del = Delegate.CreateDelegate(recEvt.EventHandlerType, this, handlerMethod);
+                    recEvt.AddEventHandler(eng, del);
+                }
+
+                object multipleMode = Enum.Parse(asyncModeType, "Multiple");
+                _engineType.GetMethod("RecognizeAsync", new Type[] { asyncModeType }).Invoke(eng, new object[] { multipleMode });
+
+                _engine = eng;
+                IsListening = true;
+                EmitState(true, "listening", "Windows 本地离线语音监听中（录音不出本机）");
+            }
+            catch
+            {
+                StopListening(true);
+                EmitState(false, "unavailable", "未检测到可用麦克风设备，可直接使用 Alt+Space 快捷指令框");
+            }
+        }
+
+        private void HandleSpeechRecognized(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!IsListening || e == null) return;
+                PropertyInfo resProp = e.GetType().GetProperty("Result");
+                object res = resProp != null ? resProp.GetValue(e, null) : null;
+                if (res == null) return;
+                PropertyInfo confProp = res.GetType().GetProperty("Confidence");
+                float conf = confProp != null ? Convert.ToSingle(confProp.GetValue(res, null)) : 1.0f;
+                if (conf < 0.42f) return;
+                PropertyInfo txtProp = res.GetType().GetProperty("Text");
+                string txt = txtProp != null ? (txtProp.GetValue(res, null) as string) : null;
+                if (!string.IsNullOrEmpty(txt) && OnTranscript != null)
+                {
+                    OnTranscript(txt, true);
+                }
+            }
+            catch { }
+        }
+
+        public void StopListening(bool silent)
+        {
+            IsListening = false;
+            if (_engine != null && _engineType != null)
+            {
+                try
+                {
+                    MethodInfo cancelMethod = _engineType.GetMethod("RecognizeAsyncCancel", Type.EmptyTypes);
+                    if (cancelMethod != null) cancelMethod.Invoke(_engine, null);
+                    IDisposable disp = _engine as IDisposable;
+                    if (disp != null) disp.Dispose();
+                }
+                catch { }
+            }
+            _engine = null;
+            if (!silent)
+            {
+                EmitState(false, "off", "本地语音监听已关闭（可随时重新开启或按 Alt+Space 输入指令）");
+            }
+        }
+
+        private void EmitState(bool listening, string status, string detail)
+        {
+            if (OnStateChanged != null) OnStateChanged(listening, status, detail);
+        }
+
+        public void Dispose()
+        {
+            StopListening(true);
+        }
+    }
+
     public struct WinHitRect
     {
         public string Id;
@@ -966,10 +1194,13 @@ namespace PawCompanionWin
 
         private NotifyIcon _trayIcon;
         private ToolStripMenuItem _muteMenuItem;
+        private ToolStripMenuItem _voiceMenuItem;
         private ToolStripMenuItem _charWhaleItem;
         private ToolStripMenuItem _charCatItem;
         private ToolStripMenuItem _charFoxItem;
         private System.Windows.Forms.Timer _hitTestTimer;
+        private readonly WinOfflineSpeechBridge _speechBridge = new WinOfflineSpeechBridge();
+        private bool _hotKeyRegistered;
         private List<WinHitRect> _interactiveRects = new List<WinHitRect>();
         private PopoverWindowTier _currentTier = PopoverWindowTier.CompactIdle;
         private bool _popoverOpen;
@@ -1043,7 +1274,18 @@ namespace PawCompanionWin
         {
             base.OnLoad(e);
             ReanchorBottomRight(PopoverWindowTier.CompactIdle);
+            SetupSpeechAndGlobalHotKey();
             InitializeWebViewOrFallbackAsync();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Win32Native.WM_HOTKEY && m.WParam.ToInt32() == Win32Native.HOTKEY_ID_ASSISTANT)
+            {
+                OpenAssistantFromTrayOrHotKey();
+                return;
+            }
+            base.WndProc(ref m);
         }
 
         private int CurrentDpi()
@@ -1189,6 +1431,10 @@ namespace PawCompanionWin
             ContextMenuStrip menu = new ContextMenuStrip();
 
             menu.Items.Add("🐾 显示 / 回到右下角", null, delegate { ShowInBottomRight(); });
+            menu.Items.Add("🎙️ 唤出汐汐桌面助手 (Alt+Space)", null, delegate { OpenAssistantFromTrayOrHotKey(); });
+            _voiceMenuItem = new ToolStripMenuItem("🗣️ 开启本地离线语音唤醒 (“你好汐汐”)");
+            _voiceMenuItem.Click += delegate { ToggleOfflineVoiceFromTray(); };
+            menu.Items.Add(_voiceMenuItem);
             menu.Items.Add("🙈 隐藏桌宠到托盘", null, delegate { Hide(); });
             menu.Items.Add(new ToolStripSeparator());
 
@@ -1382,6 +1628,31 @@ namespace PawCompanionWin
                         OpenRelativePathInSystemBrowser((string)pathObj);
                     }
                 }
+                else if (type == "assistantFocusInput")
+                {
+                    object actObj;
+                    if (msg.TryGetValue("active", out actObj) && actObj is bool && (bool)actObj)
+                    {
+                        Win32Native.SetForegroundWindow(Handle);
+                        if (_webView != null) _webView.Focus();
+                    }
+                }
+                else if (type == "assistantSyncWakeWords")
+                {
+                    _speechBridge.UpdateWakeWords(ExtractStringArray(msg, "wakeWords"));
+                }
+                else if (type == "assistantSetVoice")
+                {
+                    _speechBridge.UpdateWakeWords(ExtractStringArray(msg, "wakeWords"));
+                    object enObj;
+                    bool wantEn = msg.TryGetValue("enabled", out enObj) && enObj is bool && (bool)enObj;
+                    if (wantEn) _speechBridge.StartListening();
+                    else _speechBridge.StopListening(false);
+                }
+                else if (type == "assistantExec")
+                {
+                    ExecuteWhitelistedAssistantAction(msg);
+                }
             }
             catch { }
         }
@@ -1542,9 +1813,370 @@ namespace PawCompanionWin
             }
         }
 
+        private static string[] ExtractStringArray(Dictionary<string, object> msg, string key)
+        {
+            object arrObj;
+            if (!msg.TryGetValue(key, out arrObj) || !(arrObj is IList)) return new string[0];
+            List<string> list = new List<string>();
+            foreach (object item in (IList)arrObj)
+            {
+                string s = item as string;
+                if (!string.IsNullOrEmpty(s)) list.Add(s.Trim());
+            }
+            return list.ToArray();
+        }
+
+        private void SetupSpeechAndGlobalHotKey()
+        {
+            _speechBridge.OnStateChanged = delegate(bool listening, string status, string detail)
+            {
+                if (IsDisposed) return;
+                BeginInvoke(new Action(delegate
+                {
+                    if (_voiceMenuItem != null)
+                    {
+                        _voiceMenuItem.Checked = listening;
+                        _voiceMenuItem.Text = listening
+                            ? "🔇 关闭本地语音唤醒（当前正在监听）"
+                            : "🗣️ 开启本地离线语音唤醒 (“你好汐汐”)";
+                    }
+                    if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+                    {
+                        Dictionary<string, object> st = new Dictionary<string, object>();
+                        st["listening"] = listening;
+                        st["status"] = status;
+                        st["detail"] = detail;
+                        string j = _json.Serialize(st);
+                        _webView.CoreWebView2.ExecuteScriptAsync("window.__PAW_ON_NATIVE_VOICE_STATE && window.__PAW_ON_NATIVE_VOICE_STATE(" + j + ");");
+                    }
+                }));
+            };
+
+            _speechBridge.OnTranscript = delegate(string text, bool isFinal)
+            {
+                if (IsDisposed) return;
+                BeginInvoke(new Action(delegate
+                {
+                    if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+                    {
+                        string jTxt = _json.Serialize(text);
+                        string fStr = isFinal ? "true" : "false";
+                        _webView.CoreWebView2.ExecuteScriptAsync("window.__PAW_ON_NATIVE_SPEECH && window.__PAW_ON_NATIVE_SPEECH(" + jTxt + ", " + fStr + ");");
+                    }
+                }));
+            };
+
+            try
+            {
+                if (IsHandleCreated)
+                {
+                    _hotKeyRegistered = Win32Native.RegisterHotKey(Handle, Win32Native.HOTKEY_ID_ASSISTANT, Win32Native.MOD_ALT, Win32Native.VK_SPACE);
+                }
+            }
+            catch { }
+        }
+
+        private void OpenAssistantFromTrayOrHotKey()
+        {
+            if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+            {
+                if (!Visible) Show();
+                ReanchorBottomRight(PopoverWindowTier.StandardPopover);
+                Win32Native.SetForegroundWindow(Handle);
+                _webView.Focus();
+                _webView.CoreWebView2.ExecuteScriptAsync("window.__PAW_OPEN_ASSISTANT_HOTKEY && window.__PAW_OPEN_ASSISTANT_HOTKEY();");
+            }
+            else
+            {
+                OpenFullNestInSystemBrowser();
+            }
+        }
+
+        private void ToggleOfflineVoiceFromTray()
+        {
+            if (_speechBridge.IsListening) _speechBridge.StopListening(false);
+            else _speechBridge.StartListening();
+        }
+
+        private static string TryResolveWindowsAppPath(string[] appPathExeNames, string[] candidateRelPaths)
+        {
+            foreach (string exeName in appPathExeNames)
+            {
+                string subKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + exeName;
+                try
+                {
+                    using (RegistryKey k = Registry.CurrentUser.OpenSubKey(subKey))
+                    {
+                        string val = k != null ? (k.GetValue(null) as string) : null;
+                        if (!string.IsNullOrEmpty(val))
+                        {
+                            string clean = val.Trim('"');
+                            if (File.Exists(clean)) return clean;
+                        }
+                    }
+                }
+                catch { }
+                try
+                {
+                    using (RegistryKey k = Registry.LocalMachine.OpenSubKey(subKey))
+                    {
+                        string val = k != null ? (k.GetValue(null) as string) : null;
+                        if (!string.IsNullOrEmpty(val))
+                        {
+                            string clean = val.Trim('"');
+                            if (File.Exists(clean)) return clean;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            string[] roots = new string[]
+            {
+                Environment.GetEnvironmentVariable("ProgramFiles"),
+                Environment.GetEnvironmentVariable("ProgramFiles(x86)"),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetEnvironmentVariable("WINDIR")
+            };
+            foreach (string root in roots)
+            {
+                if (string.IsNullOrEmpty(root)) continue;
+                foreach (string rel in candidateRelPaths)
+                {
+                    try
+                    {
+                        string full = Path.Combine(root, rel);
+                        if (File.Exists(full)) return full;
+                    }
+                    catch { }
+                }
+            }
+            return null;
+        }
+
+        private static string BuildSafeHttpsSearchUrl(string engine, string rawQuery)
+        {
+            string q = (rawQuery ?? string.Empty).Trim();
+            if (q.Length > 64) q = q.Substring(0, 64);
+            if (string.IsNullOrEmpty(q)) return null;
+            string enc = Uri.EscapeDataString(q);
+            switch (engine)
+            {
+                case "qq_music": return "https://y.qq.com/n/ryqq/search?w=" + enc;
+                case "netease_music": return "https://music.163.com/#/search/m/?s=" + enc;
+                case "baidu": return "https://www.baidu.com/s?wd=" + enc;
+                case "bilibili": return "https://search.bilibili.com/all?keyword=" + enc;
+                case "github": return "https://github.com/search?q=" + enc;
+                default: return "https://cn.bing.com/search?q=" + enc;
+            }
+        }
+
+        private static void OpenSafeTargetDirect(string targetPathOrHttpsUrl)
+        {
+            ProcessStartInfo psi = new ProcessStartInfo();
+            psi.FileName = targetPathOrHttpsUrl;
+            psi.UseShellExecute = true;
+            Process.Start(psi);
+        }
+
+        private void EmitAssistantActionFeedback(bool ok, string mode, string summary, string rawCmd, string appId)
+        {
+            if (!_webViewReady || _webView == null || _webView.CoreWebView2 == null) return;
+            Dictionary<string, object> res = new Dictionary<string, object>();
+            res["ok"] = ok;
+            res["mode"] = mode;
+            res["summary"] = summary;
+            res["rawCmd"] = rawCmd;
+            res["appId"] = appId;
+            string j = _json.Serialize(res);
+            _webView.CoreWebView2.ExecuteScriptAsync("window.__PAW_ON_NATIVE_ACTION_RESULT && window.__PAW_ON_NATIVE_ACTION_RESULT(" + j + ");");
+        }
+
+        private void ExecuteWhitelistedAssistantAction(Dictionary<string, object> msg)
+        {
+            string intent = msg.ContainsKey("intent") ? (msg["intent"] as string ?? string.Empty) : string.Empty;
+            string appId = msg.ContainsKey("appId") ? (msg["appId"] as string ?? string.Empty) : string.Empty;
+            string mediaOp = msg.ContainsKey("mediaOp") ? (msg["mediaOp"] as string ?? string.Empty) : string.Empty;
+            string searchEngine = msg.ContainsKey("searchEngine") ? (msg["searchEngine"] as string ?? "bing") : "bing";
+            string query = msg.ContainsKey("query") ? (msg["query"] as string ?? string.Empty) : string.Empty;
+            string rawCmd = msg.ContainsKey("rawCmd") ? (msg["rawCmd"] as string ?? string.Empty) : string.Empty;
+
+            try
+            {
+                if (intent == "media_ctrl")
+                {
+                    if (mediaOp == "play" || mediaOp == "pause")
+                    {
+                        Win32Native.TapVirtualKey(Win32Native.VK_MEDIA_PLAY_PAUSE);
+                        EmitAssistantActionFeedback(true, "media_key", "⏯️ 已为你发送系统播放/暂停键！", rawCmd, "media");
+                    }
+                    else if (mediaOp == "next")
+                    {
+                        Win32Native.TapVirtualKey(Win32Native.VK_MEDIA_NEXT_TRACK);
+                        EmitAssistantActionFeedback(true, "media_key", "⏭️ 已为你切到下一首歌！", rawCmd, "media");
+                    }
+                    else if (mediaOp == "prev")
+                    {
+                        Win32Native.TapVirtualKey(Win32Native.VK_MEDIA_PREV_TRACK);
+                        EmitAssistantActionFeedback(true, "media_key", "⏮️ 已为你切回上一首歌！", rawCmd, "media");
+                    }
+                    else if (mediaOp == "vol_up")
+                    {
+                        Win32Native.TapVirtualKey(Win32Native.VK_VOLUME_UP);
+                        EmitAssistantActionFeedback(true, "media_key", "🔊 已为你调高系统音量～", rawCmd, "media");
+                    }
+                    else if (mediaOp == "vol_down")
+                    {
+                        Win32Native.TapVirtualKey(Win32Native.VK_VOLUME_DOWN);
+                        EmitAssistantActionFeedback(true, "media_key", "🔉 已为你调低系统音量～", rawCmd, "media");
+                    }
+                    return;
+                }
+
+                if (intent == "web_search")
+                {
+                    string u = BuildSafeHttpsSearchUrl(searchEngine, query);
+                    if (!string.IsNullOrEmpty(u))
+                    {
+                        OpenSafeTargetDirect(u);
+                        EmitAssistantActionFeedback(true, "web_search", "🔎 已在默认浏览器为你搜索「" + query + "」！", rawCmd, searchEngine);
+                    }
+                    return;
+                }
+
+                if (intent == "open_app" || intent == "music_search")
+                {
+                    if (appId == "finder")
+                    {
+                        string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                        OpenSafeTargetDirect(string.IsNullOrEmpty(desk) ? "explorer.exe" : desk);
+                        EmitAssistantActionFeedback(true, "native_app", "📂 已为你打开文件资源管理器！", rawCmd, appId);
+                        return;
+                    }
+                    if (appId == "browser")
+                    {
+                        OpenSafeTargetDirect("https://cn.bing.com");
+                        EmitAssistantActionFeedback(true, "native_app", "🌐 已为你打开默认浏览器！", rawCmd, appId);
+                        return;
+                    }
+
+                    string label = appId;
+                    string[] exeNames = new string[0];
+                    string[] relPaths = new string[0];
+                    string fallbackUrl = null;
+
+                    switch (appId)
+                    {
+                        case "qq_music":
+                            label = "QQ音乐";
+                            exeNames = new string[] { "QQMusic.exe" };
+                            relPaths = new string[] { @"Tencent\QQMusic\QQMusic.exe" };
+                            fallbackUrl = "https://y.qq.com/";
+                            break;
+                        case "netease_music":
+                            label = "网易云音乐";
+                            exeNames = new string[] { "cloudmusic.exe" };
+                            relPaths = new string[] { @"Netease\CloudMusic\cloudmusic.exe" };
+                            fallbackUrl = "https://music.163.com/";
+                            break;
+                        case "kugou_music":
+                            label = "酷狗音乐";
+                            exeNames = new string[] { "KuGou.exe" };
+                            relPaths = new string[] { @"KuGou\KGMusic\KuGou.exe" };
+                            fallbackUrl = "https://www.kugou.com/";
+                            break;
+                        case "apple_music":
+                            label = "Apple Music";
+                            fallbackUrl = "https://music.apple.com/";
+                            break;
+                        case "wechat":
+                            label = "微信";
+                            exeNames = new string[] { "WeChat.exe", "Weixin.exe" };
+                            relPaths = new string[] { @"Tencent\WeChat\WeChat.exe", @"Tencent\Weixin\Weixin.exe" };
+                            fallbackUrl = "https://wx.qq.com/";
+                            break;
+                        case "lark":
+                            label = "飞书";
+                            exeNames = new string[] { "Feishu.exe", "Lark.exe" };
+                            relPaths = new string[] { @"Feishu\Feishu.exe", @"Lark\Lark.exe" };
+                            fallbackUrl = "https://www.feishu.cn/";
+                            break;
+                        case "tencent_meeting":
+                            label = "腾讯会议";
+                            exeNames = new string[] { "wemeetapp.exe" };
+                            relPaths = new string[] { @"Tencent\WeMeet\wemeetapp.exe" };
+                            fallbackUrl = "https://meeting.tencent.com/";
+                            break;
+                        case "vscode":
+                            label = "VS Code";
+                            exeNames = new string[] { "Code.exe" };
+                            relPaths = new string[] { @"Programs\Microsoft VS Code\Code.exe", @"Microsoft VS Code\Code.exe" };
+                            fallbackUrl = "https://vscode.dev/";
+                            break;
+                        case "terminal":
+                            label = "终端";
+                            exeNames = new string[] { "wt.exe" };
+                            relPaths = new string[] { @"System32\WindowsPowerShell\v1.0\powershell.exe" };
+                            break;
+                        case "calculator":
+                            label = "计算器";
+                            relPaths = new string[] { @"System32\calc.exe" };
+                            break;
+                        case "calendar":
+                            label = "日历";
+                            fallbackUrl = "https://outlook.live.com/calendar/";
+                            break;
+                        default:
+                            EmitAssistantActionFeedback(false, "rejected", "🛡️ 该应用不在安全启动白名单内", rawCmd, appId);
+                            return;
+                    }
+
+                    string exePath = TryResolveWindowsAppPath(exeNames, relPaths);
+                    if (intent == "music_search" && !string.IsNullOrEmpty(query))
+                    {
+                        if (!string.IsNullOrEmpty(exePath))
+                        {
+                            try { OpenSafeTargetDirect(exePath); } catch { }
+                        }
+                        string sUrl = BuildSafeHttpsSearchUrl(appId, query);
+                        if (!string.IsNullOrEmpty(sUrl)) OpenSafeTargetDirect(sUrl);
+                        EmitAssistantActionFeedback(true, "music_search", "🎵 已为你打开【" + label + "】并搜索「" + query + "」～", rawCmd, appId);
+                        return;
+                    }
+
+                    if (!string.IsNullOrEmpty(exePath))
+                    {
+                        OpenSafeTargetDirect(exePath);
+                        EmitAssistantActionFeedback(true, "native_app", "🚀 已为你启动本机【" + label + "】客户端！", rawCmd, appId);
+                        return;
+                    }
+
+                    if (!string.IsNullOrEmpty(fallbackUrl))
+                    {
+                        OpenSafeTargetDirect(fallbackUrl);
+                        EmitAssistantActionFeedback(true, "web_fallback", "🎵 本机未安装【" + label + "】客户端，已自动为你打开官方网页版啦～", rawCmd, appId);
+                    }
+                    else
+                    {
+                        EmitAssistantActionFeedback(false, "missing", "💡 本机暂未安装【" + label + "】哦～", rawCmd, appId);
+                    }
+                }
+            }
+            catch
+            {
+                EmitAssistantActionFeedback(false, "error", "⚠️ 启动应用时遇到系统限制，请重试", rawCmd, appId);
+            }
+        }
+
         private void ExitCleanly()
         {
             _allowExit = true;
+            if (_hotKeyRegistered && IsHandleCreated)
+            {
+                try { Win32Native.UnregisterHotKey(Handle, Win32Native.HOTKEY_ID_ASSISTANT); } catch { }
+                _hotKeyRegistered = false;
+            }
+            _speechBridge.Dispose();
             if (_hitTestTimer != null)
             {
                 _hitTestTimer.Stop();

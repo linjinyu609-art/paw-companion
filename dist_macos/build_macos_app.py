@@ -115,6 +115,12 @@ def compile_universal_binary(out_bin: Path) -> dict:
             "AppKit",
             "-framework",
             "WebKit",
+            "-framework",
+            "AVFoundation",
+            "-framework",
+            "Speech",
+            "-framework",
+            "Carbon",
         ]
         subprocess.run([*common_flags, "-target", "arm64-apple-macosx13.0", "-o", str(arm_bin)], check=True)
         subprocess.run([*common_flags, "-target", "x86_64-apple-macosx13.0", "-o", str(x64_bin)], check=True)
@@ -178,6 +184,8 @@ def build_macos_bundle(app_bundle: Path, embed_web_dir: Path | None = None) -> d
         "NSAppTransportSecurity": {
             "NSAllowsLocalNetworking": True,
         },
+        "NSMicrophoneUsageDescription": "喵爪桌伴仅在您主动开启「本地语音唤醒」时使用麦克风，在本机离线识别“你好汐汐”等唤醒词与桌面快捷指令，绝不上传或保存任何录音。",
+        "NSSpeechRecognitionUsageDescription": "喵爪桌伴使用 macOS 设备端本地离线语音识别唤醒词（如“你好汐汐，打开QQ音乐”），录音全程不出本机。",
     }
     with open(contents_dir / "Info.plist", "wb") as f:
         plistlib.dump(info_plist, f)

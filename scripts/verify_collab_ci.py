@@ -178,7 +178,28 @@ def main() -> int:
             if not isinstance(tv, list) or len(tv) < 200:
                 failures.append(f"Expected >= 200 trivia items, got {len(tv) if isinstance(tv, list) else 0}")
 
-        # 6. Full WeChat Mini Program zero-DOM sandbox & 1.8MB budget gate
+        # 6. Desktop Assistant Fuzzy-Pinyin Wake-Word & Zero-Injection NLU Gate
+        import shutil as _shutil
+        asst_mjs = REPO_ROOT / "assistant_nlu.mjs"
+        node_bin = _shutil.which("node")
+        if asst_mjs.is_file() and node_bin:
+            nlu_js = (
+                "import('./assistant_nlu.mjs').then(m => {"
+                " const a = m.evaluateAssistantUtterance('你好西西帮我打开qq音乐', {armed:false, customName:'汐汐'});"
+                " const b = m.evaluateAssistantUtterance('你好谢谢你的帮忙', {armed:false, customName:'汐汐'});"
+                " const c = m.evaluateAssistantUtterance('你好汐汐打开QQ音乐; rm -rf ~', {armed:false, customName:'汐汐'});"
+                " const d = m.evaluateAssistantUtterance('嘿晓抓打开微信', {armed:false, customName:'小爪'});"
+                " if (!a.woke || a.intent !== 'open_app' || a.appId !== 'qq_music') process.exit(2);"
+                " if (b.woke || b.intent !== 'ignore') process.exit(3);"
+                " if (c.intent !== 'blocked_unsafe') process.exit(4);"
+                " if (!d.woke || d.appId !== 'wechat') process.exit(5);"
+                "}).catch(() => process.exit(1));"
+            )
+            nlu_proc = subprocess.run([node_bin, "--input-type=module", "-e", nlu_js], cwd=str(REPO_ROOT), capture_output=True, text=True)
+            if nlu_proc.returncode != 0:
+                failures.append(f"assistant_nlu.mjs regression check failed (rc={nlu_proc.returncode})")
+
+        # 7. Full WeChat Mini Program zero-DOM sandbox & 1.8MB budget gate
         wx_verify = REPO_ROOT / "dist_wechat_miniprogram" / "verify_wechat_miniprogram.py"
         if wx_verify.is_file():
             wx_proc = subprocess.run([sys.executable, str(wx_verify)], capture_output=True, text=True)

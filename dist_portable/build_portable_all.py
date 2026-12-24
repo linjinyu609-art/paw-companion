@@ -129,6 +129,7 @@ def stage_minimal_zero_404_web(stage_web: Path) -> dict:
     # 1. Top-level HTML & verified trivia JSON
     top_files = [
         "game_c_paw_companion.html",
+        "assistant_nlu.mjs",
         "index.html",
         "game_a_prism_pulse.html",
         "game_b_orderflux.html",

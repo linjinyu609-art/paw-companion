@@ -1,5 +1,8 @@
 import AppKit
 import WebKit
+import AVFoundation
+import Speech
+import Carbon
 import Foundation
 import Darwin
 
@@ -394,6 +397,210 @@ final class FirstMousePetWebView: WKWebView {
     }
 }
 
+// MARK: - 2B. macOS On-Device Offline Speech Engine (Zero Cloud Upload, Zero TCC SIGABRT, 52s Rotation)
+final class PawMacLocalSpeechEngine {
+    private var audioEngine: AVAudioEngine?
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var recognizer: SFSpeechRecognizer?
+    private var rotationTimer: Timer?
+    private var silenceFinalizeTimer: Timer?
+
+    private(set) var isListening: Bool = false
+    private var wakeWords: [String] = ["你好汐汐", "嘿汐汐", "你好奶橘", "你好雪团"]
+    private var consumedCharCount: Int = 0
+    private var latestFullTranscript: String = ""
+
+    var onTranscript: ((String, Bool) -> Void)?
+    var onStateChange: ((Bool, String, String) -> Void)?
+
+    func updateWakeWords(_ words: [String]) {
+        let cleaned = words.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        if !cleaned.isEmpty {
+            wakeWords = cleaned
+        }
+    }
+
+    func stopListening(reason: String = "本地语音监听已关闭（可随时重新开启或按 Option+Space 输入指令）") {
+        isListening = false
+        rotationTimer?.invalidate()
+        rotationTimer = nil
+        silenceFinalizeTimer?.invalidate()
+        silenceFinalizeTimer = nil
+        teardownActiveSession()
+        onStateChange?(false, "off", reason)
+    }
+
+    private func teardownActiveSession() {
+        if let engine = audioEngine {
+            if engine.isRunning {
+                engine.stop()
+            }
+            engine.inputNode.removeTap(onBus: 0)
+        }
+        recognitionRequest?.endAudio()
+        recognitionTask?.cancel()
+        recognitionRequest = nil
+        recognitionTask = nil
+        audioEngine = nil
+        consumedCharCount = 0
+        latestFullTranscript = ""
+    }
+
+    func requestAndStartListening() {
+        // Hard P0 TCC Guard: verify Info.plist usage descriptions exist BEFORE calling AVAudio/Speech APIs!
+        let hasMicDesc = Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil
+        let hasSpeechDesc = Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil
+        guard hasMicDesc && hasSpeechDesc else {
+            onStateChange?(false, "unavailable", "当前未以完整 .app 包运行（缺少麦克风 Info.plist 声明），请使用指令框或从 PawCompanion.app 启动")
+            return
+        }
+
+        AVCaptureDevice.requestAccess(for: .audio) { [weak self] micGranted in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                guard micGranted else {
+                    self.isListening = false
+                    self.onStateChange?(false, "denied", "尚未授予麦克风权限（可在 系统设置 → 隐私与安全性 → 麦克风 中允许喵爪桌伴）")
+                    return
+                }
+                SFSpeechRecognizer.requestAuthorization { [weak self] authStatus in
+                    DispatchQueue.main.async {
+                        guard let self = self else { return }
+                        guard authStatus == .authorized else {
+                            self.isListening = false
+                            self.onStateChange?(false, "denied", "尚未授予语音识别权限（可在 系统设置 → 隐私与安全性 → 语音识别 中允许喵爪桌伴）")
+                            return
+                        }
+                        self.startAuthorizedRecognitionSession()
+                    }
+                }
+            }
+        }
+    }
+
+    private func startAuthorizedRecognitionSession() {
+        teardownActiveSession()
+        guard let rec = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN")), rec.isAvailable else {
+            isListening = false
+            onStateChange?(false, "unavailable", "系统中文语音识别服务暂不可用（请检查 macOS 键盘→听写 设置，或直接使用指令框）")
+            return
+        }
+        if !rec.supportsOnDeviceRecognition {
+            isListening = false
+            onStateChange?(false, "unavailable", "为保护隐私本应用强制纯本地离线识别，请先在 macOS 系统设置→键盘→听写 下载中文离线语音包")
+            return
+        }
+        recognizer = rec
+
+        let engine = AVAudioEngine()
+        let inputNode = engine.inputNode
+        let hwFormat = inputNode.outputFormat(forBus: 0)
+        guard hwFormat.channelCount > 0 && hwFormat.sampleRate > 0 else {
+            isListening = false
+            onStateChange?(false, "unavailable", "未检测到可用麦克风输入设备，请直接使用 Option+Space 快捷指令框")
+            return
+        }
+
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.requiresOnDeviceRecognition = true
+        req.shouldReportPartialResults = true
+        req.contextualStrings = wakeWords + [
+            "QQ音乐", "网易云音乐", "打开微信", "打开飞书", "打开腾讯会议",
+            "打开浏览器", "打开VSCode", "下一首歌", "上一首歌", "暂停播放",
+            "继续放歌", "开启番茄钟", "五分钟倒计时", "东北红十", "四川麻将", "山西扣点"
+        ]
+
+        consumedCharCount = 0
+        latestFullTranscript = ""
+
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: hwFormat) { [weak req] buffer, _ in
+            req?.append(buffer)
+        }
+
+        do {
+            engine.prepare()
+            try engine.start()
+        } catch {
+            inputNode.removeTap(onBus: 0)
+            isListening = false
+            onStateChange?(false, "unavailable", "麦克风音频流启动失败，已自动保留快捷指令框模式")
+            return
+        }
+
+        audioEngine = engine
+        recognitionRequest = req
+        isListening = true
+        onStateChange?(true, "listening", "macOS 设备端纯离线监听中（录音不出本机）")
+
+        recognitionTask = rec.recognitionTask(with: req) { [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self = self, self.isListening else { return }
+                if let res = result {
+                    let full = res.bestTranscription.formattedString
+                    self.latestFullTranscript = full
+                    let chars = Array(full)
+                    if chars.count > self.consumedCharCount {
+                        let delta = String(chars[self.consumedCharCount...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !delta.isEmpty {
+                            if res.isFinal {
+                                self.silenceFinalizeTimer?.invalidate()
+                                self.consumedCharCount = chars.count
+                                self.onTranscript?(delta, true)
+                            } else {
+                                self.onTranscript?(delta, false)
+                                self.silenceFinalizeTimer?.invalidate()
+                                self.silenceFinalizeTimer = Timer.scheduledTimer(withTimeInterval: 0.65, repeats: false) { [weak self] _ in
+                                    guard let self = self, self.isListening else { return }
+                                    let curChars = Array(self.latestFullTranscript)
+                                    if curChars.count > self.consumedCharCount {
+                                        let phrase = String(curChars[self.consumedCharCount...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                                        self.consumedCharCount = curChars.count
+                                        if !phrase.isEmpty {
+                                            self.onTranscript?(phrase, true)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if error != nil && self.isListening {
+                    // Rotate cleanly after transient stream end
+                    self.scheduleSessionRotation(after: 0.6)
+                }
+            }
+        }
+
+        // Proactively rotate before Apple's 60-second recognition task ceiling
+        rotationTimer?.invalidate()
+        rotationTimer = Timer.scheduledTimer(withTimeInterval: 52.0, repeats: false) { [weak self] _ in
+            guard let self = self, self.isListening else { return }
+            self.startAuthorizedRecognitionSession()
+        }
+    }
+
+    private func scheduleSessionRotation(after delay: TimeInterval) {
+        rotationTimer?.invalidate()
+        rotationTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self = self, self.isListening else { return }
+            self.startAuthorizedRecognitionSession()
+        }
+    }
+}
+
+private var gHotKeyCallback: (() -> Void)?
+private func pawCarbonHotKeyHandler(
+    nextHandler: EventHandlerCallRef?,
+    theEvent: EventRef?,
+    userData: UnsafeMutableRawPointer?
+) -> OSStatus {
+    DispatchQueue.main.async {
+        gHotKeyCallback?()
+    }
+    return noErr
+}
+
 // MARK: - 3. Main Desktop Pet Application Controller
 final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     static let wideMahjongWidth: CGFloat = 668.0
@@ -429,6 +636,11 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
     var charMenuWhale: NSMenuItem!
     var charMenuCat: NSMenuItem!
     var charMenuFox: NSMenuItem!
+    var voiceMenuItem: NSMenuItem!
+
+    let speechEngine = PawMacLocalSpeechEngine()
+    var hotKeyRef: EventHotKeyRef?
+    var hotKeyHandlerRef: EventHandlerRef?
 
     var interactiveRects: [HitRect] = []
     var popoverCurrentlyOpen: Bool = false
@@ -517,6 +729,7 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
 
         setupStatusBarTray()
         setupTransparentBottomRightPanel()
+        setupSpeechEngineAndGlobalHotKey()
 
         NotificationCenter.default.addObserver(
             self,
@@ -541,6 +754,11 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
 
     func applicationWillTerminate(_ notification: Notification) {
         hitPollTimer?.invalidate()
+        speechEngine.stopListening(reason: "应用正在退出")
+        if let hk = hotKeyRef {
+            UnregisterEventHotKey(hk)
+            hotKeyRef = nil
+        }
         if let mon = globalMouseMonitor {
             NSEvent.removeMonitor(mon)
         }
@@ -559,6 +777,14 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         let showItem = NSMenuItem(title: "🐾 显示 / 回到右下角", action: #selector(actionShowAndReanchor), keyEquivalent: "")
         showItem.target = self
         menu.addItem(showItem)
+
+        let asstItem = NSMenuItem(title: "🎙️ 唤出汐汐桌面助手 (Option+Space)", action: #selector(actionOpenAssistantPanel), keyEquivalent: "")
+        asstItem.target = self
+        menu.addItem(asstItem)
+
+        voiceMenuItem = NSMenuItem(title: "🗣️ 开启本地离线语音唤醒 (“你好汐汐”)", action: #selector(actionToggleNativeVoice), keyEquivalent: "")
+        voiceMenuItem.target = self
+        menu.addItem(voiceMenuItem)
 
         sizeMenuItem = NSMenuItem(title: "🔎 尺寸：切换 小巧 S / 标准 M（当前 M）", action: #selector(actionToggleSizeTier), keyEquivalent: "")
         sizeMenuItem.target = self
@@ -840,10 +1066,39 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
                     NSWorkspace.shared.open(u)
                 }
                 return
+            } else if act == "assistantFocusInput" {
+                let wantFocus = (dict["active"] as? Bool) ?? false
+                panel.allowKeyboardFocus = wantFocus
+                if wantFocus {
+                    panel.makeKeyAndOrderFront(nil)
+                }
+                return
+            } else if act == "assistantSyncWakeWords" {
+                if let words = dict["wakeWords"] as? [String] {
+                    speechEngine.updateWakeWords(words)
+                }
+                return
+            } else if act == "assistantSetVoice" {
+                let wantEnable = (dict["enabled"] as? Bool) ?? false
+                if let words = dict["wakeWords"] as? [String] {
+                    speechEngine.updateWakeWords(words)
+                }
+                if wantEnable {
+                    speechEngine.requestAndStartListening()
+                } else {
+                    speechEngine.stopListening()
+                }
+                return
+            } else if act == "assistantExec" {
+                executeWhitelistedAssistantAction(dict)
+                return
             }
         }
         if let pop = dict["popoverOpen"] as? Bool {
             popoverCurrentlyOpen = pop
+            if !pop {
+                panel.allowKeyboardFocus = false
+            }
         }
         if let cap = dict["capsuleOpen"] as? Bool {
             capsuleCurrentlyOpen = cap
@@ -952,6 +1207,261 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
     @objc func actionSwitchCharWhale() { switchCharacterFromMenu("whale") }
     @objc func actionSwitchCharCat() { switchCharacterFromMenu("cat") }
     @objc func actionSwitchCharFox() { switchCharacterFromMenu("fox") }
+
+    // MARK: - 3B. Global HotKey (Option+Space), Local Speech Bridge & Zero-Shell Whitelisted Action Router
+    private func setupSpeechEngineAndGlobalHotKey() {
+        speechEngine.onStateChange = { [weak self] listening, status, detail in
+            guard let self = self else { return }
+            self.voiceMenuItem?.title = listening
+                ? "🔇 关闭本地语音唤醒（当前正在监听）"
+                : "🗣️ 开启本地离线语音唤醒 (“你好汐汐”)"
+            if let d = try? JSONSerialization.data(withJSONObject: ["listening": listening, "status": status, "detail": detail]),
+               let j = String(data: d, encoding: .utf8) {
+                self.webView?.evaluateJavaScript("window.__PAW_ON_NATIVE_VOICE_STATE && window.__PAW_ON_NATIVE_VOICE_STATE(\(j));", completionHandler: nil)
+            }
+        }
+
+        speechEngine.onTranscript = { [weak self] phrase, isFinal in
+            guard let self = self else { return }
+            if let d = try? JSONSerialization.data(withJSONObject: [phrase]),
+               let arrJson = String(data: d, encoding: .utf8) {
+                let finalLit = isFinal ? "true" : "false"
+                self.webView?.evaluateJavaScript("window.__PAW_ON_NATIVE_SPEECH && window.__PAW_ON_NATIVE_SPEECH((\(arrJson))[0], \(finalLit));", completionHandler: nil)
+            }
+        }
+
+        // Only register global Option+Space hotkey during normal user desktop runs (never during headless --verify-* tests)
+        guard verifyStage.isEmpty else { return }
+        gHotKeyCallback = { [weak self] in
+            self?.actionOpenAssistantPanel()
+        }
+        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), pawCarbonHotKeyHandler, 1, &eventType, nil, &hotKeyHandlerRef)
+        let hotKeyID = EventHotKeyID(signature: OSType(0x50415741), id: 1) // 'PAWA'
+        RegisterEventHotKey(UInt32(kVK_Space), UInt32(optionKey), hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
+    }
+
+    @objc func actionOpenAssistantPanel() {
+        popoverCurrentlyOpen = true
+        currentPopoverTier = "compact"
+        reanchorToBottomRight()
+        panel.allowKeyboardFocus = true
+        panel.makeKeyAndOrderFront(nil)
+        webView?.evaluateJavaScript("window.__PAW_OPEN_ASSISTANT_HOTKEY && window.__PAW_OPEN_ASSISTANT_HOTKEY();", completionHandler: nil)
+    }
+
+    @objc func actionToggleNativeVoice() {
+        if speechEngine.isListening {
+            speechEngine.stopListening()
+        } else {
+            speechEngine.requestAndStartListening()
+        }
+    }
+
+    private func sendMediaKeyToSystem(keyType: Int32) {
+        let sendKeyState: (Bool) -> Void = { isDown in
+            let flags = NSEvent.ModifierFlags(rawValue: isDown ? 0xa00 : 0xb00)
+            let data1 = Int((keyType << 16) | ((isDown ? 0xa : 0xb) << 8))
+            if let ev = NSEvent.otherEvent(
+                with: .systemDefined,
+                location: .zero,
+                modifierFlags: flags,
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                subtype: 8,
+                data1: data1,
+                data2: -1
+            ) {
+                ev.cgEvent?.post(tap: .cghidEventTap)
+            }
+        }
+        sendKeyState(true)
+        sendKeyState(false)
+    }
+
+    private func findInstalledMacApp(bundleIds: [String], appPaths: [String]) -> URL? {
+        let fm = FileManager.default
+        for bid in bundleIds {
+            if let u = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) {
+                return u
+            }
+        }
+        let homeApps = (NSHomeDirectory() as NSString).appendingPathComponent("Applications")
+        for rel in appPaths {
+            let sysCand = ("/Applications" as NSString).appendingPathComponent(rel)
+            if fm.fileExists(atPath: sysCand) { return URL(fileURLWithPath: sysCand) }
+            let sysBuiltIn = ("/System/Applications" as NSString).appendingPathComponent(rel)
+            if fm.fileExists(atPath: sysBuiltIn) { return URL(fileURLWithPath: sysBuiltIn) }
+            let sysUtil = ("/System/Applications/Utilities" as NSString).appendingPathComponent(rel)
+            if fm.fileExists(atPath: sysUtil) { return URL(fileURLWithPath: sysUtil) }
+            let usrCand = (homeApps as NSString).appendingPathComponent(rel)
+            if fm.fileExists(atPath: usrCand) { return URL(fileURLWithPath: usrCand) }
+        }
+        return nil
+    }
+
+    private func buildSafeSearchURL(engine: String, query: String) -> URL? {
+        let cleanQ = String(query.prefix(64)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanQ.isEmpty else { return nil }
+        var comps: URLComponents?
+        switch engine {
+        case "qq_music":
+            comps = URLComponents(string: "https://y.qq.com/n/ryqq/search")
+            comps?.queryItems = [URLQueryItem(name: "w", value: cleanQ)]
+        case "netease_music":
+            let enc = cleanQ.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            return URL(string: "https://music.163.com/#/search/m/?s=\(enc)")
+        case "baidu":
+            comps = URLComponents(string: "https://www.baidu.com/s")
+            comps?.queryItems = [URLQueryItem(name: "wd", value: cleanQ)]
+        case "bilibili":
+            comps = URLComponents(string: "https://search.bilibili.com/all")
+            comps?.queryItems = [URLQueryItem(name: "keyword", value: cleanQ)]
+        case "github":
+            comps = URLComponents(string: "https://github.com/search")
+            comps?.queryItems = [URLQueryItem(name: "q", value: cleanQ)]
+        default:
+            comps = URLComponents(string: "https://cn.bing.com/search")
+            comps?.queryItems = [URLQueryItem(name: "q", value: cleanQ)]
+        }
+        return comps?.url
+    }
+
+    private func emitAssistantActionFeedback(ok: Bool, mode: String, summary: String, rawCmd: String, appId: String) {
+        let payload: [String: Any] = [
+            "ok": ok,
+            "mode": mode,
+            "summary": summary,
+            "rawCmd": rawCmd,
+            "appId": appId
+        ]
+        if let d = try? JSONSerialization.data(withJSONObject: payload),
+           let j = String(data: d, encoding: .utf8) {
+            webView?.evaluateJavaScript("window.__PAW_ON_NATIVE_ACTION_RESULT && window.__PAW_ON_NATIVE_ACTION_RESULT(\(j));", completionHandler: nil)
+        }
+    }
+
+    private func executeWhitelistedAssistantAction(_ dict: [String: Any]) {
+        let intent = (dict["intent"] as? String) ?? ""
+        let appId = (dict["appId"] as? String) ?? ""
+        let mediaOp = (dict["mediaOp"] as? String) ?? ""
+        let searchEngine = (dict["searchEngine"] as? String) ?? "bing"
+        let query = (dict["query"] as? String) ?? ""
+        let rawCmd = (dict["rawCmd"] as? String) ?? ""
+
+        // 1. Hardware System Media Keys (Controls QQ Music, NetEase, Apple Music, Browser players, etc.)
+        if intent == "media_ctrl" {
+            switch mediaOp {
+            case "play", "pause":
+                sendMediaKeyToSystem(keyType: 16) // NX_KEYTYPE_PLAY
+                emitAssistantActionFeedback(ok: true, mode: "media_key", summary: "⏯️ 已为你发送系统播放/暂停键！", rawCmd: rawCmd, appId: "media")
+            case "next":
+                sendMediaKeyToSystem(keyType: 17) // NX_KEYTYPE_NEXT
+                emitAssistantActionFeedback(ok: true, mode: "media_key", summary: "⏭️ 已为你切到下一首歌！", rawCmd: rawCmd, appId: "media")
+            case "prev":
+                sendMediaKeyToSystem(keyType: 18) // NX_KEYTYPE_PREVIOUS
+                emitAssistantActionFeedback(ok: true, mode: "media_key", summary: "⏮️ 已为你切回上一首歌！", rawCmd: rawCmd, appId: "media")
+            case "vol_up":
+                sendMediaKeyToSystem(keyType: 0) // NX_KEYTYPE_SOUND_UP
+                emitAssistantActionFeedback(ok: true, mode: "media_key", summary: "🔊 已为你调高系统音量～", rawCmd: rawCmd, appId: "media")
+            case "vol_down":
+                sendMediaKeyToSystem(keyType: 1) // NX_KEYTYPE_SOUND_DOWN
+                emitAssistantActionFeedback(ok: true, mode: "media_key", summary: "🔉 已为你调低系统音量～", rawCmd: rawCmd, appId: "media")
+            default:
+                emitAssistantActionFeedback(ok: false, mode: "rejected", summary: "⚠️ 未识别的媒体控制指令", rawCmd: rawCmd, appId: "media")
+            }
+            return
+        }
+
+        // 2. Safe Encoded HTTPS Web Search
+        if intent == "web_search" {
+            if let u = buildSafeSearchURL(engine: searchEngine, query: query) {
+                NSWorkspace.shared.open(u)
+                emitAssistantActionFeedback(ok: true, mode: "web_search", summary: "🔎 已在默认浏览器为你搜索「\(query)」！", rawCmd: rawCmd, appId: searchEngine)
+            }
+            return
+        }
+
+        // 3. Strictly Whitelisted Local App Launch + Seamless Official Web Player Fallback
+        if intent == "open_app" || intent == "music_search" {
+            if appId == "finder" {
+                let desktopURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+                    ?? URL(fileURLWithPath: NSHomeDirectory())
+                NSWorkspace.shared.open(desktopURL)
+                emitAssistantActionFeedback(ok: true, mode: "native_app", summary: "📂 已为你打开访达（Finder）！", rawCmd: rawCmd, appId: appId)
+                return
+            }
+            if appId == "browser" {
+                if let u = URL(string: "https://cn.bing.com") { NSWorkspace.shared.open(u) }
+                emitAssistantActionFeedback(ok: true, mode: "native_app", summary: "🌐 已为你打开默认浏览器！", rawCmd: rawCmd, appId: appId)
+                return
+            }
+
+            let appSpec: (label: String, bundles: [String], paths: [String], fallbackUrl: String?)
+            switch appId {
+            case "qq_music":
+                appSpec = ("QQ音乐", ["com.tencent.QQMusicMac"], ["QQMusic.app", "QQ音乐.app"], "https://y.qq.com/")
+            case "netease_music":
+                appSpec = ("网易云音乐", ["com.netease.163music"], ["NeteaseMusic.app", "网易云音乐.app"], "https://music.163.com/")
+            case "kugou_music":
+                appSpec = ("酷狗音乐", ["com.kugou.mac"], ["KugouMusic.app", "酷狗音乐.app"], "https://www.kugou.com/")
+            case "apple_music":
+                appSpec = ("Apple Music", ["com.apple.Music"], ["Music.app"], "https://music.apple.com/")
+            case "wechat":
+                appSpec = ("微信", ["com.tencent.xinWeChat"], ["WeChat.app", "微信.app"], "https://wx.qq.com/")
+            case "lark":
+                appSpec = ("飞书", ["com.electron.lark", "com.bytedance.lark"], ["Lark.app", "Feishu.app", "飞书.app"], "https://www.feishu.cn/")
+            case "tencent_meeting":
+                appSpec = ("腾讯会议", ["com.tencent.meeting"], ["TencentMeeting.app", "腾讯会议.app"], "https://meeting.tencent.com/")
+            case "vscode":
+                appSpec = ("代码编辑器", ["com.microsoft.VSCode"], ["Visual Studio Code.app", "Cursor.app", "Antigravity.app"], "https://vscode.dev/")
+            case "terminal":
+                appSpec = ("终端", ["com.apple.Terminal", "com.googlecode.iterm2"], ["Terminal.app", "iTerm.app"], nil)
+            case "calculator":
+                appSpec = ("计算器", ["com.apple.calculator"], ["Calculator.app"], nil)
+            case "calendar":
+                appSpec = ("日历", ["com.apple.iCal"], ["Calendar.app"], nil)
+            default:
+                emitAssistantActionFeedback(ok: false, mode: "rejected", summary: "🛡️ 该应用不在安全启动白名单内", rawCmd: rawCmd, appId: appId)
+                return
+            }
+
+            if intent == "music_search", !query.isEmpty {
+                if let appURL = findInstalledMacApp(bundleIds: appSpec.bundles, appPaths: appSpec.paths) {
+                    NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
+                }
+                if let searchURL = buildSafeSearchURL(engine: appId, query: query) {
+                    NSWorkspace.shared.open(searchURL)
+                }
+                emitAssistantActionFeedback(ok: true, mode: "music_search", summary: "🎵 已为你打开【\(appSpec.label)】并搜索「\(query)」～", rawCmd: rawCmd, appId: appId)
+                return
+            }
+
+            if let appURL = findInstalledMacApp(bundleIds: appSpec.bundles, appPaths: appSpec.paths) {
+                let cfg = NSWorkspace.OpenConfiguration()
+                cfg.activates = true
+                NSWorkspace.shared.openApplication(at: appURL, configuration: cfg) { [weak self] _, err in
+                    DispatchQueue.main.async {
+                        if err == nil {
+                            self?.emitAssistantActionFeedback(ok: true, mode: "native_app", summary: "🚀 已为你启动本机【\(appSpec.label)】客户端！", rawCmd: rawCmd, appId: appId)
+                        } else if let fb = appSpec.fallbackUrl, let u = URL(string: fb) {
+                            NSWorkspace.shared.open(u)
+                            self?.emitAssistantActionFeedback(ok: true, mode: "web_fallback", summary: "🌐 客户端启动受限，已自动为你打开【\(appSpec.label)】网页版～", rawCmd: rawCmd, appId: appId)
+                        }
+                    }
+                }
+                return
+            }
+
+            if let fb = appSpec.fallbackUrl, let u = URL(string: fb) {
+                NSWorkspace.shared.open(u)
+                emitAssistantActionFeedback(ok: true, mode: "web_fallback", summary: "🎵 本机未安装【\(appSpec.label)】客户端，已自动为你打开官方网页版啦～", rawCmd: rawCmd, appId: appId)
+            } else {
+                emitAssistantActionFeedback(ok: false, mode: "missing", summary: "💡 本机暂未安装【\(appSpec.label)】哦～", rawCmd: rawCmd, appId: appId)
+            }
+        }
+    }
 
     @objc func actionToggleSizeTier() {
         webView.evaluateJavaScript("window.PET && window.PET.toggleMiniSizeTier && window.PET.toggleMiniSizeTier(); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
