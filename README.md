@@ -22,7 +22,7 @@ bash scripts/setup_git_collab.sh
 | **1. 电脑浏览器实时开发预览** | `python3 no_cache_http_server.py` 后访问 `http://localhost:8972/game_c_paw_companion.html` | 调试主窝/花园或单独打开 `minigames/<game_id>/index.html` 调新游戏 |
 | **2. 微信小程序真机扫码玩** | 打开「微信开发者工具」→ 导入 `dist_wechat_miniprogram` 目录（AppID 选**测试号**）→ 点顶部「预览」扫码 | 自己和同事手机微信直接扫码玩全家桶（主包仅 `0.15 MB`） |
 | **3. 手机触屏 H5 局域网直玩** | `bash dist_mobile_h5/手机局域网扫码即玩启动器.sh` | 同一 Wi-Fi 下手机浏览器或微信链接直开 |
-| **4. macOS / Windows 桌面挂件与绿色包** | Mac 直接跑 `bash dist_macos/launch_paw_companion.sh`；双端免安装 `.zip` 打包跑 `python3 dist_portable/build_portable_all.py` | 屏幕右下角无干扰透明陪伴 + 顶部菜单栏/托盘一键搓麻打红十 |
+| **4. macOS / Windows 桌面透明挂件** | Mac 跑 `bash dist_macos/launch_paw_companion.sh --rebuild`；Windows 双击 `dist_windows\build_and_run_windows.bat` 一键原生编译并启动；重打双端绿色包跑 `python3 dist_portable/build_portable_all.py` | 屏幕右下角纯透明无边框陪伴（一键换角色 + 顶部菜单栏/托盘一键搓麻打红十） |
 
 ---
 

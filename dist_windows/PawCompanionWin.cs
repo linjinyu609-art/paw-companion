@@ -55,12 +55,12 @@ namespace PawCompanionWin
 
     public static class DpiLayoutCalculator
     {
-        public const int CompactWidthDip = 185;
-        public const int CompactHeightDip = 225;
-        public const int ExpandedWidthDip = 436;
-        public const int ExpandedHeightDip = 512;
-        public const int WideMahjongWidthDip = 648;
-        public const int WideMahjongHeightDip = 552;
+        public const int CompactWidthDip = 236;
+        public const int CompactHeightDip = 256;
+        public const int ExpandedWidthDip = 446;
+        public const int ExpandedHeightDip = 556;
+        public const int WideMahjongWidthDip = 656;
+        public const int WideMahjongHeightDip = 586;
         public const int InsetRightDip = 14;
         public const int InsetBottomDip = 12;
 
@@ -356,7 +356,7 @@ namespace PawCompanionWin
     if (typeof window.__PAW_GET_INTERACTIVE_RECTS !== 'function') return;
     const rects = window.__PAW_GET_INTERACTIVE_RECTS() || [];
     const st = typeof window.__PAW_W05_MINI_STATUS === 'function' ? window.__PAW_W05_MINI_STATUS() : {};
-    let hasExpandedOverlay = Boolean(st.popoverOpen);
+    let hasExpandedOverlay = Boolean(st.popoverOpen || st.capsuleOpen);
     for (let i = 0; i < rects.length; i++) {
       if (rects[i] && (rects[i].id === 'desk-mini-popover' || rects[i].id === 'desk-mini-capsule')) {
         hasExpandedOverlay = true;
@@ -365,18 +365,32 @@ namespace PawCompanionWin
     const tierStr = (st.popoverTier === 'wide')
       ? 'wide'
       : (hasExpandedOverlay ? 'compact' : 'closed');
-    const key = tierStr + ':' + (st.sizeTier || 'M');
+    const payload = {
+      type: 'layout',
+      tier: tierStr,
+      expanded: hasExpandedOverlay,
+      popoverOpen: Boolean(st.popoverOpen),
+      capsuleOpen: Boolean(st.capsuleOpen),
+      charId: st.charId || 'whale',
+      sizeTier: st.sizeTier || 'M',
+      rects: rects
+    };
+    const key = JSON.stringify(payload);
     if (!force && key === lastLayoutKey) return;
     lastLayoutKey = key;
-    postNative({ type: 'layout', tier: tierStr, expanded: hasExpandedOverlay, sizeTier: st.sizeTier || 'M' });
+    postNative(payload);
   };
   window.__PAW_NATIVE_PUSH_STATE = () => pushLayout(true);
-  window.addEventListener('load', () => setTimeout(() => pushLayout(true), 80));
-  window.addEventListener('mouseup', () => setTimeout(() => pushLayout(false), 40), true);
-  window.addEventListener('keyup', () => setTimeout(() => pushLayout(false), 40), true);
-  document.addEventListener('mouseenter', () => setTimeout(() => pushLayout(false), 30), true);
-  document.addEventListener('mouseleave', () => setTimeout(() => pushLayout(false), 30), true);
-  setTimeout(() => pushLayout(true), 280);
+  window.addEventListener('load', () => setTimeout(() => pushLayout(true), 70));
+  window.addEventListener('resize', () => {
+    setTimeout(() => pushLayout(true), 14);
+    setTimeout(() => pushLayout(false), 70);
+  });
+  window.addEventListener('mouseup', () => setTimeout(() => pushLayout(false), 35), true);
+  window.addEventListener('keyup', () => setTimeout(() => pushLayout(false), 35), true);
+  document.addEventListener('mouseenter', () => setTimeout(() => pushLayout(false), 25), true);
+  document.addEventListener('mouseleave', () => setTimeout(() => pushLayout(false), 25), true);
+  setTimeout(() => pushLayout(true), 260);
 })();";
         }
     }
@@ -812,9 +826,14 @@ namespace PawCompanionWin
     // =========================================================================
     internal static class Win32Native
     {
+        public const int GWL_EXSTYLE = -20;
         public const int WS_EX_TOPMOST = 0x00000008;
+        public const int WS_EX_TRANSPARENT = 0x00000020;
         public const int WS_EX_TOOLWINDOW = 0x00000080;
+        public const int WS_EX_LAYERED = 0x00080000;
         public const int WS_EX_NOACTIVATE = 0x08000000;
+        public const int VK_LBUTTON = 0x01;
+        public const int VK_RBUTTON = 0x02;
 
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         public const uint SWP_NOACTIVATE = 0x0010;
@@ -823,6 +842,45 @@ namespace PawCompanionWin
 
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)]
+        private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr", SetLastError = true)]
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)]
+        private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
+
+        public static long GetWindowExStyle(IntPtr hWnd)
+        {
+            if (IntPtr.Size == 8) return GetWindowLongPtr64(hWnd, GWL_EXSTYLE).ToInt64();
+            return GetWindowLong32(hWnd, GWL_EXSTYLE);
+        }
+
+        public static void SetWindowClickThrough(IntPtr hWnd, bool clickThrough)
+        {
+            if (hWnd == IntPtr.Zero) return;
+            long ex = GetWindowExStyle(hWnd);
+            long target = clickThrough
+                ? ((ex | WS_EX_LAYERED | WS_EX_TRANSPARENT))
+                : ((ex | WS_EX_LAYERED) & ~((long)WS_EX_TRANSPARENT));
+            if (target == ex) return;
+            if (IntPtr.Size == 8)
+            {
+                SetWindowLongPtr64(hWnd, GWL_EXSTYLE, new IntPtr(target));
+            }
+            else
+            {
+                SetWindowLong32(hWnd, GWL_EXSTYLE, (int)target);
+            }
+        }
 
         [DllImport("user32.dll")]
         public static extern uint GetDpiForWindow(IntPtr hwnd);
@@ -882,8 +940,20 @@ namespace PawCompanionWin
     // =========================================================================
     // 6. Bottom-Right Non-Activating Desktop Pet Form + WebView2 + NotifyIcon
     // =========================================================================
+    public struct WinHitRect
+    {
+        public string Id;
+        public double X;
+        public double Y;
+        public double Width;
+        public double Height;
+    }
+
     public sealed class PawDesktopForm : Form
     {
+        // Exact dark chroma key #010302 verified to have 0 collisions across all 102 game PNG sprites & UI panels
+        private static readonly Color DesktopChromaKey = Color.FromArgb(1, 3, 2);
+
         private readonly string _appDir;
         private readonly string _webDir;
         private readonly PawSaveStore _saveStore;
@@ -896,7 +966,17 @@ namespace PawCompanionWin
 
         private NotifyIcon _trayIcon;
         private ToolStripMenuItem _muteMenuItem;
+        private ToolStripMenuItem _charWhaleItem;
+        private ToolStripMenuItem _charCatItem;
+        private ToolStripMenuItem _charFoxItem;
+        private System.Windows.Forms.Timer _hitTestTimer;
+        private List<WinHitRect> _interactiveRects = new List<WinHitRect>();
         private PopoverWindowTier _currentTier = PopoverWindowTier.CompactIdle;
+        private bool _popoverOpen;
+        private bool _capsuleOpen;
+        private string _currentCharId = "whale";
+        private bool _isClickThrough;
+        private bool _wasMouseButtonDown;
         private bool _isMuted;
         private bool _allowExit;
 
@@ -910,7 +990,10 @@ namespace PawCompanionWin
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= Win32Native.WS_EX_TOPMOST | Win32Native.WS_EX_TOOLWINDOW | Win32Native.WS_EX_NOACTIVATE;
+                cp.ExStyle |= Win32Native.WS_EX_TOPMOST
+                    | Win32Native.WS_EX_TOOLWINDOW
+                    | Win32Native.WS_EX_NOACTIVATE
+                    | Win32Native.WS_EX_LAYERED;
                 return cp;
             }
         }
@@ -927,7 +1010,8 @@ namespace PawCompanionWin
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             TopMost = true;
-            BackColor = Color.FromArgb(18, 24, 38);
+            BackColor = DesktopChromaKey;
+            TransparencyKey = DesktopChromaKey;
 
             try
             {
@@ -938,6 +1022,11 @@ namespace PawCompanionWin
 
             SetupTrayIcon();
             ReanchorBottomRight(PopoverWindowTier.CompactIdle);
+
+            _hitTestTimer = new System.Windows.Forms.Timer();
+            _hitTestTimer.Interval = 50;
+            _hitTestTimer.Tick += OnHitTestTimerTick;
+            _hitTestTimer.Start();
 
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         }
@@ -972,11 +1061,26 @@ namespace PawCompanionWin
                 ? Screen.PrimaryScreen.WorkingArea
                 : new Rectangle(0, 0, 1920, 1040);
             int dpi = CurrentDpi();
+            double scale = dpi > 0 ? (dpi / 96.0) : 1.0;
             DipRect target = DpiLayoutCalculator.ComputeBottomRightBounds(
                 new DipRect(wa.X, wa.Y, wa.Width, wa.Height),
                 dpi,
                 tier
             );
+
+            Rectangle oldBounds = Bounds;
+            if (oldBounds.Width > 0 && oldBounds.Height > 0 && (oldBounds.Width != target.Width || oldBounds.Height != target.Height))
+            {
+                double dxDip = (target.Width - oldBounds.Width) / scale;
+                double dyDip = (target.Height - oldBounds.Height) / scale;
+                for (int i = 0; i < _interactiveRects.Count; i++)
+                {
+                    WinHitRect r = _interactiveRects[i];
+                    r.X = Math.Max(0.0, r.X + dxDip);
+                    r.Y = Math.Max(0.0, r.Y + dyDip);
+                    _interactiveRects[i] = r;
+                }
+            }
 
             if (IsHandleCreated)
             {
@@ -989,10 +1093,94 @@ namespace PawCompanionWin
                     target.Height,
                     Win32Native.SWP_NOACTIVATE | Win32Native.SWP_NOOWNERZORDER | (Visible ? Win32Native.SWP_SHOWWINDOW : 0u)
                 );
+                if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+                {
+                    _webView.CoreWebView2.ExecuteScriptAsync("setTimeout(() => { window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE(); }, 16);");
+                }
             }
             else
             {
                 Bounds = new Rectangle(target.X, target.Y, target.Width, target.Height);
+            }
+        }
+
+        private bool IsCursorOverInteractiveElement(Point screenPt)
+        {
+            Rectangle b = Bounds;
+            if (!b.Contains(screenPt)) return false;
+            int dpi = CurrentDpi();
+            double scale = dpi > 0 ? (dpi / 96.0) : 1.0;
+            double vx = (screenPt.X - b.Left) / scale;
+            double vy = (screenPt.Y - b.Top) / scale;
+            double pw = b.Width / scale;
+            double ph = b.Height / scale;
+
+            // Invariant bottom-right 30x30px 🐾 launcher zone (right:10, bottom:16) + 4px margin — never drops 2nd click!
+            if (vx >= (pw - 44.0) && vx <= (pw - 6.0) && vy >= (ph - 50.0) && vy <= (ph - 12.0))
+            {
+                return true;
+            }
+            // Fallback before initial DOM rects arrive: keep bottom-right pet area interactive
+            if (_interactiveRects.Count == 0)
+            {
+                return (vx >= (pw - 170.0) && vy >= (ph - 180.0));
+            }
+            const double pad = 4.0;
+            for (int i = 0; i < _interactiveRects.Count; i++)
+            {
+                WinHitRect r = _interactiveRects[i];
+                if (vx >= (r.X - pad) && vx <= (r.X + r.Width + pad) &&
+                    vy >= (r.Y - pad) && vy <= (r.Y + r.Height + pad))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void OnHitTestTimerTick(object sender, EventArgs e)
+        {
+            if (IsDisposed || !IsHandleCreated || !Visible) return;
+            try
+            {
+                Point pt = Cursor.Position;
+                bool overInteractive = IsCursorOverInteractiveElement(pt);
+                bool wantClickThrough = !overInteractive;
+                if (wantClickThrough != _isClickThrough)
+                {
+                    _isClickThrough = wantClickThrough;
+                    Win32Native.SetWindowClickThrough(Handle, wantClickThrough);
+                }
+
+                bool mouseDown = ((Win32Native.GetAsyncKeyState(Win32Native.VK_LBUTTON) & 0x8000) != 0)
+                    || ((Win32Native.GetAsyncKeyState(Win32Native.VK_RBUTTON) & 0x8000) != 0);
+                if (mouseDown && !_wasMouseButtonDown && !overInteractive && (_popoverOpen || _capsuleOpen))
+                {
+                    if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+                    {
+                        _webView.CoreWebView2.ExecuteScriptAsync("window.PET && window.PET.dismissMiniOverlays && window.PET.dismissMiniOverlays();");
+                    }
+                }
+                _wasMouseButtonDown = mouseDown;
+            }
+            catch { }
+        }
+
+        private void SyncCharacterTrayMarks()
+        {
+            if (_charWhaleItem != null) _charWhaleItem.Checked = (_currentCharId == "whale");
+            if (_charCatItem != null) _charCatItem.Checked = (_currentCharId == "cat");
+            if (_charFoxItem != null) _charFoxItem.Checked = (_currentCharId == "fox");
+        }
+
+        private void SwitchCharacterFromTray(string cid)
+        {
+            _currentCharId = cid;
+            SyncCharacterTrayMarks();
+            if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+            {
+                if (!Visible) Show();
+                _webView.CoreWebView2.ExecuteScriptAsync("window.PET && window.PET.switchChar && window.PET.switchChar('" + cid + "'); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();");
             }
         }
 
@@ -1002,6 +1190,21 @@ namespace PawCompanionWin
 
             menu.Items.Add("🐾 显示 / 回到右下角", null, delegate { ShowInBottomRight(); });
             menu.Items.Add("🙈 隐藏桌宠到托盘", null, delegate { Hide(); });
+            menu.Items.Add(new ToolStripSeparator());
+
+            _charWhaleItem = new ToolStripMenuItem("🐳 切换角色：汐汐（小蓝鲸）");
+            _charWhaleItem.Checked = true;
+            _charWhaleItem.Click += delegate { SwitchCharacterFromTray("whale"); };
+            menu.Items.Add(_charWhaleItem);
+
+            _charCatItem = new ToolStripMenuItem("🐱 切换角色：奶橘（小橘猫）");
+            _charCatItem.Click += delegate { SwitchCharacterFromTray("cat"); };
+            menu.Items.Add(_charCatItem);
+
+            _charFoxItem = new ToolStripMenuItem("🦊 切换角色：雪团（小雪狐）");
+            _charFoxItem.Click += delegate { SwitchCharacterFromTray("fox"); };
+            menu.Items.Add(_charFoxItem);
+
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("♥️ 玩《萌爪东北红十·亮牌找朋友》", null, delegate { OpenBoardCardGame("paw_northeast_hongshi", "萌爪东北红十·亮牌找朋友", true); });
             menu.Items.Add("🀄 玩《萌爪川麻·血战血流》", null, delegate { OpenBoardCardGame("paw_sichuan_mahjong", "萌爪川麻·血战血流", true); });
@@ -1039,11 +1242,13 @@ namespace PawCompanionWin
 
                 _webView = new WebView2();
                 _webView.Dock = DockStyle.Fill;
-                _webView.DefaultBackgroundColor = Color.Transparent;
+                _webView.BackColor = DesktopChromaKey;
+                _webView.DefaultBackgroundColor = DesktopChromaKey;
                 Controls.Add(_webView);
 
                 CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(browserExecutableFolder, userDataDir);
                 await _webView.EnsureCoreWebView2Async(env);
+                _webView.DefaultBackgroundColor = DesktopChromaKey;
 
                 CoreWebView2 core = _webView.CoreWebView2;
                 core.Settings.AreDefaultContextMenusEnabled = false;
@@ -1061,7 +1266,7 @@ namespace PawCompanionWin
                     CoreWebView2HostResourceAccessKind.Allow
                 );
                 _webViewReady = true;
-                core.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1");
+                core.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1&winchroma=1");
             }
             catch
             {
@@ -1101,6 +1306,49 @@ namespace PawCompanionWin
                 }
                 else if (type == "layout")
                 {
+                    object popObj;
+                    if (msg.TryGetValue("popoverOpen", out popObj) && popObj is bool)
+                    {
+                        _popoverOpen = (bool)popObj;
+                    }
+                    object capObj;
+                    if (msg.TryGetValue("capsuleOpen", out capObj) && capObj is bool)
+                    {
+                        _capsuleOpen = (bool)capObj;
+                    }
+                    object charObj;
+                    if (msg.TryGetValue("charId", out charObj) && charObj is string)
+                    {
+                        _currentCharId = (string)charObj;
+                        SyncCharacterTrayMarks();
+                    }
+                    object rectsObj;
+                    if (msg.TryGetValue("rects", out rectsObj) && rectsObj is IList)
+                    {
+                        IList rawList = (IList)rectsObj;
+                        List<WinHitRect> parsed = new List<WinHitRect>();
+                        foreach (object item in rawList)
+                        {
+                            IDictionary rd = item as IDictionary;
+                            if (rd == null) continue;
+                            double rx = rd.Contains("x") && rd["x"] != null ? Convert.ToDouble(rd["x"]) : 0.0;
+                            double ry = rd.Contains("y") && rd["y"] != null ? Convert.ToDouble(rd["y"]) : 0.0;
+                            double rw = rd.Contains("width") && rd["width"] != null ? Convert.ToDouble(rd["width"]) : 0.0;
+                            double rh = rd.Contains("height") && rd["height"] != null ? Convert.ToDouble(rd["height"]) : 0.0;
+                            if (rw > 1.0 && rh > 1.0)
+                            {
+                                WinHitRect hr = new WinHitRect();
+                                hr.Id = rd.Contains("id") && rd["id"] != null ? Convert.ToString(rd["id"]) : "rect";
+                                hr.X = rx;
+                                hr.Y = ry;
+                                hr.Width = rw;
+                                hr.Height = rh;
+                                parsed.Add(hr);
+                            }
+                        }
+                        _interactiveRects = parsed;
+                    }
+
                     PopoverWindowTier wantTier = PopoverWindowTier.CompactIdle;
                     object tierObj;
                     if (msg.TryGetValue("tier", out tierObj) && tierObj is string)
@@ -1229,7 +1477,7 @@ namespace PawCompanionWin
                 string cur = (_webView.Source != null) ? _webView.Source.ToString() : string.Empty;
                 if (cur.IndexOf("game_c_paw_companion.html", StringComparison.OrdinalIgnoreCase) < 0 || cur.IndexOf("desk=1", StringComparison.OrdinalIgnoreCase) < 0)
                 {
-                    _webView.CoreWebView2.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1");
+                    _webView.CoreWebView2.Navigate("https://app.pawcompanion.local/game_c_paw_companion.html?desk=1&transparent=1&winchroma=1");
                     return;
                 }
                 _webView.CoreWebView2.ExecuteScriptAsync("window.PET && window.PET.setMiniMode && window.PET.setMiniMode(true); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();");
@@ -1297,6 +1545,12 @@ namespace PawCompanionWin
         private void ExitCleanly()
         {
             _allowExit = true;
+            if (_hitTestTimer != null)
+            {
+                _hitTestTimer.Stop();
+                _hitTestTimer.Dispose();
+                _hitTestTimer = null;
+            }
             _saveStore.FlushCached();
             if (_trayIcon != null)
             {
@@ -1362,12 +1616,22 @@ namespace PawCompanionWin
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static int LaunchWindowsGui(string baseDir)
         {
+            Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF010302");
             Win32Native.TryEnablePerMonitorV2Dpi();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
             string webDir = Path.Combine(baseDir, "web");
             string entryHtml = Path.Combine(webDir, "game_c_paw_companion.html");
+            if (!File.Exists(entryHtml))
+            {
+                string devParent = Path.GetFullPath(Path.Combine(baseDir, ".."));
+                if (File.Exists(Path.Combine(devParent, "game_c_paw_companion.html")))
+                {
+                    webDir = devParent;
+                    entryHtml = Path.Combine(webDir, "game_c_paw_companion.html");
+                }
+            }
             if (!File.Exists(entryHtml))
             {
                 MessageBox.Show(

@@ -426,9 +426,14 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
     var statusItem: NSStatusItem!
     var muteMenuItem: NSMenuItem!
     var sizeMenuItem: NSMenuItem!
+    var charMenuWhale: NSMenuItem!
+    var charMenuCat: NSMenuItem!
+    var charMenuFox: NSMenuItem!
 
     var interactiveRects: [HitRect] = []
     var popoverCurrentlyOpen: Bool = false
+    var capsuleCurrentlyOpen: Bool = false
+    var currentCharId: String = "whale"
     var currentPopoverTier: String = "closed" // "closed" | "compact" | "wide"
     var currentSizeTier: String = "M"
     var isMuted: Bool = false
@@ -521,10 +526,10 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         )
 
         globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self = self, self.popoverCurrentlyOpen, let panel = self.panel else { return }
+            guard let self = self, (self.popoverCurrentlyOpen || self.capsuleCurrentlyOpen), let panel = self.panel else { return }
             let mLoc = NSEvent.mouseLocation
             if !panel.frame.contains(mLoc) || !self.isScreenPointInsideInteractiveRect(mLoc) {
-                self.webView?.evaluateJavaScript("window.PET && window.PET.closeMiniPopover && window.PET.closeMiniPopover();", completionHandler: nil)
+                self.webView?.evaluateJavaScript("window.PET && window.PET.dismissMiniOverlays && window.PET.dismissMiniOverlays();", completionHandler: nil)
             }
         }
 
@@ -558,6 +563,22 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         sizeMenuItem = NSMenuItem(title: "🔎 尺寸：切换 小巧 S / 标准 M（当前 M）", action: #selector(actionToggleSizeTier), keyEquivalent: "")
         sizeMenuItem.target = self
         menu.addItem(sizeMenuItem)
+
+        menu.addItem(NSMenuItem.separator())
+
+        charMenuWhale = NSMenuItem(title: "🐳 切换角色：汐汐（小蓝鲸） ✓", action: #selector(actionSwitchCharWhale), keyEquivalent: "")
+        charMenuWhale.target = self
+        menu.addItem(charMenuWhale)
+
+        charMenuCat = NSMenuItem(title: "🐱 切换角色：奶橘（小橘猫）", action: #selector(actionSwitchCharCat), keyEquivalent: "")
+        charMenuCat.target = self
+        menu.addItem(charMenuCat)
+
+        charMenuFox = NSMenuItem(title: "🦊 切换角色：雪团（小雪狐）", action: #selector(actionSwitchCharFox), keyEquivalent: "")
+        charMenuFox.target = self
+        menu.addItem(charMenuFox)
+
+        menu.addItem(NSMenuItem.separator())
 
         let chessHallItem = NSMenuItem(title: "🎲 打开红十·麻将与休闲棋牌精选窗", action: #selector(actionOpenChessPopover), keyEquivalent: "")
         chessHallItem.target = self
@@ -713,6 +734,8 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
             const payload = {
               rects,
               popoverOpen: Boolean(st.popoverOpen),
+              capsuleOpen: Boolean(st.capsuleOpen),
+              charId: st.charId || 'whale',
               popoverTier: st.popoverTier || (st.popoverOpen ? 'compact' : 'closed'),
               sizeTier: st.sizeTier || 'M'
             };
@@ -723,7 +746,10 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
           };
           window.__PAW_NATIVE_PUSH_STATE = () => pushState(true);
           window.addEventListener('load', () => setTimeout(() => pushState(true), 60));
-          window.addEventListener('resize', () => setTimeout(() => pushState(false), 40));
+          window.addEventListener('resize', () => {
+            setTimeout(() => pushState(true), 12);
+            setTimeout(() => pushState(false), 65);
+          });
           window.addEventListener('mouseup', () => setTimeout(() => pushState(false), 35), true);
           window.addEventListener('keyup', () => setTimeout(() => pushState(false), 35), true);
           document.addEventListener('mouseenter', () => setTimeout(() => pushState(false), 25), true);
@@ -762,7 +788,7 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         if currentPopoverTier == "wide" {
             return "wide"
         }
-        if popoverCurrentlyOpen || currentPopoverTier == "compact" || interactiveRects.contains(where: { $0.id == "desk-mini-capsule" || $0.id == "desk-mini-popover" }) {
+        if popoverCurrentlyOpen || capsuleCurrentlyOpen || currentPopoverTier == "compact" || interactiveRects.contains(where: { $0.id == "desk-mini-capsule" || $0.id == "desk-mini-popover" }) {
             return "compact"
         }
         return "closed"
@@ -772,8 +798,19 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         guard let panel = panel else { return }
         let vf = NSScreen.main?.visibleFrame ?? panel.screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let target = Self.computeBottomRightFrame(visibleFrame: vf, tier: activePanelTier())
-        if panel.frame != target {
+        let oldFrame = panel.frame
+        if oldFrame != target {
+            // Shift bottom-right anchored interactiveRects immediately so zero clicks drop during WebKit resize layout!
+            let dx = Double(target.width - oldFrame.width)
+            let dy = Double(target.height - oldFrame.height)
+            if abs(dx) > 0.5 || abs(dy) > 0.5 {
+                interactiveRects = interactiveRects.map {
+                    HitRect(id: $0.id, x: max(0.0, $0.x + dx), y: max(0.0, $0.y + dy), width: $0.width, height: $0.height)
+                }
+            }
             panel.setFrame(target, display: true)
+            updateMousePassthroughForCurrentCursor()
+            webView?.evaluateJavaScript("setTimeout(() => { window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE(); }, 16);", completionHandler: nil)
         }
     }
 
@@ -808,6 +845,13 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         if let pop = dict["popoverOpen"] as? Bool {
             popoverCurrentlyOpen = pop
         }
+        if let cap = dict["capsuleOpen"] as? Bool {
+            capsuleCurrentlyOpen = cap
+        }
+        if let cid = dict["charId"] as? String {
+            currentCharId = cid
+            syncCharacterMenuMarks()
+        }
         if let pTier = dict["popoverTier"] as? String {
             currentPopoverTier = pTier
         } else if !popoverCurrentlyOpen {
@@ -835,6 +879,14 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
     }
 
     func isViewportPointInteractive(vx: Double, vy: Double, pad: Double = 2.0) -> Bool {
+        if let panel = panel {
+            let pw = Double(panel.frame.width)
+            let ph = Double(panel.frame.height)
+            // Bottom-right 30x30px 🐾 launcher (right:10, bottom:16) is invariant across all window tiers — never drop a 2nd toggle click!
+            if vx >= (pw - 44.0) && vx <= (pw - 6.0) && vy >= (ph - 50.0) && vy <= (ph - 12.0) {
+                return true
+            }
+        }
         for r in interactiveRects {
             if vx >= (r.x - pad) && vx <= (r.x + r.width + pad) &&
                vy >= (r.y - pad) && vy <= (r.y + r.height + pad) {
@@ -883,6 +935,23 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         }
         webView.evaluateJavaScript("window.PET && window.PET.setMiniMode && window.PET.setMiniMode(true); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
     }
+
+    private func syncCharacterMenuMarks() {
+        charMenuWhale?.title = "🐳 切换角色：汐汐（小蓝鲸）" + (currentCharId == "whale" ? " ✓" : "")
+        charMenuCat?.title = "🐱 切换角色：奶橘（小橘猫）" + (currentCharId == "cat" ? " ✓" : "")
+        charMenuFox?.title = "🦊 切换角色：雪团（小雪狐）" + (currentCharId == "fox" ? " ✓" : "")
+    }
+
+    private func switchCharacterFromMenu(_ cid: String) {
+        currentCharId = cid
+        syncCharacterMenuMarks()
+        panel.orderFrontRegardless()
+        webView.evaluateJavaScript("window.PET && window.PET.switchChar && window.PET.switchChar('\(cid)'); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
+    }
+
+    @objc func actionSwitchCharWhale() { switchCharacterFromMenu("whale") }
+    @objc func actionSwitchCharCat() { switchCharacterFromMenu("cat") }
+    @objc func actionSwitchCharFox() { switchCharacterFromMenu("fox") }
 
     @objc func actionToggleSizeTier() {
         webView.evaluateJavaScript("window.PET && window.PET.toggleMiniSizeTier && window.PET.toggleMiniSizeTier(); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)

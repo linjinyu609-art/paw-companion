@@ -255,6 +255,13 @@
   body.mini-desk-mode {
     background: transparent !important;
   }
+  html.win-chroma-transparent,
+  body.win-chroma-transparent {
+    background: #010302 !important;
+  }
+  body.win-chroma-transparent #desk-preview-wallpaper {
+    display: none !important;
+  }
   #desk-preview-wallpaper {
     display: none;
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -346,41 +353,55 @@
   }
   #desk-mini-capsule {
     display: none;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-end;
     gap: 4px;
-    padding: 4px 7px;
-    border-radius: 999px;
-    background: rgba(10, 17, 32, 0.92);
-    border: 1px solid rgba(125, 211, 252, 0.40);
+    padding: 6px 8px;
+    border-radius: 16px;
+    background: rgba(10, 17, 32, 0.94);
+    border: 1.5px solid rgba(125, 211, 252, 0.44);
     backdrop-filter: blur(12px);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
     pointer-events: auto;
   }
   #desk-mini-capsule.open {
     display: inline-flex;
   }
+  .mini-cap-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
   .mini-cap-btn {
-    height: 25px;
+    height: 24px;
     min-width: 26px;
-    padding: 0 6px;
+    padding: 0 7px;
     border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    background: rgba(30, 41, 59, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.82);
     color: #e2e8f0;
     font-size: 11px;
     font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     transition: all 0.12s ease;
   }
   .mini-cap-btn:hover,
   .mini-cap-btn.active {
     border-color: #38bdf8;
-    background: rgba(56, 189, 248, 0.24);
+    background: rgba(56, 189, 248, 0.26);
     color: #ffffff;
+  }
+  .mini-cap-btn.char-pill.active {
+    border-color: #fbbf24;
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.30), rgba(56, 189, 248, 0.28));
+    color: #fef3c7;
   }
 
   /* Non-Modal Bottom-Right Compact & Smart-Wide Mahjong Popover (400x458 default; 620x496 wide-table embeds 600x448 iframe) */
@@ -714,16 +735,24 @@
 <!-- Cycle-2 Bottom-Right Ultra-Mini 30x30px Launcher & Expandable Quick Capsule -->
 <div id="desk-mini-dock-zone">
   <div id="desk-mini-capsule">
-    <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('minigames')" title="可爱休闲棋牌与微游戏">♟️棋牌</button>
-    <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('quiz')" title="253题动物冷知识快答">🧠快答</button>
-    <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('codex')" title="萌爪治愈收集手账">📖手账</button>
-    <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('ambient')" title="三轨离线白噪音">🎧白噪</button>
-    <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('world')" title="喂饭/换装/小窝花园缩略照顾">🏡照顾</button>
-    <button class="mini-cap-btn" id="mini-btn-size" onclick="window.PET.toggleMiniSizeTier()" title="切换 S / M 微缩角色档位">M档</button>
-    <button class="mini-cap-btn" id="mini-btn-mute" onclick="window.PET.toggleMute()" title="静音开关">🔊</button>
-    <button class="mini-cap-btn" onclick="window.PET.openFullNestFromMini()" title="在浏览器大窗口打开完整温馨小窝与后花园">⤢大屏</button>
+    <div class="mini-cap-row">
+      <button class="mini-cap-btn char-pill active" id="mini-char-whale" onclick="window.PET.switchChar('whale')" title="切换陪伴角色：小蓝鲸·汐汐">🐳汐汐</button>
+      <button class="mini-cap-btn char-pill" id="mini-char-cat" onclick="window.PET.switchChar('cat')" title="切换陪伴角色：小橘猫·奶橘">🐱奶橘</button>
+      <button class="mini-cap-btn char-pill" id="mini-char-fox" onclick="window.PET.switchChar('fox')" title="切换陪伴角色：小雪狐·雪团">🦊雪团</button>
+      <span style="width:1px;height:14px;background:rgba(148,163,184,0.28);margin:0 1px;"></span>
+      <button class="mini-cap-btn" id="mini-btn-size" onclick="window.PET.toggleMiniSizeTier()" title="切换 S / M 微缩角色档位">M档</button>
+      <button class="mini-cap-btn" id="mini-btn-mute" onclick="window.PET.toggleMute()" title="静音开关">🔊</button>
+      <button class="mini-cap-btn" onclick="window.PET.openFullNestFromMini()" title="在浏览器大窗口打开完整温馨小窝与后花园">⤢大屏</button>
+    </div>
+    <div class="mini-cap-row">
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('minigames')" title="东北红十·川麻·山西扣点与休闲棋牌">♟️棋牌</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('quiz')" title="253题动物冷知识快答">🧠快答</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('codex')" title="萌爪治愈收集手账">📖手账</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('ambient')" title="三轨离线白噪音">🎧白噪</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('world')" title="喂饭/换头饰/自动看家">🏡照顾</button>
+    </div>
   </div>
-  <button id="desk-mini-launcher" title="喵爪桌伴快捷菜单（悬停或点击展开）" aria-label="喵爪桌伴右下角小图标">🐾</button>
+  <button id="desk-mini-launcher" title="点击展开菜单 / 再次点击立即收起" aria-label="喵爪桌伴右下角小图标">🐾</button>
 </div>
 
 <!-- Cycle-2 Bottom-Right Non-Intrusive Compact Popover (<= 400x454, embeds 380x420 iframe) -->
@@ -762,6 +791,10 @@
     document.documentElement.classList.add('mini-desk-mode');
     document.body.classList.add('mini-desk-mode');
     if (sp.get('transparent') === '1') document.body.classList.add('mini-shell-transparent');
+    if (sp.get('winchroma') === '1') {
+      document.documentElement.classList.add('win-chroma-transparent');
+      document.body.classList.add('win-chroma-transparent');
+    }
     const hb = document.getElementById('pet-hitbox');
     const lrBtn = document.getElementById('desk-mini-launcher');
     if (hb) {
@@ -1594,8 +1627,9 @@ function syncTopHUD() {
   const ch = CHARS[P.charId];
   document.getElementById('ui-mount-badge').textContent = `当前专属装备：${ch.cloudName} / ${ch.vehicleName}`;
   ['whale','cat','fox'].forEach(k => {
-    document.getElementById('char-' + k).classList.toggle('active', k === P.charId);
-    document.getElementById('top-char-' + k).classList.toggle('active', k === P.charId);
+    document.getElementById('char-' + k)?.classList.toggle('active', k === P.charId);
+    document.getElementById('top-char-' + k)?.classList.toggle('active', k === P.charId);
+    document.getElementById('mini-char-' + k)?.classList.toggle('active', k === P.charId);
   });
   const afkBtn = document.getElementById('btn-afk');
   afkBtn.textContent = `🐾 自动看家: ${P.afkEnabled ? '开' : '关'}`;
@@ -2698,9 +2732,9 @@ function openFishCatchModal(sp, lenCm, gotFert) {
 // ================= Drag, Head-Pat & Keyboard Rice Generation =================
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (typeof window.PET?.closeMiniPopover === 'function' && miniPopoverOpen) {
+    if (typeof window.PET?.dismissMiniOverlays === 'function' && (miniPopoverOpen || miniCapsuleOpen)) {
       e.preventDefault();
-      window.PET.closeMiniPopover();
+      window.PET.dismissMiniOverlays();
       return;
     }
     if (sandboxBackdrop.style.display !== 'none') {
@@ -3611,19 +3645,45 @@ window.PET = {
   },
 
   switchChar(cid) {
+    if (!CHARS[cid]) return;
+    wakeMiniMicroSleep();
     initAudio();
     P.charId = cid;
     P.squashX = 1.13; P.squashY = 0.89;
-    loadOneGLB(`char_${cid}_idle`);
+    loadOneGLB(`char_${cid}_idle`).then(() => {
+      wakeMiniMicroSleep();
+      scheduleNextAnimFrame(0);
+    });
     const earFl = P.earFlowers && P.earFlowers[cid];
     if (earFl && BOUQUET_SPRITES[earFl] && !BOUQUET_SPRITES[earFl].src) {
       BOUQUET_SPRITES[earFl].src = `./assets_nest_garden/flowers/bouquet_${earFl}.png?v=15`;
     }
     chime(587, 880, 0.15, 'triangle', 0.09);
-    say(CHARS[cid].greet, 4.5);
+    if (P.isMiniMode) {
+      const miniGreetMap = {
+        whale: '🐳 汐汐换班来陪你办公啦～点🐾随时玩棋牌或再换人！',
+        cat: '🐱 奶橘跳上桌角陪你啦喵～累了搓两把麻将或红十喵！',
+        fox: '🦊 雪团轻轻落到桌角安静陪你啦～'
+      };
+      say(miniGreetMap[cid] || CHARS[cid].greet, 2.8);
+    } else {
+      say(CHARS[cid].greet, 4.5);
+    }
     syncTopHUD();
     if (!P.isMiniMode) refreshInspectorModel();
+    if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'world') {
+      renderMiniDeskPopoverBody('world');
+    }
     saveGameState();
+    if (typeof window.__PAW_NATIVE_PUSH_STATE === 'function') {
+      window.__PAW_NATIVE_PUSH_STATE();
+    }
+  },
+
+  cycleChar() {
+    const order = ['whale', 'cat', 'fox'];
+    const nextId = order[(order.indexOf(P.charId) + 1) % order.length];
+    this.switchChar(nextId);
   },
 
   // Cozy Nest Furniture & Aquarium Interactions
@@ -4875,15 +4935,15 @@ const miniPopoverEl = document.getElementById('desk-mini-popover');
 const miniPopoverBody = document.getElementById('desk-mini-popover-body');
 const miniBackListBtn = document.getElementById('mp-back-list-btn');
 
-let miniCapsulePinned = false;
-let miniCapsuleHover = false;
+let miniCapsuleOpen = false;
 let miniPopoverOpen = false;
 let miniPopoverTab = 'minigames';
 let miniCodexSubTab = 'stickers';
 let miniActiveIframeGame = null; // { gameId, entryUrl, title }
+let lastLauncherPointerTs = 0;
 
 function syncMiniCapsuleVisibility() {
-  const show = Boolean(P.isMiniMode && (miniCapsulePinned || miniCapsuleHover));
+  const show = Boolean(P.isMiniMode && miniCapsuleOpen);
   miniCapsuleEl.classList.toggle('open', show);
   miniLauncherBtn.classList.toggle('active', show || miniPopoverOpen);
   if (typeof window.__PAW_NATIVE_PUSH_STATE === 'function') {
@@ -4891,45 +4951,58 @@ function syncMiniCapsuleVisibility() {
   }
 }
 
-miniDockZone.addEventListener('mouseenter', () => {
+function toggleMiniLauncherMenu() {
   if (!P.isMiniMode) return;
   wakeMiniMicroSleep();
-  miniCapsuleHover = true;
-  syncMiniCapsuleVisibility();
-});
-miniDockZone.addEventListener('mouseleave', () => {
-  miniCapsuleHover = false;
-  syncMiniCapsuleVisibility();
-});
+  initAudio();
+  if (miniPopoverOpen || miniCapsuleOpen) {
+    miniCapsuleOpen = false;
+    if (miniPopoverOpen || miniActiveIframeGame) {
+      closeMiniDeskPopover();
+    } else {
+      syncMiniCapsuleVisibility();
+    }
+    chime(520, 370, 0.08, 'sine', 0.05);
+  } else {
+    miniCapsuleOpen = true;
+    syncMiniCapsuleVisibility();
+    chime(520, 780, 0.09, 'sine', 0.06);
+  }
+}
+
 hitbox.addEventListener('mouseenter', () => {
   if (P.isMiniMode) wakeMiniMicroSleep();
 });
 window.addEventListener('mousemove', e => {
   if (!P.isMiniMode) return;
-  if (miniPopoverOpen || (e.clientX >= PW - 210 && e.clientY >= PH - 200)) {
+  if (miniPopoverOpen || miniCapsuleOpen || (e.clientX >= PW - 210 && e.clientY >= PH - 200)) {
     wakeMiniMicroSleep();
   }
 }, { passive: true });
+miniLauncherBtn.addEventListener('pointerdown', e => {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  lastLauncherPointerTs = performance.now();
+  toggleMiniLauncherMenu();
+});
 miniLauncherBtn.addEventListener('click', e => {
   e.stopPropagation();
-  wakeMiniMicroSleep();
-  initAudio();
-  miniCapsulePinned = !miniCapsulePinned;
-  syncMiniCapsuleVisibility();
+  if ((performance.now() - lastLauncherPointerTs) < 420) return;
+  toggleMiniLauncherMenu();
 });
 
-// Click anywhere outside the compact popover & mini dock zone dismisses the popover within 120ms (<=150ms)
+// Click anywhere outside the compact popover & mini dock zone dismisses the popover/capsule within 120ms (<=150ms)
 window.addEventListener('mousedown', e => {
   if (!P.isMiniMode) return;
   const t = e.target;
   const inPop = miniPopoverEl.contains(t);
   const inDock = miniDockZone.contains(t);
-  const inPet = hitbox.contains(t);
   if (miniPopoverOpen && !inPop && !inDock) {
     closeMiniDeskPopover();
   }
-  if (miniCapsulePinned && !inDock && !inPop && !inPet) {
-    miniCapsulePinned = false;
+  if (miniCapsuleOpen && !inDock && !inPop) {
+    miniCapsuleOpen = false;
     syncMiniCapsuleVisibility();
   }
 }, true);
@@ -4976,22 +5049,20 @@ function setMiniDeskMode(enable, silentBoot = false) {
     window.PET.closeModal();
     if (sandboxBackdrop.style.display !== 'none') window.PawMiniGameHost.closeSandboxGame();
     document.getElementById('ambient-popover').style.display = 'none';
-    miniCapsulePinned = false;
-    miniCapsuleHover = false;
+    miniCapsuleOpen = false;
     syncMiniCapsuleVisibility();
     syncImmediateMiniGeometry();
     if (!silentBoot) {
       chime(587, 880, 0.12, 'sine', 0.07);
-      say('🐾 已缩到右下角安静陪你办公～悬停小爪印可点开休闲棋牌与手账！', 2.6);
+      say('🐾 已缩到右下角安静陪你办公～点小爪印展开菜单，再点一次即刻收起！', 2.6);
     } else {
-      bubble.textContent = '🐾 我在右下角安静陪你工作～点旁边的🐾小图标随时玩两把可爱棋牌！';
+      bubble.textContent = '🐾 我在右下角安静陪你工作～点旁边的🐾小图标可切换角色或打牌，再点一次收起！';
       bubble.style.opacity = '1';
       P.bubbleTimer = 2.6;
     }
   } else {
     closeMiniDeskPopover();
-    miniCapsulePinned = false;
-    miniCapsuleHover = false;
+    miniCapsuleOpen = false;
     syncMiniCapsuleVisibility();
     hitbox.style.height = '235px';
     syncCamera();
@@ -5034,6 +5105,7 @@ async function openMiniDeskPopover(tab = 'minigames') {
   if (!P.isMiniMode) {
     setMiniDeskMode(true, true);
   }
+  miniCapsuleOpen = false;
   miniPopoverTab = tab;
   if (tab !== 'minigames') {
     miniActiveIframeGame = null;
@@ -5350,6 +5422,21 @@ function renderMiniDeskPopoverBody(tab = miniPopoverTab) {
   `;
 }
 
+window.PET.dismissMiniOverlays = function() {
+  let changed = false;
+  if (miniCapsuleOpen) {
+    miniCapsuleOpen = false;
+    changed = true;
+  }
+  if (miniPopoverOpen || miniActiveIframeGame) {
+    closeMiniDeskPopover();
+    return;
+  }
+  if (changed) {
+    syncMiniCapsuleVisibility();
+  }
+};
+
 window.PET.answerQuizInMini = function(choice) {
   answerQuiz(choice);
   if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'quiz') {
@@ -5453,6 +5540,8 @@ window.__PAW_W05_MINI_STATUS = function() {
     sizeTier: P.miniSizeTier,
     miniIconPx: iconPx,
     miniIconSizeOk: iconPx > 0 && iconPx <= 36,
+    capsuleOpen: Boolean(P.isMiniMode && miniCapsuleOpen && miniCapsuleEl.classList.contains('open')),
+    charId: P.charId,
     popoverOpen: popOpen,
     popoverTier: popTier,
     popoverRect: {
