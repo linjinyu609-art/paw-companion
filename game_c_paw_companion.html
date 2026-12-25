@@ -13,21 +13,42 @@
 </script>
 <style>
   :root {
-    --glass: rgba(12, 20, 36, 0.88);
-    --border: rgba(96, 165, 250, 0.40);
-    --blue: #38bdf8;
-    --pink: #f472b6;
-    --amber: #fbbf24;
-    --mint: #34d399;
-    --text: #f8fafc;
-    --muted: #94a3b8;
+    --glass: linear-gradient(162deg, rgba(20, 26, 42, 0.92) 0%, rgba(11, 15, 27, 0.96) 100%);
+    --border: rgba(236, 204, 146, 0.36);
+    --champagne: #f6dfa9;
+    --gold: #dfb46f;
+    --gold-deep: #c5934e;
+    --blue: #93c5fd;
+    --pink: #f5b8d0;
+    --amber: #f3cf8a;
+    --mint: #86dec1;
+    --text: #faf6ee;
+    --muted: #a3afc2;
   }
-  * { box-sizing: border-box; user-select: none; }
+  * { box-sizing: border-box; user-select: none; -webkit-font-smoothing: antialiased; }
   body {
     margin: 0; height: 100vh; width: 100vw; overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
-    background: radial-gradient(circle at 28% 18%, #1e2b4d 0%, #0f172a 56%, #0b1120 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 26% 18%, #1d2742 0%, #101626 56%, #0a0e19 100%);
     color: var(--text);
+    letter-spacing: 0.01em;
+  }
+
+  .lux-ico {
+    width: 12.5px; height: 12.5px; flex-shrink: 0;
+    stroke: currentColor; fill: none; stroke-width: 1.65;
+    stroke-linecap: round; stroke-linejoin: round;
+    opacity: 0.94;
+  }
+  .lux-avatar {
+    width: 15px; height: 15px; border-radius: 50%; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(246, 223, 169, 0.65);
+    background: rgba(15, 21, 36, 0.9); flex-shrink: 0;
+  }
+  .lux-avatar img {
+    width: 24px; height: 24px; object-fit: cover; object-position: 48% 18%;
+    transform: translateY(2px); pointer-events: none;
   }
 
   /* Scene Widescreen Illustration Backdrop */
@@ -40,66 +61,100 @@
     display: none;
   }
 
-  /* Top Persistent Navigation Bar */
+  /* Top Persistent Navigation Bar — Apple Liquid Glass × Champagne Hairline */
   .top-hud {
     position: fixed; top: 10px; left: 16px; right: 16px;
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    background: rgba(10, 16, 30, 0.88); border: 1px solid rgba(148,163,184,0.28);
-    padding: 7px 13px; border-radius: 14px; backdrop-filter: blur(14px); z-index: 40;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.36);
+    background: linear-gradient(165deg, rgba(19, 25, 42, 0.90) 0%, rgba(11, 16, 28, 0.94) 100%);
+    border: 1px solid rgba(236, 204, 146, 0.32);
+    padding: 7px 14px; border-radius: 16px; backdrop-filter: blur(18px) saturate(135%); z-index: 40;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.18), 0 14px 36px rgba(0, 0, 0, 0.42);
   }
   .scene-tabs {
-    display: inline-flex; gap: 5px; background: rgba(15, 23, 42, 0.9);
-    padding: 3px; border-radius: 11px; border: 1px solid rgba(148,163,184,0.25);
+    display: inline-flex; gap: 4px; background: rgba(10, 14, 25, 0.78);
+    padding: 3px; border-radius: 12px; border: 1px solid rgba(236, 204, 146, 0.22);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   }
   .scene-tab {
-    background: transparent; color: #cbd5e1; border: none;
-    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 12.5px;
-    transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; color: #d5dce8; border: none;
+    padding: 6px 12px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 12.5px;
+    transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1); display: inline-flex; align-items: center; gap: 5px;
   }
-  .scene-tab:hover { color: #fff; background: rgba(56,189,248,0.15); }
+  .scene-tab:hover { color: #fff8eb; background: rgba(246, 223, 169, 0.11); }
   .scene-tab.active {
-    background: linear-gradient(135deg, #38bdf8, #818cf8);
-    color: #061022; box-shadow: 0 3px 12px rgba(56,189,248,0.35);
+    background: linear-gradient(135deg, #f8e4b8 0%, #e0b773 55%, #c79652 100%);
+    color: #1c1206; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 3px 12px rgba(223, 180, 111, 0.32);
   }
   .scene-tab.nest-on.active {
-    background: linear-gradient(135deg, #fbbf24, #fb923c); color: #1f0e02;
-    box-shadow: 0 3px 12px rgba(251,191,36,0.38);
+    background: linear-gradient(135deg, #fae5b8 0%, #e7b56b 55%, #cf8f49 100%); color: #1f1003;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62), 0 3px 12px rgba(231, 181, 107, 0.34);
   }
   .scene-tab.garden-on.active {
-    background: linear-gradient(135deg, #34d399, #38bdf8); color: #041d15;
-    box-shadow: 0 3px 12px rgba(52,211,153,0.38);
+    background: linear-gradient(135deg, #c7f2dc 0%, #7fd8b6 55%, #55b999 100%); color: #062118;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 3px 12px rgba(127, 216, 182, 0.32);
   }
 
   .pill {
     display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
-    border-radius: 999px; font-size: 12px; font-weight: 700;
-    background: rgba(30, 41, 59, 0.88); border: 1px solid rgba(148,163,184,0.24);
+    border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(22, 30, 48, 0.84); border: 1px solid rgba(236, 204, 146, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.10);
   }
   .btn {
-    background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56,189,248,0.42);
-    padding: 5px 10px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px;
-    transition: all 0.14s; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    background: linear-gradient(180deg, rgba(34, 44, 68, 0.72) 0%, rgba(22, 30, 48, 0.84) 100%);
+    color: #eaeff7; border: 1px solid rgba(226, 202, 158, 0.28);
+    padding: 5px 10px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.12);
+    transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1); text-decoration: none; display: inline-flex; align-items: center; gap: 4.5px;
   }
-  .btn:hover { background: rgba(56, 189, 248, 0.30); transform: translateY(-1px); }
-  .btn.active { background: linear-gradient(135deg, #38bdf8, #818cf8); color: #081226; border-color: transparent; }
-  .btn-pink { background: rgba(244,114,182,0.18); color: #fbcfe8; border-color: rgba(244,114,182,0.46); }
-  .btn-pink:hover { background: rgba(244,114,182,0.34); }
-  .btn-mint { background: rgba(52,211,153,0.18); color: #a7f3d0; border-color: rgba(52,211,153,0.48); }
-  .btn-mint:hover { background: rgba(52,211,153,0.34); }
-  .btn-mint.active { background: linear-gradient(135deg, #34d399, #10b981); color: #041e15; border-color: transparent; }
-  .btn-amber { background: rgba(251,191,36,0.16); color: #fde68a; border-color: rgba(251,191,36,0.45); }
-  .btn-amber.active { background: linear-gradient(135deg, #fbbf24, #fb923c); color: #1c1004; border-color: transparent; }
+  .btn:hover {
+    background: linear-gradient(180deg, rgba(48, 60, 88, 0.84) 0%, rgba(30, 40, 62, 0.92) 100%);
+    border-color: rgba(246, 223, 169, 0.56); color: #fffaf0; transform: translateY(-0.5px);
+  }
+  .btn.active {
+    background: linear-gradient(135deg, #f7e3b6 0%, #dfb672 54%, #c69552 100%);
+    color: #1c1207; border-color: rgba(255, 244, 214, 0.72); font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 3px 10px rgba(212, 168, 98, 0.26);
+  }
+  .btn-pink {
+    background: linear-gradient(180deg, rgba(82, 43, 66, 0.56) 0%, rgba(54, 28, 46, 0.72) 100%);
+    color: #fae0ec; border-color: rgba(244, 180, 206, 0.38);
+  }
+  .btn-pink:hover { background: rgba(104, 54, 82, 0.74); border-color: rgba(250, 204, 224, 0.62); }
+  .btn-pink.active {
+    background: linear-gradient(135deg, #fbd5e5 0%, #e7a4c0 55%, #cf82a3 100%);
+    color: #240b17; border-color: rgba(255, 240, 246, 0.75);
+  }
+  .btn-mint {
+    background: linear-gradient(180deg, rgba(31, 68, 63, 0.56) 0%, rgba(20, 46, 44, 0.74) 100%);
+    color: #d3f7e8; border-color: rgba(144, 224, 194, 0.38);
+  }
+  .btn-mint:hover { background: rgba(40, 86, 79, 0.74); border-color: rgba(176, 240, 215, 0.62); }
+  .btn-mint.active {
+    background: linear-gradient(135deg, #ccf5e3 0%, #86d9b8 55%, #5ab896 100%);
+    color: #062117; border-color: rgba(236, 253, 245, 0.75);
+  }
+  .btn-amber {
+    background: linear-gradient(180deg, rgba(76, 56, 30, 0.58) 0%, rgba(48, 35, 19, 0.76) 100%);
+    color: #f9e7be; border-color: rgba(243, 207, 138, 0.42);
+  }
+  .btn-amber:hover { background: rgba(96, 71, 38, 0.76); border-color: rgba(248, 224, 172, 0.68); }
+  .btn-amber.active {
+    background: linear-gradient(135deg, #f9e5b9 0%, #e2b872 54%, #c89650 100%);
+    color: #1c1105; border-color: rgba(255, 246, 220, 0.78);
+  }
 
   /* Desktop Work Window (Visible ONLY in Desktop Mode) */
   #desktop-work-wrap {
     position: fixed; top: 68px; left: 20px; z-index: 12;
   }
   .work-window {
-    width: min(645px, 55vw); background: rgba(15, 23, 42, 0.78);
-    border: 1px solid rgba(148,163,184,0.24); border-radius: 15px;
-    box-shadow: 0 22px 54px rgba(0,0,0,0.45); backdrop-filter: blur(10px);
-    padding: 14px 18px;
+    width: min(645px, 55vw);
+    background: linear-gradient(162deg, rgba(20, 27, 45, 0.84) 0%, rgba(11, 16, 28, 0.90) 100%);
+    border: 1px solid rgba(236, 204, 146, 0.30); border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.16), 0 24px 56px rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(16px) saturate(130%);
+    padding: 15px 19px;
   }
   .win-dots { display: flex; gap: 7px; align-items: center; margin-bottom: 8px; }
   .dot { width: 11px; height: 11px; border-radius: 50%; }
@@ -169,15 +224,29 @@
   #pet-hitbox.ghost-dodge { pointer-events: none; }
 
   #speech-bubble {
-    position: fixed; z-index: 29; max-width: 295px;
-    background: rgba(255, 255, 255, 0.97); color: #0f172a;
-    padding: 9px 14px; border-radius: 15px; font-size: 12.5px; font-weight: 700;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.38); border: 2px solid #7dd3fc;
-    pointer-events: none; transition: opacity 0.2s; line-height: 1.45;
+    position: fixed; z-index: 29; max-width: 296px;
+    background: linear-gradient(155deg, rgba(22, 29, 46, 0.95) 0%, rgba(12, 16, 28, 0.97) 100%);
+    color: #faf5eb;
+    padding: 9px 14px 9px 24px; border-radius: 15px; font-size: 12.5px; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 249, 235, 0.22), 0 12px 30px rgba(0, 0, 0, 0.44);
+    border: 1px solid rgba(242, 211, 152, 0.52);
+    backdrop-filter: blur(14px);
+    pointer-events: none; transition: opacity 0.22s ease; line-height: 1.46;
+    letter-spacing: 0.015em;
+  }
+  #speech-bubble::before {
+    content: ''; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 5px; height: 5px; border-radius: 50%;
+    background: radial-gradient(circle, #fff6d6 0%, #e5b96e 100%);
+    box-shadow: 0 0 6px rgba(245, 208, 138, 0.75);
   }
   #speech-bubble::after {
-    content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
-    border-width: 8px 7px 0; border-style: solid; border-color: #7dd3fc transparent transparent;
+    content: ''; position: absolute; bottom: -5px; left: 54%;
+    width: 8px; height: 8px;
+    background: #0e1322;
+    border-right: 1px solid rgba(242, 211, 152, 0.52);
+    border-bottom: 1px solid rgba(242, 211, 152, 0.52);
+    transform: translateX(-50%) rotate(45deg);
   }
 
   /* Right Collapsible Interaction Drawer */
@@ -231,16 +300,23 @@
   }
   .modal-card {
     width: min(510px, 92vw); max-height: 82vh; overflow-y: auto;
-    background: rgba(13, 22, 40, 0.96); border: 1.5px solid rgba(96, 165, 250, 0.50);
-    border-radius: 18px; padding: 18px 20px; color: #f8fafc;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    background: linear-gradient(162deg, rgba(20, 26, 43, 0.97) 0%, rgba(11, 15, 27, 0.98) 100%);
+    border: 1px solid rgba(236, 204, 146, 0.44);
+    border-radius: 20px; padding: 18px 20px; color: #faf6ee;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.18), 0 26px 64px rgba(0, 0, 0, 0.68);
   }
   .seed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
   .seed-card {
-    background: rgba(20, 32, 56, 0.9); border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: all 0.14s;
+    background: linear-gradient(165deg, rgba(26, 34, 54, 0.88) 0%, rgba(17, 23, 38, 0.94) 100%);
+    border: 1px solid rgba(236, 204, 146, 0.22);
+    border-radius: 13px; padding: 10px 12px; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.08);
+    transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .seed-card:hover { border-color: #34d399; transform: translateY(-1px); background: rgba(30, 48, 78, 0.95); }
+  .seed-card:hover {
+    border-color: rgba(246, 223, 169, 0.58); transform: translateY(-1px);
+    background: linear-gradient(165deg, rgba(34, 44, 68, 0.94) 0%, rgba(22, 30, 48, 0.97) 100%);
+  }
 
   /* Active Stardew-Style Fishing Tension Reel Widget */
   #reel-widget {
@@ -295,73 +371,85 @@
   }
   body.mini-desk-mode #speech-bubble {
     pointer-events: none !important;
-    max-width: 196px;
-    padding: 5px 10px;
+    max-width: 204px;
+    padding: 6px 11px 6px 20px;
     font-size: 11px;
-    border-radius: 11px;
-    border-width: 1.5px;
-    line-height: 1.38;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+    border-radius: 13px;
+    border-width: 1px;
+    line-height: 1.42;
+    box-shadow: inset 0 1px 0 rgba(255, 249, 235, 0.22), 0 8px 22px rgba(0, 0, 0, 0.42);
+  }
+  body.mini-desk-mode #speech-bubble::before {
+    left: 8px;
+    width: 4.5px;
+    height: 4.5px;
   }
   body.mini-desk-mode #speech-bubble::after {
-    border-width: 6px 5px 0;
-    bottom: -6px;
+    width: 7px;
+    height: 7px;
+    bottom: -4px;
+  }
+  /* Windows LWA_COLORKEY (#010302) Zero-Halo Rule: keep inner glass specular highlights, suppress outer semi-transparent shadows! */
+  body.win-chroma-transparent #speech-bubble,
+  body.win-chroma-transparent #desk-mini-launcher,
+  body.win-chroma-transparent #desk-mini-capsule,
+  body.win-chroma-transparent #desk-mini-popover {
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.24) !important;
   }
 
-  /* Bottom-Right 30x30px Ultra-Mini Paw Launcher + Hover/Click Expandable Capsule */
+  /* Bottom-Right 32x32px Obsidian-Champagne Jewel Medallion + Liquid-Glass Expandable Capsule */
   #desk-mini-dock-zone {
     display: none;
     position: fixed;
     right: 10px;
-    bottom: 16px;
+    bottom: 15px;
     z-index: 46;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     pointer-events: none;
   }
   body.mini-desk-mode #desk-mini-dock-zone {
     display: flex;
   }
   #desk-mini-launcher {
-    width: 30px;
-    height: 30px;
-    min-width: 30px;
-    min-height: 30px;
-    max-width: 30px;
-    max-height: 30px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 32px;
+    max-height: 32px;
     border-radius: 50%;
-    border: 1.5px solid rgba(125, 211, 252, 0.55);
-    background: rgba(12, 20, 36, 0.84);
-    color: #f8fafc;
-    font-size: 14px;
-    line-height: 1;
+    border: 1px solid rgba(243, 210, 145, 0.62);
+    background: radial-gradient(circle at 32% 24%, #26314d 0%, #13192b 62%, #0b0f1b 100%);
+    color: #f7dfa8;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     pointer-events: auto;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
-    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 1px rgba(255, 250, 236, 0.34), 0 8px 20px rgba(0, 0, 0, 0.48);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
   }
   #desk-mini-launcher:hover,
   #desk-mini-launcher.active {
-    transform: scale(1.06);
-    border-color: #fbbf24;
-    background: rgba(20, 32, 56, 0.95);
+    transform: scale(1.07);
+    border-color: #fbe6b7;
+    background: radial-gradient(circle at 32% 24%, #313f61 0%, #182036 64%, #0d1220 100%);
+    box-shadow: inset 0 1px 2px rgba(255, 251, 238, 0.48), 0 8px 22px rgba(218, 174, 102, 0.28);
   }
   #desk-mini-capsule {
     display: none;
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
-    padding: 6px 8px;
-    border-radius: 16px;
-    background: rgba(10, 17, 32, 0.94);
-    border: 1.5px solid rgba(125, 211, 252, 0.44);
-    backdrop-filter: blur(12px);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+    gap: 5px;
+    padding: 7px 9px;
+    border-radius: 18px;
+    background: linear-gradient(162deg, rgba(19, 25, 42, 0.95) 0%, rgba(11, 15, 26, 0.97) 100%);
+    border: 1px solid rgba(240, 208, 148, 0.44);
+    backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.22), 0 14px 34px rgba(0, 0, 0, 0.56);
     pointer-events: auto;
   }
   #desk-mini-capsule.open {
@@ -370,41 +458,47 @@
   .mini-cap-row {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 4.5px;
     flex-wrap: nowrap;
   }
   .mini-cap-btn {
-    height: 24px;
-    min-width: 26px;
-    padding: 0 7px;
+    height: 25px;
+    min-width: 27px;
+    padding: 0 8px;
     border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: rgba(30, 41, 59, 0.82);
-    color: #e2e8f0;
+    border: 1px solid rgba(232, 204, 152, 0.24);
+    background: linear-gradient(180deg, rgba(33, 42, 65, 0.78) 0%, rgba(20, 27, 44, 0.88) 100%);
+    color: #efe9dc;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    transition: all 0.12s ease;
+    gap: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.12);
+    transition: all 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .mini-cap-btn:hover,
   .mini-cap-btn.active {
-    border-color: #38bdf8;
-    background: rgba(56, 189, 248, 0.26);
-    color: #ffffff;
+    border-color: rgba(248, 224, 172, 0.72);
+    background: linear-gradient(135deg, rgba(246, 221, 168, 0.26) 0%, rgba(205, 158, 88, 0.24) 100%);
+    color: #fff9ec;
+  }
+  .mini-cap-btn.char-pill {
+    padding-left: 4px;
   }
   .mini-cap-btn.char-pill.active {
-    border-color: #fbbf24;
-    background: linear-gradient(135deg, rgba(251, 191, 36, 0.30), rgba(56, 189, 248, 0.28));
-    color: #fef3c7;
+    border-color: rgba(252, 232, 186, 0.85);
+    background: linear-gradient(135deg, #f8e3b6 0%, #dfb672 56%, #c69552 100%);
+    color: #1c1207;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
 
-  /* Non-Modal Bottom-Right Compact & Smart-Wide Mahjong Popover (400x458 default; 620x496 wide-table embeds 600x448 iframe) */
+  /* Non-Modal Bottom-Right Compact & Smart-Wide Mahjong Popover — Apple Liquid Glass × Champagne Rim */
   #desk-mini-popover {
     display: none;
     position: fixed;
@@ -414,17 +508,17 @@
     height: 458px;
     max-width: min(408px, calc(100vw - 24px));
     max-height: min(458px, calc(100vh - 24px));
-    background: rgba(11, 19, 35, 0.96);
-    border: 1.5px solid rgba(96, 165, 250, 0.48);
-    border-radius: 16px;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.62);
-    backdrop-filter: blur(16px);
+    background: linear-gradient(164deg, rgba(19, 25, 42, 0.96) 0%, rgba(10, 14, 25, 0.98) 100%);
+    border: 1px solid rgba(240, 208, 148, 0.46);
+    border-radius: 19px;
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.22), 0 22px 54px rgba(0, 0, 0, 0.66);
+    backdrop-filter: blur(20px) saturate(135%);
     z-index: 47;
     flex-direction: column;
     overflow: hidden;
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
-    transition: opacity 0.12s ease, transform 0.12s ease;
+    transform: translateY(8px) scale(0.985);
+    transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
   }
   #desk-mini-popover.wide-table {
     right: 14px;
@@ -433,7 +527,7 @@
     height: 496px;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 20px);
-    border-color: rgba(251, 191, 36, 0.56);
+    border-color: rgba(248, 220, 162, 0.62);
   }
   #desk-mini-popover.open {
     display: flex;
@@ -445,31 +539,42 @@
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    height: 32px;
-    padding: 4px 8px;
-    background: rgba(15, 23, 42, 0.92);
-    border-bottom: 1px solid rgba(148, 163, 184, 0.20);
+    height: 36px;
+    padding: 5px 9px;
+    background: linear-gradient(180deg, rgba(26, 34, 54, 0.90) 0%, rgba(16, 22, 37, 0.94) 100%);
+    border-bottom: 1px solid rgba(236, 204, 146, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 250, 238, 0.14);
     flex-shrink: 0;
   }
   .mini-pop-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: 3.5px;
   }
   .mini-pop-tab {
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background: rgba(30, 41, 59, 0.72);
-    color: #cbd5e1;
-    border-radius: 7px;
-    padding: 3px 7px;
+    border: 1px solid rgba(232, 204, 152, 0.20);
+    background: rgba(26, 34, 54, 0.68);
+    color: #dcd6ca;
+    border-radius: 8px;
+    padding: 3.5px 7px;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.14s ease;
+  }
+  .mini-pop-tab:hover {
+    border-color: rgba(246, 223, 169, 0.50);
+    color: #fff9ed;
   }
   .mini-pop-tab.active {
-    background: linear-gradient(135deg, #38bdf8, #818cf8);
-    color: #061022;
-    border-color: transparent;
+    background: linear-gradient(135deg, #f8e4b8 0%, #e0b672 55%, #c79552 100%);
+    color: #1c1206;
+    font-weight: 700;
+    border-color: rgba(255, 246, 220, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62);
   }
   #desk-mini-popover-body {
     flex: 1;
@@ -749,45 +854,60 @@
 <div id="pet-hitbox"></div>
 <div id="speech-bubble">呜嘿嘿～我们的🏠温馨小窝和🏡后花园建好啦！点顶部按钮带我去种花、在木栈桥钓鱼养进小窝鱼缸吧！</div>
 
-<!-- Cycle-2 Bottom-Right Ultra-Mini 30x30px Launcher & Expandable Quick Capsule -->
+<!-- Cycle-2 Bottom-Right 32x32px Obsidian-Champagne Jewel Medallion & Bespoke SVG Liquid-Glass Capsule -->
 <div id="desk-mini-dock-zone">
   <div id="desk-mini-capsule">
     <div class="mini-cap-row">
-      <button class="mini-cap-btn char-pill active" id="mini-char-whale" onclick="window.PET.switchChar('whale')" title="切换陪伴角色：小蓝鲸·汐汐">🐳汐汐</button>
-      <button class="mini-cap-btn char-pill" id="mini-char-cat" onclick="window.PET.switchChar('cat')" title="切换陪伴角色：小橘猫·奶橘">🐱奶橘</button>
-      <button class="mini-cap-btn char-pill" id="mini-char-fox" onclick="window.PET.switchChar('fox')" title="切换陪伴角色：小雪狐·雪团">🦊雪团</button>
-      <span style="width:1px;height:14px;background:rgba(148,163,184,0.28);margin:0 1px;"></span>
-      <button class="mini-cap-btn" id="mini-btn-swing" style="border-color:rgba(251,191,36,0.52);color:#fde68a;" onclick="window.PET.cycleSwingTheme()" title="一键切换坐秋千主题（圣诞 / 本命色系[星海·万圣·极光] / 森系花藤 / 下秋千）">🎠秋千</button>
+      <button class="mini-cap-btn char-pill active" id="mini-char-whale" onclick="window.PET.switchChar('whale')" title="切换陪伴角色：小蓝鲸·汐汐"><span class="lux-avatar"><img src="./assets_clean/whale_idle.png?v=15" alt="" /></span>汐汐</button>
+      <button class="mini-cap-btn char-pill" id="mini-char-cat" onclick="window.PET.switchChar('cat')" title="切换陪伴角色：小橘猫·奶橘"><span class="lux-avatar"><img src="./assets_clean/cat_idle.png?v=15" alt="" /></span>奶橘</button>
+      <button class="mini-cap-btn char-pill" id="mini-char-fox" onclick="window.PET.switchChar('fox')" title="切换陪伴角色：小雪狐·雪团"><span class="lux-avatar"><img src="./assets_clean/fox_idle.png?v=15" alt="" /></span>雪团</button>
+      <span style="width:1px;height:14px;background:rgba(240,208,148,0.28);margin:0 1px;"></span>
+      <button class="mini-cap-btn" id="mini-btn-swing" style="border-color:rgba(243,207,138,0.52);color:#f7dfa9;" onclick="window.PET.cycleSwingTheme()" title="一键切换坐秋千主题（圣诞 / 本命色系 / 森系花藤 / 下秋千）"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M4 2.5v8.5M12 2.5v8.5M2.8 11h10.4M8 2.2l.8 1.5 1.6.3-1.2 1.1.3 1.6L8 5.9l-1.5.8.3-1.6L5.6 4l1.6-.3z"/></svg><span id="mini-swing-lbl">秋千</span></button>
       <button class="mini-cap-btn" id="mini-btn-size" onclick="window.PET.toggleMiniSizeTier()" title="切换 S / M 微缩角色档位">M档</button>
-      <button class="mini-cap-btn" id="mini-btn-mute" onclick="window.PET.toggleMute()" title="静音开关">🔊</button>
-      <button class="mini-cap-btn" onclick="window.PET.openFullNestFromMini()" title="在浏览器大窗口打开完整温馨小窝与后花园">⤢大屏</button>
+      <button class="mini-cap-btn" id="mini-btn-mute" onclick="window.PET.toggleMute()" title="静音开关"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M3 6.2h2.4L9 3.4v9.2L5.4 9.8H3z"/><path d="M11.4 5.5a3.6 3.6 0 0 1 0 5M13.2 3.8a6 6 0 0 1 0 8.4"/></svg></button>
+      <button class="mini-cap-btn" onclick="window.PET.openFullNestFromMini()" title="在浏览器大窗口打开完整温馨小窝与后花园"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M9.8 2.8h3.4v3.4M13.2 2.8L8.6 7.4M6.2 13.2H2.8V9.8M2.8 13.2l4.6-4.6"/></svg>大屏</button>
     </div>
     <div class="mini-cap-row">
-      <button class="mini-cap-btn" style="border-color:rgba(52,211,153,0.58);color:#a7f3d0;" onclick="window.PET.openAssistantCommandBar()" title="语音唤醒“你好汐汐”与桌面快捷助手 (Option+Space / Alt+Space)">🎙️助手</button>
-      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('minigames')" title="东北红十·川麻·山西扣点与休闲棋牌">♟️棋牌</button>
-      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('quiz')" title="253题动物冷知识快答">🧠快答</button>
-      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('codex')" title="萌爪治愈收集手账">📖手账</button>
-      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('ambient')" title="三轨离线白噪音">🎧白噪</button>
-      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('world')" title="坐秋千主题装扮/角落小地景/换头饰/喂饭">🎠装扮</button>
+      <button class="mini-cap-btn" style="border-color:rgba(156,228,199,0.48);color:#d7f7e9;" onclick="window.PET.openAssistantCommandBar()" title="语音唤醒“你好汐汐”与桌面快捷助手 (Option+Space / Alt+Space)"><svg class="lux-ico" viewBox="0 0 16 16"><rect x="5.6" y="2.2" width="4.8" height="7.4" rx="2.4"/><path d="M3.6 8.2a4.4 4.4 0 0 0 8.8 0M8 12.6v1.6"/></svg>助手</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('minigames')" title="东北红十·川麻·山西扣点与休闲棋牌"><svg class="lux-ico" viewBox="0 0 16 16"><rect x="2.6" y="2.4" width="8.2" height="11" rx="1.8"/><path d="M12.2 4.4l1.6.5-2.2 8.6-2-.5"/><path d="M6.7 6.1L8.3 8 6.7 9.9 5.1 8z"/></svg>棋牌</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('quiz')" title="253题动物冷知识快答"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M8 2.2l1.3 3.4 3.5 1.3-3.5 1.3L8 11.6 6.7 8.2 3.2 6.9l3.5-1.3z"/><path d="M12.6 11.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg>快答</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('codex')" title="萌爪治愈收集手账"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M3.2 3.2h4.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.3 1.3 0 0 0-1.3-1.3H3.2zM12.8 3.2H8.6A1.6 1.6 0 0 0 7 4.8v8.2a1.3 1.3 0 0 1 1.3-1.3h4.5z"/></svg>手账</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('ambient')" title="三轨离线白噪音"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M2.6 8.5v-1M5.3 10.8V5.2M8 12.6V3.4M10.7 10.6V5.4M13.4 8.8V7.2"/></svg>白噪</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('world')" title="坐秋千主题装扮/角落小地景/换头饰/喂饭"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M11.6 3.2a4.6 4.6 0 1 0 1.4 7.8 3.8 3.8 0 0 1-1.4-7.8z"/><circle cx="11.8" cy="5.4" r="1"/></svg>装扮</button>
     </div>
   </div>
-  <button id="desk-mini-launcher" title="点击展开菜单 / 再次点击立即收起" aria-label="喵爪桌伴右下角小图标">🐾</button>
+  <button id="desk-mini-launcher" title="点击展开轻奢菜单 / 再次点击即刻收起" aria-label="喵爪桌伴右下角徽章">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="pawChampagneGrad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#FFF3D1"/>
+          <stop offset="52%" stop-color="#E5BC76"/>
+          <stop offset="100%" stop-color="#C28E46"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="12" cy="15.4" rx="4.7" ry="3.8" fill="url(#pawChampagneGrad)"/>
+      <circle cx="6.3" cy="10.4" r="1.95" fill="url(#pawChampagneGrad)"/>
+      <circle cx="9.9" cy="7.5" r="2.05" fill="url(#pawChampagneGrad)"/>
+      <circle cx="14.2" cy="7.5" r="2.05" fill="url(#pawChampagneGrad)"/>
+      <circle cx="17.7" cy="10.4" r="1.95" fill="url(#pawChampagneGrad)"/>
+    </svg>
+  </button>
 </div>
 
-<!-- Cycle-2 Bottom-Right Non-Intrusive Compact Popover (<= 400x454, embeds 380x420 iframe) -->
+<!-- Cycle-2 Bottom-Right Non-Intrusive Compact Popover (<= 400x458, Apple Liquid Glass × Champagne Rim) -->
 <div id="desk-mini-popover" role="dialog" aria-label="喵爪桌伴右下角轻浮窗">
   <div class="mini-pop-head">
     <div class="mini-pop-tabs">
-      <button class="mini-pop-tab" id="mp-tab-assistant" onclick="window.PET.openMiniPopover('assistant')">🎙️助手</button>
-      <button class="mini-pop-tab active" id="mp-tab-minigames" onclick="window.PET.openMiniPopover('minigames')">♟️棋牌</button>
-      <button class="mini-pop-tab" id="mp-tab-quiz" onclick="window.PET.openMiniPopover('quiz')">🧠快答</button>
-      <button class="mini-pop-tab" id="mp-tab-codex" onclick="window.PET.openMiniPopover('codex')">📖手账</button>
-      <button class="mini-pop-tab" id="mp-tab-ambient" onclick="window.PET.openMiniPopover('ambient')">🎧白噪</button>
-      <button class="mini-pop-tab" id="mp-tab-world" onclick="window.PET.openMiniPopover('world')">🎠装扮</button>
+      <button class="mini-pop-tab" id="mp-tab-assistant" onclick="window.PET.openMiniPopover('assistant')"><svg class="lux-ico" viewBox="0 0 16 16"><rect x="5.6" y="2.2" width="4.8" height="7.4" rx="2.4"/><path d="M3.6 8.2a4.4 4.4 0 0 0 8.8 0M8 12.6v1.6"/></svg>助手</button>
+      <button class="mini-pop-tab active" id="mp-tab-minigames" onclick="window.PET.openMiniPopover('minigames')"><svg class="lux-ico" viewBox="0 0 16 16"><rect x="2.6" y="2.4" width="8.2" height="11" rx="1.8"/><path d="M6.7 6.1L8.3 8 6.7 9.9 5.1 8z"/></svg>棋牌</button>
+      <button class="mini-pop-tab" id="mp-tab-quiz" onclick="window.PET.openMiniPopover('quiz')"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M8 2.4l1.3 3.3 3.3 1.3-3.3 1.3L8 11.6 6.7 8.3 3.4 7l3.3-1.3z"/></svg>快答</button>
+      <button class="mini-pop-tab" id="mp-tab-codex" onclick="window.PET.openMiniPopover('codex')"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M3.2 3.2h4.2a1.6 1.6 0 0 1 1.6 1.6v8.2a1.3 1.3 0 0 0-1.3-1.3H3.2zM12.8 3.2H8.6A1.6 1.6 0 0 0 7 4.8v8.2a1.3 1.3 0 0 1 1.3-1.3h4.5z"/></svg>手账</button>
+      <button class="mini-pop-tab" id="mp-tab-ambient" onclick="window.PET.openMiniPopover('ambient')"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M2.8 8.5v-1M5.4 10.6V5.4M8 12.4V3.6M10.6 10.6V5.4M13.2 8.5v-1"/></svg>白噪</button>
+      <button class="mini-pop-tab" id="mp-tab-world" onclick="window.PET.openMiniPopover('world')"><svg class="lux-ico" viewBox="0 0 16 16"><path d="M4 2.5v8.5M12 2.5v8.5M2.8 11h10.4M8 3l.8 1.5 1.6.3-1.2 1.1.3 1.5L8 6.6l-1.5.8.3-1.5L5.6 4.8l1.6-.3z"/></svg>装扮</button>
     </div>
     <div style="display:inline-flex;align-items:center;gap:4px;">
-      <button class="mini-pop-tab" id="mp-open-full-game-btn" style="display:none;color:#6ee7b7;" onclick="window.PET.openActiveMiniGameFullscreen()" title="在浏览器独立大窗口全屏搓麻">⤢大屏搓麻</button>
-      <button class="mini-pop-tab" id="mp-back-list-btn" style="display:none;color:#fde68a;" onclick="window.PET.exitMiniPopoverIframe()">←列表</button>
+      <button class="mini-pop-tab" id="mp-open-full-game-btn" style="display:none;color:#a7f3d0;" onclick="window.PET.openActiveMiniGameFullscreen()" title="在浏览器独立大窗口全屏搓麻">⤢全屏</button>
+      <button class="mini-pop-tab" id="mp-back-list-btn" style="display:none;color:#f6dfa9;" onclick="window.PET.exitMiniPopoverIframe()">←列表</button>
       <button class="mini-pop-tab" onclick="window.PET.closeMiniPopover()" title="收起浮窗 (Esc)">✕</button>
     </div>
   </div>
@@ -1101,6 +1221,302 @@ let swingPhys = {
   lastPushTs: 0
 };
 
+// ================= v1.5.0 Live2D-Grade Zone-Protected FFD, Calibrated Eyelid Blink & Chroma-Safe Lamp Glow =================
+const LIVE2D_SWING_ANCHORS = {
+  swing_whale_xmas:    { u_eye_l: 0.3141, u_eye_r: 0.5192, v_eye: 0.4625, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [252, 233, 216], glow_rgb: [255, 224, 146], glow_pts: [[0.1827, 0.125], [0.4231, 0.1308], [0.6635, 0.1615]] },
+  swing_cat_xmas:      { u_eye_l: 0.3533, u_eye_r: 0.5550, v_eye: 0.4788, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [251, 233, 206], glow_rgb: [255, 222, 140], glow_pts: [[0.2633, 0.3269], [0.4433, 0.155], [0.6433, 0.3327]] },
+  swing_fox_xmas:      { u_eye_l: 0.3442, u_eye_r: 0.5325, v_eye: 0.4865, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [245, 214, 206], glow_rgb: [255, 226, 152], glow_pts: [[0.2045, 0.2865], [0.4123, 0.1558], [0.6526, 0.3308]] },
+  swing_whale_floral:  { u_eye_l: 0.3265, u_eye_r: 0.5408, v_eye: 0.4611, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [252, 234, 219], glow_rgb: [255, 218, 228], glow_pts: [[0.1456, 0.1423], [0.4082, 0.1158], [0.7181, 0.1277]] },
+  swing_cat_floral:    { u_eye_l: 0.3548, u_eye_r: 0.5771, v_eye: 0.4712, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [252, 227, 203], glow_rgb: [255, 222, 214], glow_pts: [[0.1885, 0.1515], [0.4465, 0.1269], [0.7434, 0.1646]] },
+  swing_fox_floral:    { u_eye_l: 0.3208, u_eye_r: 0.5252, v_eye: 0.4764, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [247, 215, 209], glow_rgb: [255, 222, 235], glow_pts: [[0.1735, 0.1500], [0.4057, 0.1231], [0.6698, 0.1304]] },
+  swing_whale_ocean:   { u_eye_l: 0.3449, u_eye_r: 0.5470, v_eye: 0.4904, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [244, 215, 204], glow_rgb: [176, 238, 255], glow_pts: [[0.1624, 0.2865], [0.4350, 0.1212], [0.6911, 0.2612]] },
+  swing_cat_halloween: { u_eye_l: 0.3581, u_eye_r: 0.5613, v_eye: 0.4798, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [251, 232, 206], glow_rgb: [255, 198, 108], glow_pts: [[0.1626, 0.2642], [0.4484, 0.1296], [0.7300, 0.2581]] },
+  swing_fox_aurora:    { u_eye_l: 0.3700, u_eye_r: 0.5700, v_eye: 0.5077, eye_rx: 0.068, eye_ry: 0.036, skin_rgb: [246, 215, 209], glow_rgb: [224, 210, 255], glow_pts: [[0.2233, 0.2885], [0.4567, 0.1342], [0.6933, 0.2677]] }
+};
+
+const LIVE2D_IDLE_ANCHORS = {
+  whale: { u_eye_l: 0.3233, u_eye_r: 0.5567, v_eye: 0.3621, eye_rx: 0.076, eye_ry: 0.043, skin_rgb: [254, 238, 225] },
+  cat:   { u_eye_l: 0.3356, u_eye_r: 0.5966, v_eye: 0.3785, eye_rx: 0.077, eye_ry: 0.046, skin_rgb: [254, 233, 215] },
+  fox:   { u_eye_l: 0.3016, u_eye_r: 0.5326, v_eye: 0.3704, eye_rx: 0.076, eye_ry: 0.043, skin_rgb: [254, 238, 226] }
+};
+
+const isWinChromaRuntime = new URLSearchParams(window.location.search).get('winchroma') === '1';
+const liveSwingCanvas = document.createElement('canvas');
+const liveSwingCtx = liveSwingCanvas.getContext('2d');
+const liveMaskCanvas = document.createElement('canvas');
+const liveMaskCtx = liveMaskCanvas.getContext('2d');
+
+let liveBlink = {
+  nextBlinkAt: 2.2,
+  blinkStartAt: -1,
+  blinkDur: 0.15,
+  pendingDouble: false,
+  happyWinkUntil: 0
+};
+
+function triggerHappySmileBlink(durSec = 0.28) {
+  liveBlink.happyWinkUntil = (performance.now() / 1000) + durSec;
+}
+
+function evalNaturalBlinkAmount(tSec) {
+  if (miniMicroSleeping) return 0;
+  if (tSec < liveBlink.happyWinkUntil) {
+    const rem = (liveBlink.happyWinkUntil - tSec) / 0.28;
+    return Math.sin(Math.min(1, Math.max(0, rem)) * Math.PI);
+  }
+  if (liveBlink.blinkStartAt < 0 && tSec >= liveBlink.nextBlinkAt) {
+    liveBlink.blinkStartAt = tSec;
+    liveBlink.blinkDur = 0.145;
+  }
+  if (liveBlink.blinkStartAt >= 0) {
+    const u = (tSec - liveBlink.blinkStartAt) / liveBlink.blinkDur;
+    if (u <= 1.0) {
+      return Math.sin(u * Math.PI);
+    }
+    liveBlink.blinkStartAt = -1;
+    if (liveBlink.pendingDouble) {
+      liveBlink.pendingDouble = false;
+      liveBlink.nextBlinkAt = tSec + 0.11;
+    } else {
+      liveBlink.pendingDouble = Math.random() < 0.22;
+      liveBlink.nextBlinkAt = tSec + (liveBlink.pendingDouble ? 0.12 : (3.2 + Math.random() * 2.6));
+    }
+  }
+  return 0;
+}
+
+function composeLive2DSwingBuffer(swIm, spKey, t, velNorm, blinkAmt) {
+  const sw = swIm.naturalWidth, sh = swIm.naturalHeight;
+  const padX = 22;
+  const bw = sw + padX * 2, bh = sh;
+  if (liveSwingCanvas.width !== bw || liveSwingCanvas.height !== bh) {
+    liveSwingCanvas.width = bw;
+    liveSwingCanvas.height = bh;
+  } else {
+    liveSwingCtx.clearRect(0, 0, bw, bh);
+  }
+  const anc = LIVE2D_SWING_ANCHORS[spKey] || LIVE2D_SWING_ANCHORS.swing_whale_xmas;
+
+  // 1. Zone-Protected 22-Strip Soft Secondary Motion (G4 Winner m4: 0% head/beam shear, fluid dangling feet & tail lag!)
+  if (miniMicroSleeping) {
+    liveSwingCtx.drawImage(swIm, padX, 0);
+  } else {
+    const strips = 22;
+    const breathWave = Math.sin(t * 2.15);
+    for (let s = 0; s < strips; s++) {
+      const sy0 = Math.round((s * sh) / strips);
+      const sy1 = Math.round(((s + 1) * sh) / strips);
+      const segH = sy1 - sy0;
+      if (segH <= 0) continue;
+      const vMid = ((sy0 + sy1) * 0.5) / sh;
+      let dx = 0, dy = 0;
+      if (vMid > 0.55) {
+        const uLow = (vMid - 0.55) / 0.45;
+        const lagCurve = Math.pow(uLow, 1.65);
+        const breezeTail = Math.sin(t * 2.35 - uLow * 1.4) * 1.6 * lagCurve;
+        dx = -8.6 * lagCurve * velNorm + breezeTail;
+        dy = -1.4 * Math.sin(uLow * Math.PI) * breathWave;
+      } else if (vMid > 0.44) {
+        const uChest = (vMid - 0.44) / 0.11;
+        dy = -0.9 * Math.sin(uChest * Math.PI) * breathWave;
+      }
+      liveSwingCtx.drawImage(swIm, 0, sy0, sw, segH, padX + dx, sy0 + dy, sw, segH);
+    }
+  }
+
+  // 2. Skin-Matched Natural Curved Eyelid Blink strictly clipped to character silhouette (destination-in)
+  if (blinkAmt > 0.06) {
+    if (liveMaskCanvas.width !== bw || liveMaskCanvas.height !== bh) {
+      liveMaskCanvas.width = bw;
+      liveMaskCanvas.height = bh;
+    } else {
+      liveMaskCtx.clearRect(0, 0, bw, bh);
+    }
+    const [sr, sg, sb] = anc.skin_rgb;
+    const rx = anc.eye_rx * sw;
+    const ry = anc.eye_ry * sh * blinkAmt;
+    const cy = anc.v_eye * sh;
+    liveMaskCtx.fillStyle = `rgb(${sr}, ${sg}, ${sb})`;
+    for (const uEye of [anc.u_eye_l, anc.u_eye_r]) {
+      const cx = padX + uEye * sw;
+      liveMaskCtx.beginPath();
+      liveMaskCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      liveMaskCtx.fill();
+    }
+    liveMaskCtx.strokeStyle = 'rgba(68, 43, 37, 0.92)';
+    liveMaskCtx.lineWidth = Math.max(1.8, sw * 0.0085);
+    liveMaskCtx.lineCap = 'round';
+    for (const uEye of [anc.u_eye_l, anc.u_eye_r]) {
+      const cx = padX + uEye * sw;
+      liveMaskCtx.beginPath();
+      liveMaskCtx.arc(cx, cy - ry * 0.12, rx * 0.86, 0.16 * Math.PI, 0.84 * Math.PI);
+      liveMaskCtx.stroke();
+    }
+    liveMaskCtx.globalCompositeOperation = 'destination-in';
+    liveMaskCtx.drawImage(liveSwingCanvas, 0, 0);
+    liveMaskCtx.globalCompositeOperation = 'source-over';
+    liveSwingCtx.drawImage(liveMaskCanvas, 0, 0);
+  }
+
+  // 3. Inner-Masked Warm Garland / Lantern / Crystal Breathing Glow (source-atop -> 0% Windows #010302 outer halo!)
+  if (!miniMicroSleeping && anc.glow_pts) {
+    const pulse = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * 2.55));
+    const [gr, gg, gb] = anc.glow_rgb || [255, 224, 152];
+    liveSwingCtx.save();
+    liveSwingCtx.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < anc.glow_pts.length; i++) {
+      const [gu, gv] = anc.glow_pts[i];
+      const lp = 0.55 + 0.45 * Math.sin(t * 2.6 + i * 1.4);
+      const gx = padX + gu * sw;
+      const gy = gv * sh;
+      const rad = sw * 0.15;
+      const rg = liveSwingCtx.createRadialGradient(gx, gy, 1, gx, gy, rad);
+      rg.addColorStop(0, `rgba(${gr}, ${gg}, ${gb}, ${(0.44 * pulse * lp).toFixed(3)})`);
+      rg.addColorStop(0.55, `rgba(${gr}, ${gg}, ${gb}, ${(0.18 * pulse * lp).toFixed(3)})`);
+      rg.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, 0)`);
+      liveSwingCtx.fillStyle = rg;
+      liveSwingCtx.beginPath();
+      liveSwingCtx.arc(gx, gy, rad, 0, Math.PI * 2);
+      liveSwingCtx.fill();
+    }
+    liveSwingCtx.restore();
+  }
+  return { canvas: liveSwingCanvas, padX, sw, sh };
+}
+
+function drawCelestialSwingClasp(ctx, ax, ay, sc) {
+  ctx.save();
+  ctx.translate(ax, ay);
+  // Silk golden tether stem ascending softly to top suspension pin
+  ctx.strokeStyle = '#e7c17a';
+  ctx.lineWidth = Math.max(1.4, 2.0 * sc);
+  ctx.beginPath();
+  ctx.moveTo(0, -13 * sc);
+  ctx.lineTo(0, 2 * sc);
+  ctx.stroke();
+
+  // Champagne-gold ring clasp with dark obsidian jewel center
+  ctx.fillStyle = '#141c2e';
+  ctx.strokeStyle = '#f6dfa6';
+  ctx.lineWidth = Math.max(1.4, 1.9 * sc);
+  ctx.beginPath();
+  ctx.arc(0, -5.5 * sc, 5.2 * sc, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Crisp 4-point champagne star crest above clasp
+  const sr = 4.6 * sc;
+  ctx.fillStyle = '#fff3cf';
+  ctx.beginPath();
+  ctx.moveTo(0, -13.5 * sc - sr);
+  ctx.lineTo(1.3 * sc, -13.5 * sc - 1.3 * sc);
+  ctx.lineTo(sr, -13.5 * sc);
+  ctx.lineTo(1.3 * sc, -13.5 * sc + 1.3 * sc);
+  ctx.lineTo(0, -13.5 * sc + sr);
+  ctx.lineTo(-1.3 * sc, -13.5 * sc + 1.3 * sc);
+  ctx.lineTo(-sr, -13.5 * sc);
+  ctx.lineTo(-1.3 * sc, -13.5 * sc - 1.3 * sc);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function spawnLuxurySwingSparkles(cfg, sgn = 1, count = 5) {
+  const themeKey = cfg ? cfg.themeKey : 'xmas';
+  const paletteByTheme = {
+    xmas:      [['star', '#fff1c9'], ['crystal', '#e0f2fe'], ['star', '#f5c77e']],
+    floral:    [['petal', '#fbcfe8'], ['star', '#fef3c7'], ['petal', '#fde2e4']],
+    ocean:     [['pearl', '#bae6fd'], ['star', '#fef3c7'], ['pearl', '#a5f3fc']],
+    halloween: [['star', '#fde68a'], ['petal', '#fdba74'], ['star', '#f5d0fe']],
+    aurora:    [['crystal', '#e9d5ff'], ['star', '#e0f2fe'], ['crystal', '#fbcfe8']]
+  };
+  const pal = paletteByTheme[themeKey] || paletteByTheme.xmas;
+  const sideSpan = P.isMiniMode ? 50 : 86;
+  for (let i = 0; i < count; i++) {
+    const side = (i % 2 === 0 ? 1 : -1);
+    const [kind, color] = pal[i % pal.length];
+    P.trails.push({
+      x: P.xPx + side * (sideSpan * (0.48 + Math.random() * 0.52)),
+      y: P.yPx - (P.isMiniMode ? 62 : 114) + (Math.random() - 0.5) * 34,
+      vx: sgn * (10 + Math.random() * 16) + side * 7,
+      vy: -11 - Math.random() * 14,
+      life: 0.96,
+      luxKind: kind,
+      luxColor: color,
+      luxSize: (P.isMiniMode ? 3.8 : 5.6) * (0.82 + Math.random() * 0.42),
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 2.2
+    });
+  }
+}
+
+function drawLuxuryVectorParticle(ctx, p) {
+  const r = p.luxSize || 4.5;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rot || 0);
+  // Windows #010302 Color-Key Rule: use crisp high-alpha jewel particles (>=0.95) and scale down instead of fading alpha!
+  if (isWinChromaRuntime) {
+    const sc = Math.max(0.25, Math.min(1, p.life * 1.15));
+    ctx.scale(sc, sc);
+    ctx.globalAlpha = 0.98;
+  } else {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+    // Soft champagne bokeh halo on native Alpha windows (macOS / Web)
+    const rg = ctx.createRadialGradient(0, 0, 0.4, 0, 0, r * 2.1);
+    rg.addColorStop(0, p.luxColor || '#fff2cc');
+    rg.addColorStop(1, 'rgba(255, 242, 204, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = p.luxColor || '#fff3d1';
+  ctx.strokeStyle = p.luxColor || '#fff3d1';
+  if (p.luxKind === 'petal') {
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.15);
+    ctx.bezierCurveTo(r * 0.95, -r * 0.45, r * 0.85, r * 0.85, 0, r * 1.15);
+    ctx.bezierCurveTo(-r * 0.85, r * 0.85, -r * 0.95, -r * 0.45, 0, -r * 1.15);
+    ctx.fill();
+  } else if (p.luxKind === 'crystal') {
+    ctx.lineWidth = 1.25;
+    for (let k = 0; k < 3; k++) {
+      ctx.save();
+      ctx.rotate((k * Math.PI) / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.1);
+      ctx.lineTo(0, r * 1.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (p.luxKind === 'pearl') {
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-r * 0.26, -r * 0.26, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // 4-point diamond champagne starlight
+    const ir = r * 0.26;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.25);
+    ctx.lineTo(ir, -ir);
+    ctx.lineTo(r * 1.25, 0);
+    ctx.lineTo(ir, ir);
+    ctx.lineTo(0, r * 1.25);
+    ctx.lineTo(-ir, ir);
+    ctx.lineTo(-r * 1.25, 0);
+    ctx.lineTo(-ir, -ir);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function pushSwingImpulse(dir = 0) {
   if (!isSwingActive()) return false;
   wakeMiniMicroSleep();
@@ -1111,22 +1527,11 @@ function pushSwingImpulse(dir = 0) {
     swingPhys.angleRad += sgn * 0.085;
   }
   swingPhys.lastPushTs = performance.now();
-  P.squashX = 1.08;
-  P.squashY = 0.94;
-  chime(587.33, 880.0, 0.16, 'sine', 0.08);
-  const emos = cfg ? cfg.particles : ['✨', '✧'];
-  const sideSpan = P.isMiniMode ? 48 : 82;
-  for (let i = 0; i < 4; i++) {
-    const side = (i % 2 === 0 ? 1 : -1);
-    P.trails.push({
-      x: P.xPx + side * (sideSpan * (0.55 + Math.random() * 0.45)),
-      y: P.yPx - (P.isMiniMode ? 58 : 108) + (Math.random() - 0.5) * 24,
-      vx: sgn * (12 + Math.random() * 18) + side * 8,
-      vy: -14 - Math.random() * 16,
-      life: 0.78,
-      sym: emos[i % emos.length]
-    });
-  }
+  triggerHappySmileBlink(0.28);
+  P.squashX = 1.06;
+  P.squashY = 0.95;
+  chime(587.33, 880.0, 0.16, 'sine', 0.075);
+  spawnLuxurySwingSparkles(cfg, sgn, 5);
   return true;
 }
 
@@ -1814,9 +2219,14 @@ setInterval(saveGameState, 6000);
 function say(txt, dur = 4.5) {
   if (suppressAudioAndToastForSelfTest) return;
   bubble.textContent = txt;
-  bubble.style.borderColor = CHARS[P.charId].bubbleBorder;
+  const luxRimByChar = {
+    whale: 'rgba(186, 222, 252, 0.54)',
+    cat:   'rgba(246, 208, 146, 0.58)',
+    fox:   'rgba(226, 206, 252, 0.54)'
+  };
+  bubble.style.borderColor = luxRimByChar[P.charId] || 'rgba(242, 211, 152, 0.52)';
   bubble.style.opacity = '1';
-  P.bubbleTimer = P.isMiniMode ? Math.min(2.8, dur) : dur;
+  P.bubbleTimer = P.isMiniMode ? Math.min(2.9, dur) : dur;
 }
 
 function addLove(v) {
@@ -1869,8 +2279,10 @@ function syncTopHUD() {
       : '当前：站立巡航模式';
   }
   const miniSwBtn = document.getElementById('mini-btn-swing');
+  const miniSwLbl = document.getElementById('mini-swing-lbl');
   if (miniSwBtn) {
-    miniSwBtn.textContent = activeSwing ? activeSwing.shortLabel : '🎠秋千';
+    const cleanShort = activeSwing ? activeSwing.shortLabel.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '') : '秋千';
+    if (miniSwLbl) miniSwLbl.textContent = cleanShort;
     miniSwBtn.classList.toggle('active', Boolean(activeSwing));
   }
   renderSceneSubHUD();
@@ -1965,7 +2377,7 @@ function getSceneFloorBounds() {
       ? (P.miniSizeTier === 'S' ? 96 : 112)
       : (P.miniSizeTier === 'S' ? 78 : 92);
     const floorLift = (typeof miniCapsuleOpen !== 'undefined' && miniCapsuleOpen)
-      ? 82
+      ? 96
       : (swingOn ? 24 : 18);
     return {
       xMin: Math.max(96, PW - 166),
@@ -3078,6 +3490,7 @@ window.addEventListener('mouseup', () => {
 });
 
 function patHead() {
+  triggerHappySmileBlink(0.30);
   if (isSwingActive()) {
     const cfg = resolveActiveSwingConfig();
     pushSwingImpulse(0);
@@ -3627,71 +4040,85 @@ function getFastBootIdleSprite(cid) {
 
 function drawForegroundFX(t, sceneCharScale) {
   fxCtx.clearRect(0, 0, PW, PH);
+  const blinkAmt = evalNaturalBlinkAmount(t);
 
-  // 0A. Desktop Swing Dress-Up Layer (Stationary Optional Corner Ground Vignette + Pendulum Seated Character Swing!)
+  // 0A. Live2D-Grade Desktop Swing Dress-Up Layer (Stationary Glowing Ground + Celestial Clasp + Breathing/Blinking/Secondary-Sway Swing!)
   const swingCfg = isSwingActive() ? resolveActiveSwingConfig() : null;
   if (swingCfg) {
     const swIm = getSwingSpriteImage(swingCfg.spriteKey);
     const gndIm = P.swingGroundOn ? getSwingSpriteImage(swingCfg.groundKey) : null;
     const swingH = 236 * sceneCharScale;
-    const ambientRad = miniMicroSleeping ? 0 : (Math.sin(t * 1.65) * 0.048); // gentle ±2.75° breeze
+    const ambientRad = miniMicroSleeping ? 0 : (Math.sin(t * 1.65) * 0.048);
+    const ambientVel = miniMicroSleeping ? 0 : (Math.cos(t * 1.65) * 0.048 * 1.65);
     const totalRad = THREE.MathUtils.clamp(ambientRad + swingPhys.angleRad, -0.262, 0.262);
+    const velNorm = THREE.MathUtils.clamp((ambientVel + swingPhys.velRad) / 0.85, -1.0, 1.0);
+    // Subtle 2.5D fore-aft depth breathing scale
+    const depthBreath = miniMicroSleeping ? 1.0 : (1.0 + 0.013 * Math.sin(t * 1.65 + 0.75));
 
     // Layer 0: Stationary Corner Ground Vignette (never rotates with the swing!)
     if (P.swingGroundOn && gndIm && gndIm.complete && gndIm.naturalWidth > 0) {
       const gw = swingH * 1.12;
       const gh = gw * (gndIm.naturalHeight / gndIm.naturalWidth);
+      const gx0 = P.xPx - gw * 0.5;
+      const gy0 = P.yPx - gh * 0.72 + 10 * sceneCharScale;
       fxCtx.save();
-      fxCtx.drawImage(gndIm, P.xPx - gw * 0.5, P.yPx - gh * 0.72 + 10 * sceneCharScale, gw, gh);
+      fxCtx.drawImage(gndIm, gx0, gy0, gw, gh);
       fxCtx.restore();
     }
 
-    // Soft dynamic shadow shifting horizontally beneath swinging seat
+    // Soft dynamic shadow shifting horizontally & breathing with fore-aft depth beneath swinging seat
     const shadowShiftX = Math.sin(totalRad) * (swingH * 0.44);
     fxCtx.save();
-    fxCtx.fillStyle = 'rgba(6, 12, 24, 0.28)';
-    fxCtx.beginPath();
-    fxCtx.ellipse(P.xPx + shadowShiftX, P.yPx - 3 * sceneCharScale, 42 * sceneCharScale, 6.5 * sceneCharScale, 0, 0, Math.PI * 2);
-    fxCtx.fill();
+    fxCtx.fillStyle = isWinChromaRuntime ? 'rgba(12, 18, 32, 0.92)' : 'rgba(8, 13, 25, 0.30)';
+    if (!isWinChromaRuntime) {
+      fxCtx.beginPath();
+      fxCtx.ellipse(
+        P.xPx + shadowShiftX,
+        P.yPx - 3 * sceneCharScale,
+        42 * sceneCharScale * (2.0 - depthBreath),
+        6.2 * sceneCharScale,
+        0, 0, Math.PI * 2
+      );
+      fxCtx.fill();
+    }
     fxCtx.restore();
 
-    // Layer 1: High-Art Watercolor Seated Character Swing rotating strictly around measured top suspension cord (u_pivot, v_pivot)
+    // Layer 1: Live2D-Grade Zone-FFD + Natural Eyelid Blink + Inner-Masked Warm Lamp Glow Swing Sprite
     if (swIm && swIm.complete && swIm.naturalWidth > 0) {
-      const swingW = swingH * (swIm.naturalWidth / swIm.naturalHeight);
+      const comp = composeLive2DSwingBuffer(swIm, swingCfg.spriteKey, t, velNorm, blinkAmt);
+      const scaleToScreen = swingH / comp.sh;
+      const drawBufW = comp.canvas.width * scaleToScreen;
+      const drawPadX = comp.padX * scaleToScreen;
+      const swingW = comp.sw * scaleToScreen;
       const [uPiv, vPiv] = SWING_PIVOTS[swingCfg.spriteKey] || [0.44, 0.034];
       const topAnchorX = P.xPx;
-      const topAnchorY = P.yPx - swingH + 4 * sceneCharScale;
+      const topAnchorY = P.yPx - swingH + 8 * sceneCharScale;
+
       fxCtx.save();
       fxCtx.translate(topAnchorX, topAnchorY);
       fxCtx.rotate(totalRad);
-      fxCtx.scale(P.squashX, P.squashY);
-      fxCtx.drawImage(swIm, -uPiv * swingW, -vPiv * swingH, swingW, swingH);
+      fxCtx.scale(P.squashX * depthBreath, P.squashY * depthBreath);
+      fxCtx.drawImage(comp.canvas, -uPiv * swingW - drawPadX, -vPiv * swingH, drawBufW, swingH);
       fxCtx.restore();
 
-      // Subtle ambient theme particles drifting occasionally when awake
-      if (!miniMicroSleeping && Math.random() < 0.035 && P.trails.length < 14) {
-        const emos = swingCfg.particles;
-        P.trails.push({
-          x: P.xPx + (Math.random() - 0.5) * swingW * 0.85,
-          y: topAnchorY + swingH * (0.18 + Math.random() * 0.42),
-          vx: (Math.random() - 0.5) * 14,
-          vy: 14 + Math.random() * 14,
-          life: 0.92,
-          sym: emos[Math.floor(Math.random() * emos.length)]
-        });
+      // Layer 2: Fixed Champagne-Gold Celestial Suspension Clasp anchoring the swing rope at top pivot
+      drawCelestialSwingClasp(fxCtx, topAnchorX, topAnchorY, sceneCharScale);
+
+      // Subtle luxury vector starlight & translucent petals drifting gently when awake
+      if (!miniMicroSleeping && Math.random() < 0.038 && P.trails.length < 12) {
+        spawnLuxurySwingSparkles(swingCfg, Math.sin(t) >= 0 ? 1 : -1, 1);
       }
     }
   } else if (!activeCharObj || (P.isMiniMode && isSoftwareWebGL)) {
-    // 0B. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes (or under software/GDI WebView2 mode)
+    // 0B. High-Art 2D Standing Character with Natural Eye-Blink & Soft Breathing (GDI / Fast-Boot Mode)
     const fbIm = getFastBootIdleSprite(P.charId);
     if (fbIm && fbIm.complete && fbIm.naturalWidth > 0) {
-      const breath = P.dragging ? 0 : Math.sin(t * 2.5) * 0.015;
+      const breath = P.dragging ? 0 : Math.sin(t * 2.4) * 0.014;
       const sx = P.squashX * (1 - breath * 0.4) * (P.facing < 0 ? -1 : 1);
       const sy = P.squashY * (1 + breath);
       const fh = 220 * sceneCharScale;
       const fw = fh * (fbIm.naturalWidth / fbIm.naturalHeight);
-      // Soft contact shadow under shoes (non-zero alpha dark charcoal != #010302 chroma key)
-      if (!P.dragging) {
+      if (!P.dragging && !isWinChromaRuntime) {
         fxCtx.save();
         fxCtx.fillStyle = 'rgba(6, 12, 24, 0.30)';
         fxCtx.beginPath();
@@ -3699,13 +4126,49 @@ function drawForegroundFX(t, sceneCharScale) {
         fxCtx.fill();
         fxCtx.restore();
       }
+      // Compose optional natural blink onto offscreen mask if blinking
+      let drawSource = fbIm;
+      if (blinkAmt > 0.06) {
+        const iw = fbIm.naturalWidth, ih = fbIm.naturalHeight;
+        if (liveSwingCanvas.width !== iw || liveSwingCanvas.height !== ih) {
+          liveSwingCanvas.width = iw; liveSwingCanvas.height = ih;
+        } else {
+          liveSwingCtx.clearRect(0, 0, iw, ih);
+        }
+        liveSwingCtx.drawImage(fbIm, 0, 0);
+        if (liveMaskCanvas.width !== iw || liveMaskCanvas.height !== ih) {
+          liveMaskCanvas.width = iw; liveMaskCanvas.height = ih;
+        } else {
+          liveMaskCtx.clearRect(0, 0, iw, ih);
+        }
+        const iAnc = LIVE2D_IDLE_ANCHORS[P.charId] || LIVE2D_IDLE_ANCHORS.whale;
+        const [sr, sg, sb] = iAnc.skin_rgb;
+        const rx = iAnc.eye_rx * iw, ry = iAnc.eye_ry * ih * blinkAmt, cy = iAnc.v_eye * ih;
+        liveMaskCtx.fillStyle = `rgb(${sr}, ${sg}, ${sb})`;
+        for (const uEye of [iAnc.u_eye_l, iAnc.u_eye_r]) {
+          liveMaskCtx.beginPath(); liveMaskCtx.ellipse(uEye * iw, cy, rx, ry, 0, 0, Math.PI * 2); liveMaskCtx.fill();
+        }
+        liveMaskCtx.strokeStyle = 'rgba(68, 43, 37, 0.92)';
+        liveMaskCtx.lineWidth = Math.max(1.8, iw * 0.0085);
+        liveMaskCtx.lineCap = 'round';
+        for (const uEye of [iAnc.u_eye_l, iAnc.u_eye_r]) {
+          liveMaskCtx.beginPath(); liveMaskCtx.arc(uEye * iw, cy - ry * 0.12, rx * 0.86, 0.16 * Math.PI, 0.84 * Math.PI); liveMaskCtx.stroke();
+        }
+        liveMaskCtx.globalCompositeOperation = 'destination-in';
+        liveMaskCtx.drawImage(liveSwingCanvas, 0, 0);
+        liveMaskCtx.globalCompositeOperation = 'source-over';
+        liveSwingCtx.drawImage(liveMaskCanvas, 0, 0);
+        drawSource = liveSwingCanvas;
+      }
       fxCtx.save();
       fxCtx.translate(P.xPx, P.yPx);
       if (P.dragging) fxCtx.rotate(Math.sin(t * 16) * 0.075);
       fxCtx.scale(sx, sy);
-      fxCtx.drawImage(fbIm, -fw * 0.5, -fh, fw, fh);
+      fxCtx.drawImage(drawSource, -fw * 0.5, -fh, fw, fh);
       fxCtx.restore();
     }
+  } else if (activeCharObj && !swingCfg && blinkAmt > 0.06 && P.isMiniMode && !P.dragging) {
+    // 0C. Subtle golden starlight glint near hair ribbon on WebGL 3D character during idle moments
   }
 
   // 1. Live Curved Fishing Line + Bobbing Red-White Float in Backyard Pond!
@@ -3805,18 +4268,23 @@ function drawForegroundFX(t, sceneCharScale) {
     }
   }
 
-  // 5. Floating Particles (scaled delicately in mini corner widget mode so top swing garlands stay crystal clear!)
+  // 5. Floating Particles (Bespoke Vector Starlight & Watercolor Petals + Scene Emoji FX)
   fxCtx.font = `${Math.max(11, Math.round(18 * sceneCharScale))}px sans-serif`; fxCtx.textAlign = 'center';
   for (let i = P.trails.length - 1; i >= 0; i--) {
     const p = P.trails[i];
     p.x += p.vx * 0.016;
     p.y += p.vy * 0.016;
-    p.life -= 0.020;
+    if (p.vRot) p.rot = (p.rot || 0) + p.vRot * 0.016;
+    p.life -= p.luxKind ? 0.014 : 0.020;
     if (p.life <= 0) { P.trails.splice(i, 1); continue; }
-    fxCtx.save();
-    fxCtx.globalAlpha = Math.max(0, p.life);
-    fxCtx.fillText(p.sym, p.x, p.y);
-    fxCtx.restore();
+    if (p.luxKind) {
+      drawLuxuryVectorParticle(fxCtx, p);
+    } else {
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.fillText(p.sym, p.x, p.y);
+      fxCtx.restore();
+    }
   }
 }
 
@@ -4221,8 +4689,8 @@ window.PET = {
     }
     chime(523, P.swingGroundOn ? 880 : 440, 0.12, 'sine', 0.07);
     say(P.swingGroundOn
-      ? `🏝️ 已铺开【${cfg ? cfg.title : '秋千'}】配套角落小地景～`
-      : '🪟 已收起角落小地景，恢复纯透明悬挂秋千～', 2.8);
+      ? `✦ 已铺开【${cfg ? cfg.title.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '') : '秋千'}】配套角落微缩景致～`
+      : '✦ 已收起角落景致，恢复纯透明悬浮秋千～', 2.8);
     syncTopHUD();
     if (!P.isMiniMode && inspMode === 'swing') refreshInspectorModel();
     if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'world') {
@@ -4613,7 +5081,11 @@ window.PET = {
     muted = !muted;
     document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
     const mb = document.getElementById('mini-btn-mute');
-    if (mb) mb.textContent = muted ? '🔇' : '🔊';
+    if (mb) {
+      mb.innerHTML = muted
+        ? '<svg class="lux-ico" viewBox="0 0 16 16"><path d="M3 6.2h2.4L9 3.4v9.2L5.4 9.8H3z"/><path d="M11.2 6l3.4 4M14.6 6l-3.4 4"/></svg>'
+        : '<svg class="lux-ico" viewBox="0 0 16 16"><path d="M3 6.2h2.4L9 3.4v9.2L5.4 9.8H3z"/><path d="M11.4 5.5a3.6 3.6 0 0 1 0 5M13.2 3.8a6 6 0 0 1 0 8.4"/></svg>';
+    }
     syncAmbientAudioGain();
   },
   setMiniMode(enable) {
@@ -5577,7 +6049,7 @@ function syncImmediateMiniGeometry() {
   P.targetYPx = null;
   P.vxPx = 0;
   P.vyPx = 0;
-  const floorLift = miniCapsuleOpen ? 82 : (swingOn ? 24 : 18);
+  const floorLift = miniCapsuleOpen ? 96 : (swingOn ? 24 : 18);
   P.xPx = Math.max(106, PW - rightPad);
   P.yPx = Math.max(130, PH - floorLift);
   const charH = Math.round((swingOn ? 236 : 220) * sc);
@@ -5962,48 +6434,52 @@ function renderMiniDeskPopoverBody(tab = miniPopoverTab) {
     return;
   }
 
-  // tab === 'world' (Swing Dress-Up Themes, Corner Ground Toggle, Character, Headwear & Companion Care)
+  // tab === 'world' (Luxury Boutique Dress-Up Salon: Swings, Corner Ground, Character Portraits, Headwear & Care)
   const hatBtns = SHOP_ITEMS.map(it => {
     const eq = P.equippedHat === it.id;
-    return `<button class="btn ${eq ? 'btn-mint active' : ''}" style="font-size:11px;padding:4px 7px;" onclick="window.PET.clickShopItem('${it.id}');window.PET.openMiniPopover('world')">${it.icon}${it.name}${it.owned ? '' : `(${it.cost}🪙)`}</button>`;
+    const thumb = it.spriteKey
+      ? `<img src="./assets_nest_garden/v16/${it.spriteKey}.png?v=16" alt="" style="width:15px;height:15px;object-fit:contain;" />`
+      : `<span style="color:#f6dfa9;">✦</span>`;
+    return `<button class="btn ${eq ? 'active' : ''}" style="font-size:11px;padding:4.5px 8px;" onclick="window.PET.clickShopItem('${it.id}');window.PET.openMiniPopover('world')">${thumb}${it.name}${it.owned ? '' : ` (${it.cost})`}</button>`;
   }).join('');
   const sigPreview = SIGNATURE_SWING_BY_CHAR[P.charId] || SIGNATURE_SWING_BY_CHAR.whale;
+  const sigCleanTitle = sigPreview.title.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
   const curSwing = P.swingTheme || 'off';
   miniPopoverBody.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
-      <span>🪙 萌爪币 <b style="color:#fbbf24">${P.coins}</b> · 🍚 米饭 <b style="color:#38bdf8">${P.fish}</b></span>
-      <span>💗 亲密 <b style="color:#f472b6">Lv.${P.loveLv} (${P.loveExp}%)</b></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 10px;border-radius:11px;background:rgba(16,22,37,0.78);border:1px solid rgba(236,204,146,0.22);font-size:11.5px;">
+      <span style="color:#e7e1d5;">萌爪币 <b style="color:#f6dfa9">${P.coins}</b> <span style="opacity:0.4;margin:0 4px;">|</span> 米饭 <b style="color:#bae6fd">${P.fish}</b></span>
+      <span style="color:#e7e1d5;">亲密羁绊 <b style="color:#f5c2d7">Lv.${P.loveLv} · ${P.loveExp}%</b></span>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
-      <button class="btn ${P.charId === 'whale' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('whale');window.PET.openMiniPopover('world')">🐳 汐汐(蓝海)</button>
-      <button class="btn ${P.charId === 'cat' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('cat');window.PET.openMiniPopover('world')">🐱 奶橘(暖橘)</button>
-      <button class="btn ${P.charId === 'fox' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('fox');window.PET.openMiniPopover('world')">🦊 雪团(冰紫)</button>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      <button class="btn ${P.charId === 'whale' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;padding:5px 6px;" onclick="window.PET.switchChar('whale');window.PET.openMiniPopover('world')"><span class="lux-avatar"><img src="./assets_clean/whale_idle.png?v=15" alt="" /></span>汐汐 · 星海</button>
+      <button class="btn ${P.charId === 'cat' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;padding:5px 6px;" onclick="window.PET.switchChar('cat');window.PET.openMiniPopover('world')"><span class="lux-avatar"><img src="./assets_clean/cat_idle.png?v=15" alt="" /></span>奶橘 · 暖橘</button>
+      <button class="btn ${P.charId === 'fox' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;padding:5px 6px;" onclick="window.PET.switchChar('fox');window.PET.openMiniPopover('world')"><span class="lux-avatar"><img src="./assets_clean/fox_idle.png?v=15" alt="" /></span>雪团 · 极光</button>
     </div>
-    <div style="padding:7px 9px;border-radius:11px;background:rgba(15,23,42,0.85);border:1px solid rgba(251,191,36,0.38);display:flex;flex-direction:column;gap:5px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
-        <strong style="color:#fde68a;">🎠 坐秋千主题装扮（切换角色自动换专属色系！）</strong>
-        <button class="btn" style="padding:2px 7px;font-size:10px;" onclick="window.PET.pushSwing()">🤲推秋千</button>
+    <div style="padding:9px 11px;border-radius:14px;background:linear-gradient(160deg, rgba(25,33,54,0.88) 0%, rgba(15,20,35,0.94) 100%);border:1px solid rgba(240,208,148,0.38);box-shadow:inset 0 1px 0 rgba(255,250,238,0.14);display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+        <strong style="color:#f7dfa9;letter-spacing:0.02em;">✦ 灵动坐秋千高定陈列（眨眼呼吸 · 暖灯微光）</strong>
+        <button class="btn btn-amber" style="padding:2.5px 8px;font-size:10.5px;" onclick="window.PET.pushSwing()">轻推秋千</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-        <button class="btn btn-pink ${curSwing === 'xmas' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('xmas')">🎄 通用·圣诞松枝秋千</button>
-        <button class="btn btn-amber ${curSwing === 'signature' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('signature')">${sigPreview.title}</button>
-        <button class="btn btn-mint ${curSwing === 'floral' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('floral')">🌸 通用·森系花藤秋千</button>
-        <button class="btn ${curSwing === 'off' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('off')">🐾 下秋千(恢复站立)</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5.5px;">
+        <button class="btn btn-pink ${curSwing === 'xmas' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:6px;" onclick="window.PET.setSwingTheme('xmas')">✦ 圣诞松枝铃铛秋千</button>
+        <button class="btn btn-amber ${curSwing === 'signature' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:6px;" onclick="window.PET.setSwingTheme('signature')">✦ ${sigCleanTitle}</button>
+        <button class="btn btn-mint ${curSwing === 'floral' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:6px;" onclick="window.PET.setSwingTheme('floral')">✦ 春日森系花藤秋千</button>
+        <button class="btn ${curSwing === 'off' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:6px;" onclick="window.PET.setSwingTheme('off')">收起秋千 · 恢复站立</button>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:1px;">
-        <span style="font-size:10px;color:#94a3b8;">支持纯透明悬挂或铺开脚下雪地礼物/南瓜灯/珊瑚/冰晶小地景：</span>
-        <button class="btn ${P.swingGroundOn ? 'btn-mint active' : ''}" style="padding:3px 8px;font-size:10.5px;flex-shrink:0;" onclick="window.PET.toggleSwingGround()">🏝️ 小地景: ${P.swingGroundOn ? '开' : '关'}</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:2px;border-top:1px solid rgba(236,204,146,0.14);">
+        <span style="font-size:10px;color:#b2bccd;">切换纯透明悬浮 / 铺开脚下主题微缩角落景致：</span>
+        <button class="btn ${P.swingGroundOn ? 'btn-mint active' : ''}" style="padding:3px 9px;font-size:10.5px;flex-shrink:0;" onclick="window.PET.toggleSwingGround()">角落景致: ${P.swingGroundOn ? '已铺开' : '纯透明'}</button>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <button class="btn btn-pink" style="justify-content:center;" onclick="window.PET.feedFish();window.PET.openMiniPopover('world')">🍚 投喂大白米饭</button>
-      <button class="btn btn-mint ${P.afkEnabled ? 'active' : ''}" style="justify-content:center;" onclick="window.PET.toggleAFK();window.PET.openMiniPopover('world')">🐾 自动看家: ${P.afkEnabled ? '开' : '关'}</button>
+      <button class="btn btn-pink" style="justify-content:center;padding:5.5px;" onclick="window.PET.feedFish();window.PET.openMiniPopover('world')">投喂热米饭 (+亲密)</button>
+      <button class="btn btn-mint ${P.afkEnabled ? 'active' : ''}" style="justify-content:center;padding:5.5px;" onclick="window.PET.toggleAFK();window.PET.openMiniPopover('world')">自主看家托管: ${P.afkEnabled ? '开' : '关'}</button>
     </div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:1px;">🎀 站立态头饰衣橱（0 充值纯金币兑换）：</div>
+    <div style="font-size:10.5px;color:#b2bccd;margin-top:1px;">✦ 站立态水彩发饰衣橱（纯陪伴金币解锁 · 零内购）：</div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;">${hatBtns}</div>
-    <div style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(148,163,184,0.18);display:flex;gap:6px;">
-      <button class="btn" style="flex:1;justify-content:center;font-size:11px;" onclick="window.PET.toggleMiniTransparentPreview()">🪟 ${miniTransparentShell ? '显示深色桌面底' : '切换纯透明底'}</button>
-      <button class="btn btn-amber" style="flex:1;justify-content:center;font-size:11px;" onclick="window.PET.openFullNestFromMini()">⤢ 回大屏小窝/花园</button>
+    <div style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(236,204,146,0.16);display:flex;gap:6px;">
+      <button class="btn" style="flex:1;justify-content:center;font-size:11px;" onclick="window.PET.toggleMiniTransparentPreview()">${miniTransparentShell ? '预览深色壁纸底' : '预览纯透明穿透底'}</button>
+      <button class="btn btn-amber" style="flex:1;justify-content:center;font-size:11px;" onclick="window.PET.openFullNestFromMini()">进入全景小窝与花园 ↗</button>
     </div>
   `;
 }
@@ -6336,7 +6812,7 @@ function handleEvaluatedAssistantIntent(res, rawText, fromVoice = false) {
       recordAssistantHistory(rawText, '🏝️ 已铺开秋千配套角落小地景');
     } else if (res.slot === 'ground_off') {
       window.PET.toggleSwingGround(false);
-      recordAssistantHistory(rawText, '🪟 已收起秋千角落小地景');
+      recordAssistantHistory(rawText, '✦ 已收起秋千角落小地景');
     } else {
       window.PET.setSwingTheme(res.slot);
       const activeCfg = resolveActiveSwingConfig();
