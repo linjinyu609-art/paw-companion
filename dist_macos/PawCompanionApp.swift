@@ -605,10 +605,10 @@ private func pawCarbonHotKeyHandler(
 final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     static let wideMahjongWidth: CGFloat = 668.0
     static let wideMahjongHeight: CGFloat = 650.0
-    static let expandedWidth: CGFloat = 468.0
+    static let expandedWidth: CGFloat = 486.0
     static let expandedHeight: CGFloat = 626.0
-    static let compactIdleWidth: CGFloat = 256.0
-    static let compactIdleHeight: CGFloat = 268.0
+    static let compactIdleWidth: CGFloat = 288.0
+    static let compactIdleHeight: CGFloat = 304.0
     static let insetRight: CGFloat = 14.0
     static let insetBottom: CGFloat = 12.0
 
@@ -803,6 +803,28 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         charMenuFox = NSMenuItem(title: "🦊 切换角色：雪团（小雪狐）", action: #selector(actionSwitchCharFox), keyEquivalent: "")
         charMenuFox.target = self
         menu.addItem(charMenuFox)
+
+        menu.addItem(NSMenuItem.separator())
+
+        let swXmas = NSMenuItem(title: "🎄 桌面装扮：圣诞松枝铃铛秋千（通用）", action: #selector(actionSwingXmas), keyEquivalent: "")
+        swXmas.target = self
+        menu.addItem(swXmas)
+
+        let swSig = NSMenuItem(title: "✨ 桌面装扮：角色本命色系秋千（星海/万圣/极光）", action: #selector(actionSwingSignature), keyEquivalent: "")
+        swSig.target = self
+        menu.addItem(swSig)
+
+        let swFl = NSMenuItem(title: "🌸 桌面装扮：春日森系花藤秋千（通用）", action: #selector(actionSwingFloral), keyEquivalent: "")
+        swFl.target = self
+        menu.addItem(swFl)
+
+        let swGnd = NSMenuItem(title: "🏝️ 桌面装扮：开/关脚下角落主题小地景", action: #selector(actionToggleSwingGround), keyEquivalent: "")
+        swGnd.target = self
+        menu.addItem(swGnd)
+
+        let swOff = NSMenuItem(title: "🐾 桌面装扮：下秋千（恢复日常站立）", action: #selector(actionSwingOff), keyEquivalent: "")
+        swOff.target = self
+        menu.addItem(swOff)
 
         menu.addItem(NSMenuItem.separator())
 
@@ -1207,6 +1229,20 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
     @objc func actionSwitchCharWhale() { switchCharacterFromMenu("whale") }
     @objc func actionSwitchCharCat() { switchCharacterFromMenu("cat") }
     @objc func actionSwitchCharFox() { switchCharacterFromMenu("fox") }
+
+    private func setSwingFromMenu(_ mode: String) {
+        panel.orderFrontRegardless()
+        webView.evaluateJavaScript("window.PET && window.PET.setSwingTheme && window.PET.setSwingTheme('\(mode)'); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
+    }
+
+    @objc func actionSwingXmas() { setSwingFromMenu("xmas") }
+    @objc func actionSwingSignature() { setSwingFromMenu("signature") }
+    @objc func actionSwingFloral() { setSwingFromMenu("floral") }
+    @objc func actionSwingOff() { setSwingFromMenu("off") }
+    @objc func actionToggleSwingGround() {
+        panel.orderFrontRegardless()
+        webView.evaluateJavaScript("window.PET && window.PET.toggleSwingGround && window.PET.toggleSwingGround(); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();", completionHandler: nil)
+    }
 
     // MARK: - 3B. Global HotKey (Option+Space), Local Speech Bridge & Zero-Shell Whitelisted Action Router
     private func setupSpeechEngineAndGlobalHotKey() {

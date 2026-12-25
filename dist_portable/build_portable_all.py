@@ -147,6 +147,7 @@ def stage_minimal_zero_404_web(stage_web: Path) -> dict:
         "assets_nest_garden",
         "mounts_clean",
         "mounts_unified_clean",
+        "swings_clean",
     ]
     for dname in full_dirs:
         sdir = PAW_ROOT / dname

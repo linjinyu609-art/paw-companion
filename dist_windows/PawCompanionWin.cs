@@ -56,10 +56,10 @@ namespace PawCompanionWin
 
     public static class DpiLayoutCalculator
     {
-        public const int CompactWidthDip = 236;
-        public const int CompactHeightDip = 256;
-        public const int ExpandedWidthDip = 468;
-        public const int ExpandedHeightDip = 556;
+        public const int CompactWidthDip = 282;
+        public const int CompactHeightDip = 298;
+        public const int ExpandedWidthDip = 486;
+        public const int ExpandedHeightDip = 566;
         public const int WideMahjongWidthDip = 656;
         public const int WideMahjongHeightDip = 586;
         public const int InsetRightDip = 14;
@@ -728,6 +728,11 @@ namespace PawCompanionWin
                 "/game_c_paw_companion.html",
                 "/assistant_nlu.mjs",
                 "/trivia_verified.json",
+                "/swings_clean/manifest_swings.json",
+                "/swings_clean/swing_whale_xmas.png",
+                "/swings_clean/swing_cat_halloween.png",
+                "/swings_clean/swing_fox_aurora.png",
+                "/swings_clean/ground_xmas.png",
                 "/minigames/registry.json",
                 "/minigames/shared/mahjong/tiles.mjs",
                 "/minigames/shared/mahjong/assets/avatar_whale.png",
@@ -1458,6 +1463,24 @@ namespace PawCompanionWin
             }
         }
 
+        private void SetSwingFromTray(string mode)
+        {
+            if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+            {
+                if (!Visible) Show();
+                _webView.CoreWebView2.ExecuteScriptAsync("window.PET && window.PET.setSwingTheme && window.PET.setSwingTheme('" + mode + "'); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();");
+            }
+        }
+
+        private void ToggleSwingGroundFromTray()
+        {
+            if (_webViewReady && _webView != null && _webView.CoreWebView2 != null)
+            {
+                if (!Visible) Show();
+                _webView.CoreWebView2.ExecuteScriptAsync("window.PET && window.PET.toggleSwingGround && window.PET.toggleSwingGround(); window.__PAW_NATIVE_PUSH_STATE && window.__PAW_NATIVE_PUSH_STATE();");
+            }
+        }
+
         private void SetupTrayIcon()
         {
             ContextMenuStrip menu = new ContextMenuStrip();
@@ -1482,6 +1505,13 @@ namespace PawCompanionWin
             _charFoxItem = new ToolStripMenuItem("🦊 切换角色：雪团（小雪狐）");
             _charFoxItem.Click += delegate { SwitchCharacterFromTray("fox"); };
             menu.Items.Add(_charFoxItem);
+
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("🎄 桌面装扮：圣诞松枝铃铛秋千（通用）", null, delegate { SetSwingFromTray("xmas"); });
+            menu.Items.Add("✨ 桌面装扮：角色本命色系秋千（星海/万圣/极光）", null, delegate { SetSwingFromTray("signature"); });
+            menu.Items.Add("🌸 桌面装扮：春日森系花藤秋千（通用）", null, delegate { SetSwingFromTray("floral"); });
+            menu.Items.Add("🏝️ 桌面装扮：开/关脚下角落主题小地景", null, delegate { ToggleSwingGroundFromTray(); });
+            menu.Items.Add("🐾 桌面装扮：下秋千（恢复日常站立）", null, delegate { SetSwingFromTray("off"); });
 
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("♥️ 玩《萌爪东北红十·亮牌找朋友》", null, delegate { OpenBoardCardGame("paw_northeast_hongshi", "萌爪东北红十·亮牌找朋友", true); });

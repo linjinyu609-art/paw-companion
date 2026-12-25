@@ -330,6 +330,35 @@ export function parseStructuredDesktopIntent(rawCommand) {
     if (cmd.includes('汐汐') || cmd.includes('蓝鲸')) return { intent: 'switch_char', slot: 'whale', appId: '', query: '', minutes: 0 };
   }
 
+  // 2.5. Desktop Swing Dress-Up Themes ("坐圣诞秋千", "换成万圣节主题", "花藤秋千", "星海珊瑚秋千", "极光秋千", "开启小地景", "下秋千")
+  if (/(下秋千|退出秋千|不坐秋千|恢复站立)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'off', appId: '', query: '', minutes: 0 };
+  }
+  if (/(关闭地景|关掉地景|隐藏地景|关闭小地景)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'ground_off', appId: '', query: '', minutes: 0 };
+  }
+  if (/(开启地景|打开地景|显示地景|开启小地景|打开小地景|秋千地景)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'ground_on', appId: '', query: '', minutes: 0 };
+  }
+  if (/(圣诞秋千|圣诞装扮|圣诞主题)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'xmas', appId: '', query: '', minutes: 0 };
+  }
+  if (/(万圣节|万圣秋千|南瓜秋千)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'halloween_cat', appId: '', query: '', minutes: 0 };
+  }
+  if (/(星海|珊瑚秋千|贝壳秋千|海洋主题)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'ocean_whale', appId: '', query: '', minutes: 0 };
+  }
+  if (/(极光|紫晶秋千|冬樱秋千|冰雪主题)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'aurora_fox', appId: '', query: '', minutes: 0 };
+  }
+  if (/(花藤秋千|森系秋千|春日秋千|樱花秋千)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'floral', appId: '', query: '', minutes: 0 };
+  }
+  if (/(专属秋千|本命秋千|坐秋千|荡秋千)/.test(cmd)) {
+    return { intent: 'swing_op', slot: 'signature', appId: '', query: '', minutes: 0 };
+  }
+
   // 3. Built-in Board / Mahjong Games
   if (cmd.includes('红十')) {
     return { intent: 'open_minigame', slot: 'paw_northeast_hongshi', appId: '', query: '', minutes: 0 };

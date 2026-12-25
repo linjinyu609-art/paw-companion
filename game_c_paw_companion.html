@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>汐汐与萌爪桌伴 3D版 — 桌面陪伴 + 温馨小窝(生态鱼缸/插花/软窝) + 后花园(种花/荷塘垂钓)</title>
+<title>汐汐与萌爪桌伴 3D版 — 桌面陪伴(9款季节与本命色系坐秋千装扮) + 温馨小窝 + 后花园</title>
 <script type="importmap">
 {
   "imports": {
@@ -598,6 +598,21 @@
     </div>
     <div id="ui-mount-badge" style="font-size:11.5px;color:#fde68a;margin-bottom:7px;">当前专属装备：🌊 水母泡泡祥云 / 🛸 鲸尾螺旋桨潜艇</div>
 
+    <div style="margin:6px 0 8px;padding:8px 10px;border-radius:11px;background:rgba(15,23,42,0.76);border:1px solid rgba(251,191,36,0.34);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:800;color:#fde68a;">🎠 桌面坐秋千主题装扮（点角色或点「推秋千」可物理摆荡 ±15°）：</span>
+        <span id="ui-swing-badge" style="font-size:11px;color:#7dd3fc;font-weight:700;">当前：站立巡航模式</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn active" id="swing-btn-off" onclick="window.PET.setSwingTheme('off')" style="font-size:11.5px;padding:4px 9px;">🐾 站立巡航</button>
+        <button class="btn btn-pink" id="swing-btn-xmas" onclick="window.PET.setSwingTheme('xmas')" style="font-size:11.5px;padding:4px 9px;">🎄 圣诞松枝秋千</button>
+        <button class="btn btn-amber" id="swing-btn-signature" onclick="window.PET.setSwingTheme('signature')" style="font-size:11.5px;padding:4px 9px;">✨ 本命色系秋千</button>
+        <button class="btn btn-mint" id="swing-btn-floral" onclick="window.PET.setSwingTheme('floral')" style="font-size:11.5px;padding:4px 9px;">🌸 森系花藤秋千</button>
+        <button class="btn" id="swing-btn-ground" onclick="window.PET.toggleSwingGround()" style="font-size:11.5px;padding:4px 9px;">🏝️ 角落小地景: 关</button>
+        <button class="btn" id="swing-btn-push" onclick="window.PET.pushSwing()" style="font-size:11.5px;padding:4px 9px;">🤲 推一把秋千</button>
+      </div>
+    </div>
+
     <textarea class="typing-area" placeholder="在这里敲键盘写字（或按键盘 ← → 控制她驾驶载具/腾云驾雾移动）……每敲满 20 下自动掉一碗大白米饭 🍚 吸引她飞过去吃！"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--muted);">
       <span>⌨️ 算力白米饭进度：<b id="ui-keycount" style="color:var(--blue)">0 / 20</b> 次敲击 → 自动投落 🍚×1</span>
@@ -636,11 +651,12 @@
       <span id="insp-info">🧊 实时 3D .glb 网格检视台（左右拖动旋转）</span>
     </div>
     <canvas id="inspector-canvas" width="330" height="215"></canvas>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:7px;">
-      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 4px;" onclick="window.PET.setInspectorMode('cloud')">祥云</button>
-      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 4px;" onclick="window.PET.setInspectorMode('vehicle')">载具</button>
-      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 4px;" onclick="window.PET.setInspectorMode('walk')">交替腿</button>
-      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 4px;" onclick="window.PET.setInspectorMode('fishing')">执竿钓</button>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:7px;">
+      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 3px;" onclick="window.PET.setInspectorMode('cloud')">祥云</button>
+      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 3px;" onclick="window.PET.setInspectorMode('vehicle')">载具</button>
+      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 3px;" onclick="window.PET.setInspectorMode('walk')">交替腿</button>
+      <button class="btn" style="justify-content:center;font-size:10.5px;padding:5px 3px;" onclick="window.PET.setInspectorMode('fishing')">执竿钓</button>
+      <button class="btn btn-amber" style="justify-content:center;font-size:10.5px;padding:5px 3px;" onclick="window.PET.setInspectorMode('swing')">🎠秋千</button>
     </div>
   </div>
 
@@ -741,6 +757,7 @@
       <button class="mini-cap-btn char-pill" id="mini-char-cat" onclick="window.PET.switchChar('cat')" title="切换陪伴角色：小橘猫·奶橘">🐱奶橘</button>
       <button class="mini-cap-btn char-pill" id="mini-char-fox" onclick="window.PET.switchChar('fox')" title="切换陪伴角色：小雪狐·雪团">🦊雪团</button>
       <span style="width:1px;height:14px;background:rgba(148,163,184,0.28);margin:0 1px;"></span>
+      <button class="mini-cap-btn" id="mini-btn-swing" style="border-color:rgba(251,191,36,0.52);color:#fde68a;" onclick="window.PET.cycleSwingTheme()" title="一键切换坐秋千主题（圣诞 / 本命色系[星海·万圣·极光] / 森系花藤 / 下秋千）">🎠秋千</button>
       <button class="mini-cap-btn" id="mini-btn-size" onclick="window.PET.toggleMiniSizeTier()" title="切换 S / M 微缩角色档位">M档</button>
       <button class="mini-cap-btn" id="mini-btn-mute" onclick="window.PET.toggleMute()" title="静音开关">🔊</button>
       <button class="mini-cap-btn" onclick="window.PET.openFullNestFromMini()" title="在浏览器大窗口打开完整温馨小窝与后花园">⤢大屏</button>
@@ -751,7 +768,7 @@
       <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('quiz')" title="253题动物冷知识快答">🧠快答</button>
       <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('codex')" title="萌爪治愈收集手账">📖手账</button>
       <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('ambient')" title="三轨离线白噪音">🎧白噪</button>
-      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('world')" title="喂饭/换头饰/自动看家">🏡照顾</button>
+      <button class="mini-cap-btn" onclick="window.PET.openMiniPopover('world')" title="坐秋千主题装扮/角落小地景/换头饰/喂饭">🎠装扮</button>
     </div>
   </div>
   <button id="desk-mini-launcher" title="点击展开菜单 / 再次点击立即收起" aria-label="喵爪桌伴右下角小图标">🐾</button>
@@ -766,7 +783,7 @@
       <button class="mini-pop-tab" id="mp-tab-quiz" onclick="window.PET.openMiniPopover('quiz')">🧠快答</button>
       <button class="mini-pop-tab" id="mp-tab-codex" onclick="window.PET.openMiniPopover('codex')">📖手账</button>
       <button class="mini-pop-tab" id="mp-tab-ambient" onclick="window.PET.openMiniPopover('ambient')">🎧白噪</button>
-      <button class="mini-pop-tab" id="mp-tab-world" onclick="window.PET.openMiniPopover('world')">🏡照顾</button>
+      <button class="mini-pop-tab" id="mp-tab-world" onclick="window.PET.openMiniPopover('world')">🎠装扮</button>
     </div>
     <div style="display:inline-flex;align-items:center;gap:4px;">
       <button class="mini-pop-tab" id="mp-open-full-game-btn" style="display:none;color:#6ee7b7;" onclick="window.PET.openActiveMiniGameFullscreen()" title="在浏览器独立大窗口全屏搓麻">⤢大屏搓麻</button>
@@ -840,7 +857,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { evaluateAssistantUtterance, WHITELISTED_APPS } from './assistant_nlu.mjs?v=131';
+import { evaluateAssistantUtterance, WHITELISTED_APPS } from './assistant_nlu.mjs?v=140';
 
 // ================= Procedural Synth Audio + Healing Music-Box BGM + 3-Track Offline Ambient Mixer =================
 let actx = null, muted = false;
@@ -967,6 +984,151 @@ const HAT_RENDER_CFG = {
   hat_phd:    { w: 58, yBottomFromFeet: 186, dx: 0 },
   hat_crown:  { w: 44, yBottomFromFeet: 190, dx: 0 }
 };
+
+// ================= Desktop Swing Dress-Up Catalog (9 Character-Seated Swings + 5 Corner Ground Vignettes) =================
+const SWING_PIVOTS = {
+  swing_whale_xmas:    [0.4327, 0.0346],
+  swing_cat_xmas:      [0.4483, 0.0346],
+  swing_fox_xmas:      [0.4318, 0.0346],
+  swing_whale_floral:  [0.4218, 0.0327],
+  swing_cat_floral:    [0.4624, 0.0327],
+  swing_fox_floral:    [0.4119, 0.0327],
+  swing_whale_ocean:   [0.4390, 0.0327],
+  swing_cat_halloween: [0.4355, 0.0346],
+  swing_fox_aurora:    [0.4633, 0.0327]
+};
+
+const SIGNATURE_SWING_BY_CHAR = {
+  whale: {
+    themeKey: 'ocean',
+    spriteKey: 'swing_whale_ocean',
+    groundKey: 'ground_ocean',
+    title: '🌊 星海珊瑚珍珠秋千',
+    shortLabel: '🌊星海秋千',
+    particles: ['🫧', '✧', '✨'],
+    line: '🌊 呜嘿嘿～坐在发光贝壳珊瑚秋千上晃小脚丫，像回到蔚蓝深海一样舒服 ♪'
+  },
+  cat: {
+    themeKey: 'halloween',
+    spriteKey: 'swing_cat_halloween',
+    groundKey: 'ground_halloween',
+    title: '🎃 万圣南瓜星夜秋千',
+    shortLabel: '🎃万圣秋千',
+    particles: ['✨', '✧', '🍁'],
+    line: '🎃 喵呜～暖橘色的小南瓜藤蔓秋千和本喵超配吧！不给小鱼干就捣蛋喵 ♪'
+  },
+  fox: {
+    themeKey: 'aurora',
+    spriteKey: 'swing_fox_aurora',
+    groundKey: 'ground_aurora',
+    title: '❄️ 极光紫晶冬樱秋千',
+    shortLabel: '❄️极光秋千',
+    particles: ['❄️', '✧', '✨'],
+    line: '❄️ 呼啊…紫水晶和冰樱花编成的极光秋千凉凉亮亮的，帮我轻轻推一下嘛 ✧'
+  }
+};
+
+function resolveActiveSwingConfig(cid = P.charId, mode = P.swingTheme) {
+  if (!mode || mode === 'off') return null;
+  if (mode === 'xmas') {
+    const lines = {
+      whale: '🎄 叮叮当～松果金铃铛圣诞秋千晃起来咯！祝主人每天都有好心情 ✨',
+      cat: '🎄 喵嘿！戴上圣诞蝴蝶结坐松枝铃铛秋千，今天也是暖洋洋的一天喵 ♪',
+      fox: '🎄 飘雪松枝配上金铃铛秋千，尾巴卷起来暖呼呼的呢 ❄️'
+    };
+    return {
+      mode: 'xmas',
+      themeKey: 'xmas',
+      spriteKey: `swing_${cid}_xmas`,
+      groundKey: 'ground_xmas',
+      title: '🎄 圣诞松枝铃铛秋千',
+      shortLabel: '🎄圣诞秋千',
+      particles: ['❄️', '✨', '✧'],
+      line: lines[cid] || lines.whale
+    };
+  }
+  if (mode === 'floral') {
+    const lines = {
+      whale: '🌸 哇～春日花藤秋千上全是香香的樱花瓣，轻轻晃一晃就飘花雨啦 ♪',
+      cat: '🌸 喵呜～森系花藤秋千上有小蝴蝶飞过，本喵差点伸爪子去扑喵！',
+      fox: '🌸 春日森系花藤软软香香的，坐在这里陪你写代码最治愈啦 ✧'
+    };
+    return {
+      mode: 'floral',
+      themeKey: 'floral',
+      spriteKey: `swing_${cid}_floral`,
+      groundKey: 'ground_floral',
+      title: '🌸 春日森系花藤秋千',
+      shortLabel: '🌸花藤秋千',
+      particles: ['🌸', '✨', '✧'],
+      line: lines[cid] || lines.whale
+    };
+  }
+  const sig = SIGNATURE_SWING_BY_CHAR[cid] || SIGNATURE_SWING_BY_CHAR.whale;
+  return {
+    mode: 'signature',
+    ...sig
+  };
+}
+
+const SWING_SPRITE_CACHE = {};
+function getSwingSpriteImage(key) {
+  if (!key) return null;
+  if (!SWING_SPRITE_CACHE[key]) {
+    const im = new Image();
+    im.onload = () => {
+      wakeMiniMicroSleep();
+      scheduleNextAnimFrame(0);
+    };
+    im.src = `./swings_clean/${key}.png?v=140`;
+    SWING_SPRITE_CACHE[key] = im;
+  }
+  return SWING_SPRITE_CACHE[key];
+}
+
+function isSwingActive() {
+  return Boolean(
+    P &&
+    P.swingTheme &&
+    P.swingTheme !== 'off' &&
+    (P.isMiniMode || P.sceneMode === 'desktop')
+  );
+}
+
+let swingPhys = {
+  angleRad: 0,
+  velRad: 0,
+  lastPushTs: 0
+};
+
+function pushSwingImpulse(dir = 0) {
+  if (!isSwingActive()) return false;
+  wakeMiniMicroSleep();
+  const cfg = resolveActiveSwingConfig();
+  const sgn = dir !== 0 ? Math.sign(dir) : (swingPhys.velRad >= 0 ? 1 : -1);
+  swingPhys.velRad = THREE.MathUtils.clamp(swingPhys.velRad + sgn * 0.62, -0.92, 0.92);
+  if (Math.abs(swingPhys.angleRad) < 0.04) {
+    swingPhys.angleRad += sgn * 0.085;
+  }
+  swingPhys.lastPushTs = performance.now();
+  P.squashX = 1.08;
+  P.squashY = 0.94;
+  chime(587.33, 880.0, 0.16, 'sine', 0.08);
+  const emos = cfg ? cfg.particles : ['✨', '✧'];
+  const sideSpan = P.isMiniMode ? 48 : 82;
+  for (let i = 0; i < 4; i++) {
+    const side = (i % 2 === 0 ? 1 : -1);
+    P.trails.push({
+      x: P.xPx + side * (sideSpan * (0.55 + Math.random() * 0.45)),
+      y: P.yPx - (P.isMiniMode ? 58 : 108) + (Math.random() - 0.5) * 24,
+      vx: sgn * (12 + Math.random() * 18) + side * 8,
+      vy: -14 - Math.random() * 16,
+      life: 0.78,
+      sym: emos[i % emos.length]
+    });
+  }
+  return true;
+}
 
 // ================= Preload 2D Scene Props, V15 Botanical & V16 Cozy Nest Watercolor Sprites =================
 const imgPlushBed = new Image();
@@ -1399,7 +1561,9 @@ let P = {
     customName: '',
     customWakeWord: '',
     history: []
-  }
+  },
+  swingTheme: 'off',     // 'off' | 'xmas' | 'signature' | 'floral'
+  swingGroundOn: false   // Optional corner vignette under the swing
 };
 
 function todayDateLabel() {
@@ -1495,7 +1659,9 @@ function buildSaveObject() {
       customName: String(P.assistant?.customName || '').slice(0, 16),
       customWakeWord: String(P.assistant?.customWakeWord || '').slice(0, 20),
       history: Array.isArray(P.assistant?.history) ? P.assistant.history.slice(0, 8) : []
-    }
+    },
+    swingTheme: ['off', 'xmas', 'signature', 'floral'].includes(P.swingTheme) ? P.swingTheme : 'off',
+    swingGroundOn: Boolean(P.swingGroundOn)
   };
 }
 
@@ -1565,6 +1731,12 @@ function applyParsedSaveData(d) {
       customWakeWord: typeof d.assistant.customWakeWord === 'string' ? d.assistant.customWakeWord.trim().slice(0, 20) : '',
       history: Array.isArray(d.assistant.history) ? d.assistant.history.slice(0, 8) : []
     };
+  }
+  if (typeof d.swingTheme === 'string' && ['off', 'xmas', 'signature', 'floral'].includes(d.swingTheme)) {
+    P.swingTheme = d.swingTheme;
+  }
+  if (typeof d.swingGroundOn === 'boolean') {
+    P.swingGroundOn = d.swingGroundOn;
   }
   syncCodexFromHistory('历史收录');
 }
@@ -1678,6 +1850,29 @@ function syncTopHUD() {
     const nm = (P.assistant?.customName || '').trim() || ({ whale: '汐汐', cat: '奶橘', fox: '雪团' }[P.charId] || '汐汐');
     topAsstBtn.textContent = `🎙️ ${nm}助手`;
   }
+  const activeSwing = resolveActiveSwingConfig();
+  const sigPreview = SIGNATURE_SWING_BY_CHAR[P.charId] || SIGNATURE_SWING_BY_CHAR.whale;
+  ['off', 'xmas', 'signature', 'floral'].forEach(m => {
+    document.getElementById('swing-btn-' + m)?.classList.toggle('active', (P.swingTheme || 'off') === m);
+  });
+  const sigBtn = document.getElementById('swing-btn-signature');
+  if (sigBtn) sigBtn.textContent = `✨ 本命(${sigPreview.shortLabel})`;
+  const gndBtn = document.getElementById('swing-btn-ground');
+  if (gndBtn) {
+    gndBtn.textContent = `🏝️ 角落小地景: ${P.swingGroundOn ? '开' : '关'}`;
+    gndBtn.classList.toggle('active', Boolean(P.swingGroundOn));
+  }
+  const swBadge = document.getElementById('ui-swing-badge');
+  if (swBadge) {
+    swBadge.textContent = activeSwing
+      ? `当前秋千：${activeSwing.title}${P.swingGroundOn ? ' + 角落小地景' : ''}`
+      : '当前：站立巡航模式';
+  }
+  const miniSwBtn = document.getElementById('mini-btn-swing');
+  if (miniSwBtn) {
+    miniSwBtn.textContent = activeSwing ? activeSwing.shortLabel : '🎠秋千';
+    miniSwBtn.classList.toggle('active', Boolean(activeSwing));
+  }
   renderSceneSubHUD();
 }
 
@@ -1765,10 +1960,15 @@ function getPlotProgress(plot, nowMs) {
 
 function getSceneFloorBounds() {
   if (P.isMiniMode) {
-    const rightPad = P.miniSizeTier === 'S' ? 78 : 92;
-    const floorLift = (typeof miniCapsuleOpen !== 'undefined' && miniCapsuleOpen) ? 82 : 18;
+    const swingOn = isSwingActive();
+    const rightPad = swingOn
+      ? (P.miniSizeTier === 'S' ? 96 : 112)
+      : (P.miniSizeTier === 'S' ? 78 : 92);
+    const floorLift = (typeof miniCapsuleOpen !== 'undefined' && miniCapsuleOpen)
+      ? 82
+      : (swingOn ? 24 : 18);
     return {
-      xMin: Math.max(96, PW - 148),
+      xMin: Math.max(96, PW - 166),
       xMax: Math.max(106, PW - rightPad),
       yFloor: Math.max(130, PH - floorLift)
     };
@@ -1857,6 +2057,10 @@ function syncMounted3DModels() {
 
 // ================= Locomotion & Point-to-Walk Helpers =================
 function commandMoveTo(tx, ty = null, onArrive = null) {
+  if (P.sceneMode === 'desktop' && !P.isMiniMode && P.swingTheme !== 'off') {
+    P.swingTheme = 'off';
+    syncTopHUD();
+  }
   if (P.fishing.phase !== 'idle' && P.fishing.phase !== 'walking_to_pier') {
     cancelFishing(true);
   }
@@ -2818,9 +3022,16 @@ window.addEventListener('keyup', e => {
 });
 
 let dragMoved = false;
+let dragLastClientX = 0;
 hitbox.addEventListener('mousedown', e => {
   initAudio();
   if (P.fishing.phase !== 'idle') cancelFishing(true);
+  if (isSwingActive()) {
+    dragMoved = false;
+    dragLastClientX = e.clientX;
+    P.dragging = true;
+    return;
+  }
   P.dragging = true;
   dragMoved = false;
   P.targetXPx = null;
@@ -2831,6 +3042,15 @@ hitbox.addEventListener('mousedown', e => {
 window.addEventListener('mousemove', e => {
   P.mouseNear = Math.hypot(e.clientX - P.xPx, e.clientY - (P.yPx - 110)) < 135;
   if (P.dragging) {
+    if (isSwingActive()) {
+      const dx = e.clientX - dragLastClientX;
+      if (Math.abs(dx) > 10) {
+        dragMoved = true;
+        pushSwingImpulse(dx);
+        dragLastClientX = e.clientX;
+      }
+      return;
+    }
     const bDrag = getSceneFloorBounds();
     const nx = P.isMiniMode
       ? Math.min(PW - 68, Math.max(Math.max(70, PW - 156), e.clientX - P.dragOffX))
@@ -2858,6 +3078,14 @@ window.addEventListener('mouseup', () => {
 });
 
 function patHead() {
+  if (isSwingActive()) {
+    const cfg = resolveActiveSwingConfig();
+    pushSwingImpulse(0);
+    P.coins += 3;
+    addLove(7);
+    say(cfg ? cfg.line : CHARS[P.charId].patLine, 3.4);
+    return;
+  }
   if (P.pomodoroSec <= 0 && P.mood !== 'nap') { P.mood = 'happy'; P.moodTimer = 2.2; }
   P.squashX = 1.14; P.squashY = 0.88;
   P.coins += 3;
@@ -2913,7 +3141,48 @@ inspScene.add(inspGrid);
 const inspGroup = new THREE.Group();
 inspScene.add(inspGroup);
 
-let inspMode = 'vehicle', inspDrag = false, inspLastX = 0, inspYaw = 0.20, inspAutoPhase = 0.4, inspWalkRig = null;
+let inspMode = 'vehicle', inspDrag = false, inspLastX = 0, inspYaw = 0.20, inspAutoPhase = 0.4, inspWalkRig = null, inspSwingPivot = null;
+const inspTexLoader = new THREE.TextureLoader();
+const INSP_SWING_TEX_CACHE = {};
+
+function buildInspectorSwing3DPivot(cfg) {
+  const spKey = cfg.spriteKey;
+  const [uPiv, vPiv] = SWING_PIVOTS[spKey] || [0.44, 0.034];
+  const pivotGrp = new THREE.Group();
+  const hWorld = 1.66;
+  const wWorld = hWorld * (300 / 520);
+  pivotGrp.position.set(0, hWorld + 0.06, 0);
+
+  if (!INSP_SWING_TEX_CACHE[spKey]) {
+    const tex = inspTexLoader.load(`./swings_clean/${spKey}.png?v=140`);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    INSP_SWING_TEX_CACHE[spKey] = tex;
+  }
+  // Curved 2.5D relief geometry so rotating on the 3D turntable shows real depth parallax!
+  const segX = 16, segY = 20;
+  const geo = new THREE.PlaneGeometry(wWorld, hWorld, segX, segY);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const lx = pos.getX(i);
+    const ly = pos.getY(i);
+    const nx = lx / (wWorld * 0.5);
+    const ny = ly / (hWorld * 0.5);
+    const bulgeZ = Math.max(0, 1 - nx * nx * 0.85) * Math.max(0, 1 - ny * ny * 0.45) * 0.095;
+    pos.setZ(i, bulgeZ);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshBasicMaterial({
+    map: INSP_SWING_TEX_CACHE[spKey],
+    transparent: true,
+    alphaTest: 0.10,
+    side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set((0.5 - uPiv) * wWorld, -(0.5 - vPiv) * hWorld, 0.02);
+  pivotGrp.add(mesh);
+  return pivotGrp;
+}
+
 inspCanvas.addEventListener('mousedown', e => { inspDrag = true; inspLastX = e.clientX; });
 window.addEventListener('mousemove', e => {
   if (inspDrag) {
@@ -2926,7 +3195,31 @@ window.addEventListener('mouseup', () => { inspDrag = false; });
 function refreshInspectorModel() {
   inspGroup.clear();
   inspWalkRig = null;
+  inspSwingPivot = null;
   const c = P.charId, ch = CHARS[c];
+  if (inspMode === 'swing') {
+    const effMode = (P.swingTheme && P.swingTheme !== 'off') ? P.swingTheme : 'signature';
+    const cfg = resolveActiveSwingConfig(c, effMode);
+    if (cfg) {
+      if (P.swingGroundOn && cfg.groundKey) {
+        if (!INSP_SWING_TEX_CACHE[cfg.groundKey]) {
+          const gTex = inspTexLoader.load(`./swings_clean/${cfg.groundKey}.png?v=140`);
+          gTex.colorSpace = THREE.SRGBColorSpace;
+          INSP_SWING_TEX_CACHE[cfg.groundKey] = gTex;
+        }
+        const gMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.75, 0.54),
+          new THREE.MeshBasicMaterial({ map: INSP_SWING_TEX_CACHE[cfg.groundKey], transparent: true, alphaTest: 0.08, side: THREE.DoubleSide })
+        );
+        gMesh.position.set(0, 0.24, -0.08);
+        inspGroup.add(gMesh);
+      }
+      inspSwingPivot = buildInspectorSwing3DPivot(cfg);
+      inspGroup.add(inspSwingPivot);
+      document.getElementById('insp-info').textContent = `🎠 2.5D 悬索摆动检视：${cfg.title}（${ch.name}）`;
+    }
+    return;
+  }
   if (inspMode === 'cloud' || inspMode === 'vehicle') {
     const uKey = inspMode === 'cloud' ? `unified_${c}_cloud` : (c === 'whale' ? 'unified_whale_sub' : (c === 'cat' ? 'unified_cat_scooter' : 'unified_fox_sleigh'));
     const obj = cloneCharRigInstance(uKey);
@@ -3191,11 +3484,35 @@ function animate(now) {
     });
   }
 
+  // Damped harmonic pendulum integration for active desktop swing (±15° max)
+  const swingOnNow = isSwingActive();
+  if (swingOnNow) {
+    if (!miniMicroSleeping) {
+      const omega = 2.75;
+      const damping = 1.35;
+      const acc = -(omega * omega) * swingPhys.angleRad - damping * swingPhys.velRad;
+      swingPhys.velRad += acc * dt;
+      swingPhys.angleRad = THREE.MathUtils.clamp(swingPhys.angleRad + swingPhys.velRad * dt, -0.262, 0.262);
+      if (Math.abs(swingPhys.angleRad) < 0.0008 && Math.abs(swingPhys.velRad) < 0.0008) {
+        swingPhys.angleRad = 0;
+        swingPhys.velRad = 0;
+      }
+    } else {
+      swingPhys.angleRad *= 0.5;
+      swingPhys.velRad = 0;
+    }
+    P.targetXPx = null;
+    P.vxPx = 0;
+  }
+  actorRoot.visible = !swingOnNow;
+  shadowMesh.visible = !swingOnNow;
+
   const canMicroSleep = Boolean(
     P.isMiniMode &&
     !miniPopoverOpen &&
     !(miniCapsuleEl && miniCapsuleEl.classList.contains('open')) &&
     !P.dragging &&
+    Math.abs(swingPhys.velRad) < 0.02 &&
     (now - lastMiniActivityTs >= 10000)
   );
   if (canMicroSleep && !miniMicroSleeping) {
@@ -3250,26 +3567,27 @@ function animate(now) {
     if (!inspDrag) { inspAutoPhase += dt * 0.85; inspYaw = Math.sin(inspAutoPhase) * 0.22; }
     inspGroup.rotation.y = inspYaw;
     if (inspMode === 'walk' && inspWalkRig) animateHighArtSpineWalk(inspWalkRig, (t / 0.74) * Math.PI * 2.0, 1);
+    if (inspMode === 'swing' && inspSwingPivot) inspSwingPivot.rotation.z = Math.sin(t * 2.25) * 0.165;
     ensureInspectorRenderer().render(inspScene, inspCam);
   }
 
-  // Draw Foreground FX, Fishing Line & Bobber, Hair Flower Ornament & Hats!
+  // Draw Foreground FX, Desktop Swing & Ground Vignette, Fishing Line & Bobber, Hair Flower Ornament & Hats!
   // During 10s stationary micro-sleep or active embedded game, pause particle simulation
   const activeEmbeddedIframe = Boolean(
     (P.isMiniMode && miniPopoverOpen && miniActiveIframeGame) ||
     (!P.isMiniMode && sandboxBackdrop && sandboxBackdrop.style.display !== 'none')
   );
-  if (!activeEmbeddedIframe && (!miniMicroSleeping || !activeCharObj || (P.isMiniMode && isSoftwareWebGL) || P.earFlowers[P.charId] || (P.equippedHat && P.equippedHat !== 'hat_none'))) {
+  if (!activeEmbeddedIframe && (swingOnNow || !miniMicroSleeping || !activeCharObj || (P.isMiniMode && isSoftwareWebGL) || P.earFlowers[P.charId] || (P.equippedHat && P.equippedHat !== 'hat_none'))) {
     drawForegroundFX(t, sceneCharScale);
   }
 
   // Sync Hitbox & Speech Bubble (compact bottom-right anchor in ?desk=1 mini mode)
-  const charH = Math.round(220 * sceneCharScale);
+  const charH = Math.round((swingOnNow ? 236 : 220) * sceneCharScale);
   const hbW = P.isMiniMode
-    ? Math.round(180 * sceneCharScale)
-    : Math.round((P.sceneMode === 'desktop' ? 170 : 112) * sceneCharScale);
+    ? Math.round((swingOnNow ? 216 : 180) * sceneCharScale)
+    : Math.round((swingOnNow ? 210 : (P.sceneMode === 'desktop' ? 170 : 112)) * sceneCharScale);
   hitbox.style.width = `${hbW}px`;
-  hitbox.style.height = P.isMiniMode ? `${charH}px` : '235px';
+  hitbox.style.height = P.isMiniMode ? `${charH}px` : (swingOnNow ? `${charH}px` : '235px');
   hitbox.style.left = `${Math.round(P.xPx - hbW * 0.5)}px`;
   hitbox.style.top = `${Math.round(P.yPx - charH)}px`;
   const hatBubbleLift = (P.equippedHat && P.equippedHat !== 'hat_none') ? 24 * sceneCharScale : 0;
@@ -3310,8 +3628,61 @@ function getFastBootIdleSprite(cid) {
 function drawForegroundFX(t, sceneCharScale) {
   fxCtx.clearRect(0, 0, PW, PH);
 
-  // 0. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes (or under software/GDI WebView2 mode)
-  if (!activeCharObj || (P.isMiniMode && isSoftwareWebGL)) {
+  // 0A. Desktop Swing Dress-Up Layer (Stationary Optional Corner Ground Vignette + Pendulum Seated Character Swing!)
+  const swingCfg = isSwingActive() ? resolveActiveSwingConfig() : null;
+  if (swingCfg) {
+    const swIm = getSwingSpriteImage(swingCfg.spriteKey);
+    const gndIm = P.swingGroundOn ? getSwingSpriteImage(swingCfg.groundKey) : null;
+    const swingH = 236 * sceneCharScale;
+    const ambientRad = miniMicroSleeping ? 0 : (Math.sin(t * 1.65) * 0.048); // gentle ±2.75° breeze
+    const totalRad = THREE.MathUtils.clamp(ambientRad + swingPhys.angleRad, -0.262, 0.262);
+
+    // Layer 0: Stationary Corner Ground Vignette (never rotates with the swing!)
+    if (P.swingGroundOn && gndIm && gndIm.complete && gndIm.naturalWidth > 0) {
+      const gw = swingH * 1.12;
+      const gh = gw * (gndIm.naturalHeight / gndIm.naturalWidth);
+      fxCtx.save();
+      fxCtx.drawImage(gndIm, P.xPx - gw * 0.5, P.yPx - gh * 0.72 + 10 * sceneCharScale, gw, gh);
+      fxCtx.restore();
+    }
+
+    // Soft dynamic shadow shifting horizontally beneath swinging seat
+    const shadowShiftX = Math.sin(totalRad) * (swingH * 0.44);
+    fxCtx.save();
+    fxCtx.fillStyle = 'rgba(6, 12, 24, 0.28)';
+    fxCtx.beginPath();
+    fxCtx.ellipse(P.xPx + shadowShiftX, P.yPx - 3 * sceneCharScale, 42 * sceneCharScale, 6.5 * sceneCharScale, 0, 0, Math.PI * 2);
+    fxCtx.fill();
+    fxCtx.restore();
+
+    // Layer 1: High-Art Watercolor Seated Character Swing rotating strictly around measured top suspension cord (u_pivot, v_pivot)
+    if (swIm && swIm.complete && swIm.naturalWidth > 0) {
+      const swingW = swingH * (swIm.naturalWidth / swIm.naturalHeight);
+      const [uPiv, vPiv] = SWING_PIVOTS[swingCfg.spriteKey] || [0.44, 0.034];
+      const topAnchorX = P.xPx;
+      const topAnchorY = P.yPx - swingH + 4 * sceneCharScale;
+      fxCtx.save();
+      fxCtx.translate(topAnchorX, topAnchorY);
+      fxCtx.rotate(totalRad);
+      fxCtx.scale(P.squashX, P.squashY);
+      fxCtx.drawImage(swIm, -uPiv * swingW, -vPiv * swingH, swingW, swingH);
+      fxCtx.restore();
+
+      // Subtle ambient theme particles drifting occasionally when awake
+      if (!miniMicroSleeping && Math.random() < 0.035 && P.trails.length < 14) {
+        const emos = swingCfg.particles;
+        P.trails.push({
+          x: P.xPx + (Math.random() - 0.5) * swingW * 0.85,
+          y: topAnchorY + swingH * (0.18 + Math.random() * 0.42),
+          vx: (Math.random() - 0.5) * 14,
+          vy: 14 + Math.random() * 14,
+          life: 0.92,
+          sym: emos[Math.floor(Math.random() * emos.length)]
+        });
+      }
+    }
+  } else if (!activeCharObj || (P.isMiniMode && isSoftwareWebGL)) {
+    // 0B. Instant zero-latency 2D fallback silhouette during first frames before 3D GLB shader warm-up completes (or under software/GDI WebView2 mode)
     const fbIm = getFastBootIdleSprite(P.charId);
     if (fbIm && fbIm.complete && fbIm.naturalWidth > 0) {
       const breath = P.dragging ? 0 : Math.sin(t * 2.5) * 0.015;
@@ -3392,8 +3763,8 @@ function drawForegroundFX(t, sceneCharScale) {
     });
   }
 
-  // 3. Pinned Signature Ear Flower Ornament (Watercolor Bouquet Hairpin!)
-  const earFlId = P.earFlowers[P.charId];
+  // 3. Pinned Signature Ear Flower Ornament (Watercolor Bouquet Hairpin! Hidden while seated on themed swing)
+  const earFlId = !swingCfg ? P.earFlowers[P.charId] : null;
   if (earFlId && FLOWERS[earFlId]) {
     const eb = BOUQUET_SPRITES[earFlId];
     const ex = P.xPx - P.facing * 33 * sceneCharScale;
@@ -3408,8 +3779,8 @@ function drawForegroundFX(t, sceneCharScale) {
     }
   }
 
-  // 4. Equipped Hand-Painted Ghibli Watercolor Headwear (Zero Eye-Box Overlap!)
-  if (P.equippedHat && P.equippedHat !== 'hat_none') {
+  // 4. Equipped Hand-Painted Ghibli Watercolor Headwear (Zero Eye-Box Overlap! Hidden while seated on themed swing)
+  if (!swingCfg && P.equippedHat && P.equippedHat !== 'hat_none') {
     const hatItem = SHOP_ITEMS.find(x => x.id === P.equippedHat);
     if (hatItem && hatItem.spriteKey) {
       const him = V16_SPRITES[hatItem.spriteKey];
@@ -3434,8 +3805,8 @@ function drawForegroundFX(t, sceneCharScale) {
     }
   }
 
-  // 5. Floating Particles
-  fxCtx.font = '19px sans-serif'; fxCtx.textAlign = 'center';
+  // 5. Floating Particles (scaled delicately in mini corner widget mode so top swing garlands stay crystal clear!)
+  fxCtx.font = `${Math.max(11, Math.round(18 * sceneCharScale))}px sans-serif`; fxCtx.textAlign = 'center';
   for (let i = P.trails.length - 1; i >= 0; i--) {
     const p = P.trails[i];
     p.x += p.vx * 0.016;
@@ -3726,6 +4097,7 @@ window.PET = {
     wakeMiniMicroSleep();
     initAudio();
     P.charId = cid;
+    P.trails.length = 0;
     P.squashX = 1.13; P.squashY = 0.89;
     loadOneGLB(`char_${cid}_idle`).then(() => {
       wakeMiniMicroSleep();
@@ -3737,14 +4109,30 @@ window.PET = {
     }
     chime(587, 880, 0.15, 'triangle', 0.09);
     if (P.isMiniMode) {
-      const miniGreetMap = {
-        whale: '🐳 汐汐换班来陪你办公啦～点🐾随时玩棋牌或再换人！',
-        cat: '🐱 奶橘跳上桌角陪你啦喵～累了搓两把麻将或红十喵！',
-        fox: '🦊 雪团轻轻落到桌角安静陪你啦～'
-      };
-      say(miniGreetMap[cid] || CHARS[cid].greet, 2.8);
+      const swNow = resolveActiveSwingConfig(cid, P.swingTheme);
+      if (swNow) {
+        getSwingSpriteImage(swNow.spriteKey);
+        if (P.swingGroundOn) getSwingSpriteImage(swNow.groundKey);
+        pushSwingImpulse(1);
+        say(swNow.line, 3.0);
+      } else {
+        const miniGreetMap = {
+          whale: '🐳 汐汐换班来陪你办公啦～点🎠秋千看我坐星海珊瑚秋千！',
+          cat: '🐱 奶橘跳上桌角陪你啦喵～点🎠秋千看本喵的万圣南瓜秋千！',
+          fox: '🦊 雪团轻轻落到桌角啦～点🎠秋千看极光紫晶冬樱秋千！'
+        };
+        say(miniGreetMap[cid] || CHARS[cid].greet, 2.8);
+      }
     } else {
-      say(CHARS[cid].greet, 4.5);
+      const swFull = (P.sceneMode === 'desktop') ? resolveActiveSwingConfig(cid, P.swingTheme) : null;
+      if (swFull) {
+        getSwingSpriteImage(swFull.spriteKey);
+        if (P.swingGroundOn) getSwingSpriteImage(swFull.groundKey);
+        pushSwingImpulse(1);
+        say(swFull.line, 3.8);
+      } else {
+        say(CHARS[cid].greet, 4.5);
+      }
     }
     syncTopHUD();
     if (!P.isMiniMode) refreshInspectorModel();
@@ -3761,6 +4149,100 @@ window.PET = {
     const order = ['whale', 'cat', 'fox'];
     const nextId = order[(order.indexOf(P.charId) + 1) % order.length];
     this.switchChar(nextId);
+  },
+
+  setSwingTheme(rawMode) {
+    wakeMiniMicroSleep();
+    initAudio();
+    let mode = String(rawMode || 'off').trim();
+    if (mode === 'halloween_cat' || mode === 'halloween') {
+      P.charId = 'cat';
+      mode = 'signature';
+    } else if (mode === 'ocean_whale' || mode === 'ocean') {
+      P.charId = 'whale';
+      mode = 'signature';
+    } else if (mode === 'aurora_fox' || mode === 'aurora') {
+      P.charId = 'fox';
+      mode = 'signature';
+    }
+    if (!['off', 'xmas', 'signature', 'floral'].includes(mode)) mode = 'off';
+    if (!P.isMiniMode && P.sceneMode !== 'desktop' && mode !== 'off') {
+      this.switchScene('desktop');
+    }
+    P.swingTheme = mode;
+    P.trails.length = 0;
+    if (mode !== 'off') {
+      const cfg = resolveActiveSwingConfig(P.charId, mode);
+      if (cfg) {
+        getSwingSpriteImage(cfg.spriteKey);
+        if (P.swingGroundOn) getSwingSpriteImage(cfg.groundKey);
+      }
+      P.targetXPx = null;
+      P.vxPx = 0;
+      if (P.isMiniMode) syncImmediateMiniGeometry();
+      pushSwingImpulse(1);
+      if (cfg) say(cfg.line, 3.6);
+    } else {
+      swingPhys.angleRad = 0;
+      swingPhys.velRad = 0;
+      if (P.isMiniMode) syncImmediateMiniGeometry();
+      chime(523, 392, 0.12, 'sine', 0.07);
+      say('🐾 轻轻跳下秋千恢复站立陪伴啦～随时点🎠再坐回秋千！', 2.8);
+    }
+    syncTopHUD();
+    if (!P.isMiniMode && inspMode === 'swing') refreshInspectorModel();
+    if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'world') {
+      renderMiniDeskPopoverBody('world');
+    }
+    saveGameState();
+    if (typeof window.__PAW_NATIVE_PUSH_STATE === 'function') {
+      window.__PAW_NATIVE_PUSH_STATE();
+    }
+  },
+
+  cycleSwingTheme() {
+    const order = ['xmas', 'signature', 'floral', 'off'];
+    const cur = ['xmas', 'signature', 'floral', 'off'].includes(P.swingTheme) ? P.swingTheme : 'off';
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    this.setSwingTheme(next);
+  },
+
+  toggleSwingGround(forceVal) {
+    wakeMiniMicroSleep();
+    initAudio();
+    P.swingGroundOn = typeof forceVal === 'boolean' ? forceVal : !P.swingGroundOn;
+    if (P.swingGroundOn && P.swingTheme === 'off') {
+      P.swingTheme = 'signature';
+    }
+    const cfg = resolveActiveSwingConfig();
+    if (cfg) {
+      getSwingSpriteImage(cfg.spriteKey);
+      if (P.swingGroundOn) getSwingSpriteImage(cfg.groundKey);
+    }
+    chime(523, P.swingGroundOn ? 880 : 440, 0.12, 'sine', 0.07);
+    say(P.swingGroundOn
+      ? `🏝️ 已铺开【${cfg ? cfg.title : '秋千'}】配套角落小地景～`
+      : '🪟 已收起角落小地景，恢复纯透明悬挂秋千～', 2.8);
+    syncTopHUD();
+    if (!P.isMiniMode && inspMode === 'swing') refreshInspectorModel();
+    if (P.isMiniMode && miniPopoverOpen && miniPopoverTab === 'world') {
+      renderMiniDeskPopoverBody('world');
+    }
+    saveGameState();
+  },
+
+  pushSwing() {
+    initAudio();
+    if (!isSwingActive()) {
+      this.setSwingTheme('signature');
+      return;
+    }
+    const cfg = resolveActiveSwingConfig();
+    pushSwingImpulse(0);
+    P.coins += 2;
+    addLove(4);
+    if (cfg) say(cfg.line, 3.2);
+    saveGameState();
   },
 
   // Cozy Nest Furniture & Aquarium Interactions
@@ -5086,17 +5568,20 @@ window.addEventListener('mousedown', e => {
 
 function syncImmediateMiniGeometry() {
   if (!P.isMiniMode) return;
+  const swingOn = isSwingActive();
   const sc = P.miniSizeTier === 'S' ? 0.48 : 0.60;
-  const rightPad = P.miniSizeTier === 'S' ? 84 : 98;
+  const rightPad = swingOn
+    ? (P.miniSizeTier === 'S' ? 96 : 112)
+    : (P.miniSizeTier === 'S' ? 84 : 98);
   P.targetXPx = null;
   P.targetYPx = null;
   P.vxPx = 0;
   P.vyPx = 0;
-  const floorLift = miniCapsuleOpen ? 82 : 18;
+  const floorLift = miniCapsuleOpen ? 82 : (swingOn ? 24 : 18);
   P.xPx = Math.max(106, PW - rightPad);
   P.yPx = Math.max(130, PH - floorLift);
-  const charH = Math.round(220 * sc);
-  const hbW = Math.round(180 * sc);
+  const charH = Math.round((swingOn ? 236 : 220) * sc);
+  const hbW = Math.round((swingOn ? 216 : 180) * sc);
   hitbox.style.width = `${hbW}px`;
   hitbox.style.height = `${charH}px`;
   hitbox.style.left = `${Math.round(P.xPx - hbW * 0.5)}px`;
@@ -5477,28 +5962,46 @@ function renderMiniDeskPopoverBody(tab = miniPopoverTab) {
     return;
   }
 
-  // tab === 'world' (Compact Companion Care, Character, Headwear & Transparent Backdrop Switch)
+  // tab === 'world' (Swing Dress-Up Themes, Corner Ground Toggle, Character, Headwear & Companion Care)
   const hatBtns = SHOP_ITEMS.map(it => {
     const eq = P.equippedHat === it.id;
     return `<button class="btn ${eq ? 'btn-mint active' : ''}" style="font-size:11px;padding:4px 7px;" onclick="window.PET.clickShopItem('${it.id}');window.PET.openMiniPopover('world')">${it.icon}${it.name}${it.owned ? '' : `(${it.cost}🪙)`}</button>`;
   }).join('');
+  const sigPreview = SIGNATURE_SWING_BY_CHAR[P.charId] || SIGNATURE_SWING_BY_CHAR.whale;
+  const curSwing = P.swingTheme || 'off';
   miniPopoverBody.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
       <span>🪙 萌爪币 <b style="color:#fbbf24">${P.coins}</b> · 🍚 米饭 <b style="color:#38bdf8">${P.fish}</b></span>
       <span>💗 亲密 <b style="color:#f472b6">Lv.${P.loveLv} (${P.loveExp}%)</b></span>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
-      <button class="btn ${P.charId === 'whale' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('whale');window.PET.openMiniPopover('world')">🐳 汐汐</button>
-      <button class="btn ${P.charId === 'cat' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('cat');window.PET.openMiniPopover('world')">🐱 奶橘</button>
-      <button class="btn ${P.charId === 'fox' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('fox');window.PET.openMiniPopover('world')">🦊 雪团</button>
+      <button class="btn ${P.charId === 'whale' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('whale');window.PET.openMiniPopover('world')">🐳 汐汐(蓝海)</button>
+      <button class="btn ${P.charId === 'cat' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('cat');window.PET.openMiniPopover('world')">🐱 奶橘(暖橘)</button>
+      <button class="btn ${P.charId === 'fox' ? 'active' : ''}" style="justify-content:center;font-size:11.5px;" onclick="window.PET.switchChar('fox');window.PET.openMiniPopover('world')">🦊 雪团(冰紫)</button>
+    </div>
+    <div style="padding:7px 9px;border-radius:11px;background:rgba(15,23,42,0.85);border:1px solid rgba(251,191,36,0.38);display:flex;flex-direction:column;gap:5px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+        <strong style="color:#fde68a;">🎠 坐秋千主题装扮（切换角色自动换专属色系！）</strong>
+        <button class="btn" style="padding:2px 7px;font-size:10px;" onclick="window.PET.pushSwing()">🤲推秋千</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <button class="btn btn-pink ${curSwing === 'xmas' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('xmas')">🎄 通用·圣诞松枝秋千</button>
+        <button class="btn btn-amber ${curSwing === 'signature' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('signature')">${sigPreview.title}</button>
+        <button class="btn btn-mint ${curSwing === 'floral' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('floral')">🌸 通用·森系花藤秋千</button>
+        <button class="btn ${curSwing === 'off' ? 'active' : ''}" style="justify-content:center;font-size:11px;padding:5px 6px;" onclick="window.PET.setSwingTheme('off')">🐾 下秋千(恢复站立)</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:1px;">
+        <span style="font-size:10px;color:#94a3b8;">支持纯透明悬挂或铺开脚下雪地礼物/南瓜灯/珊瑚/冰晶小地景：</span>
+        <button class="btn ${P.swingGroundOn ? 'btn-mint active' : ''}" style="padding:3px 8px;font-size:10.5px;flex-shrink:0;" onclick="window.PET.toggleSwingGround()">🏝️ 小地景: ${P.swingGroundOn ? '开' : '关'}</button>
+      </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
       <button class="btn btn-pink" style="justify-content:center;" onclick="window.PET.feedFish();window.PET.openMiniPopover('world')">🍚 投喂大白米饭</button>
       <button class="btn btn-mint ${P.afkEnabled ? 'active' : ''}" style="justify-content:center;" onclick="window.PET.toggleAFK();window.PET.openMiniPopover('world')">🐾 自动看家: ${P.afkEnabled ? '开' : '关'}</button>
     </div>
-    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">🎀 头饰衣橱（0 充值纯金币兑换）：</div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:1px;">🎀 站立态头饰衣橱（0 充值纯金币兑换）：</div>
     <div style="display:flex;flex-wrap:wrap;gap:5px;">${hatBtns}</div>
-    <div style="margin-top:auto;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);display:flex;gap:6px;">
+    <div style="margin-top:auto;padding-top:6px;border-top:1px solid rgba(148,163,184,0.18);display:flex;gap:6px;">
       <button class="btn" style="flex:1;justify-content:center;font-size:11px;" onclick="window.PET.toggleMiniTransparentPreview()">🪟 ${miniTransparentShell ? '显示深色桌面底' : '切换纯透明底'}</button>
       <button class="btn btn-amber" style="flex:1;justify-content:center;font-size:11px;" onclick="window.PET.openFullNestFromMini()">⤢ 回大屏小窝/花园</button>
     </div>
@@ -5827,6 +6330,22 @@ function handleEvaluatedAssistantIntent(res, rawText, fromVoice = false) {
     return true;
   }
 
+  if (res.intent === 'swing_op') {
+    if (res.slot === 'ground_on') {
+      window.PET.toggleSwingGround(true);
+      recordAssistantHistory(rawText, '🏝️ 已铺开秋千配套角落小地景');
+    } else if (res.slot === 'ground_off') {
+      window.PET.toggleSwingGround(false);
+      recordAssistantHistory(rawText, '🪟 已收起秋千角落小地景');
+    } else {
+      window.PET.setSwingTheme(res.slot);
+      const activeCfg = resolveActiveSwingConfig();
+      recordAssistantHistory(rawText, activeCfg ? `🎠 已换上【${activeCfg.title}】` : '🐾 已跳下秋千恢复站立');
+    }
+    refreshAssistantPanelIfVisible();
+    return true;
+  }
+
   if (res.intent === 'open_minigame') {
     const g = getOrderedRegistryGames().find(x => x.gameId === res.slot) || {
       gameId: res.slot,
@@ -5901,6 +6420,8 @@ function buildAssistantPanelInnerHtml() {
     ['⏭️ 下一首', '下一首歌'],
     ['⏰ 5分提醒', '定个5分钟倒计时'],
     ['🍅 25分番茄钟', '开启番茄钟'],
+    ['🎄 圣诞秋千', '坐圣诞秋千'],
+    ['🎃 橘猫万圣秋千', '换成万圣节秋千'],
     ['♥️ 东北红十', '来一把东北红十'],
     ['🀄 四川麻将', '打开四川麻将']
   ].map(([label, cmd]) =>
@@ -6311,6 +6832,10 @@ window.__PAW_W05_MINI_STATUS = function() {
     miniIconSizeOk: iconPx > 0 && iconPx <= 36,
     capsuleOpen: Boolean(P.isMiniMode && miniCapsuleOpen && miniCapsuleEl.classList.contains('open')),
     charId: P.charId,
+    swingTheme: P.swingTheme || 'off',
+    swingGroundOn: Boolean(P.swingGroundOn),
+    swingSpriteKey: resolveActiveSwingConfig() ? resolveActiveSwingConfig().spriteKey : null,
+    swingAngleDeg: Number(((swingPhys.angleRad * 180) / Math.PI).toFixed(2)),
     popoverOpen: popOpen,
     popoverTier: popTier,
     popoverRect: {
@@ -6396,6 +6921,13 @@ if (initialDeskMode) {
   setMiniDeskMode(true, true);
 } else {
   renderShopItems();
+}
+if (P.swingTheme && P.swingTheme !== 'off') {
+  const bootSw = resolveActiveSwingConfig();
+  if (bootSw) {
+    getSwingSpriteImage(bootSw.spriteKey);
+    if (P.swingGroundOn) getSwingSpriteImage(bootSw.groundKey);
+  }
 }
 syncTopHUD();
 scheduleNextAnimFrame(0);
