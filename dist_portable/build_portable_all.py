@@ -47,6 +47,24 @@ MAC_ZIP_NAME = "喵爪桌伴_macOS_免安装绿色版.zip"
 WIN_ZIP_NAME = "喵爪桌伴_Windows_免安装绿色版.zip"
 MAX_ZIP_MB = 30.0
 
+LAN_ROOM_REQUIRED_FILES = ("index.html", "lan_client.mjs", "room_server.py")
+LAN_ROOM_EXCLUDE_DIRS = {"tests", "__pycache__", "screenshots", "reports", "node_modules", ".git"}
+LAN_ROOM_EXCLUDE_PREFIXES = ("test_", "verify_", "e2e_", "simulate_", "build_", "qa_", "raw_sheet_")
+LAN_ROOM_RUNTIME_EXTS = {
+    ".html", ".htm", ".mjs", ".js", ".css", ".json",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".svg",
+    ".py", ".md", ".txt", ".sh", ".command", ".bat",
+    ".wav", ".ogg", ".mp3", ".woff", ".woff2", ".ttf",
+}
+
+
+def registry_game_count() -> int:
+    try:
+        reg = json.loads((PAW_ROOT / "minigames" / "registry.json").read_text(encoding="utf-8"))
+        return len(reg.get("games", []))
+    except Exception:
+        return 20
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -124,7 +142,16 @@ def copy_runtime_file(src: Path, dst: Path, stats: dict) -> None:
 def stage_minimal_zero_404_web(stage_web: Path) -> dict:
     """Builds the minimal complete runtime `web/` folder without mutating any source directory."""
     stage_web.mkdir(parents=True, exist_ok=True)
-    stats = {"file_count": 0, "bytes_before": 0, "bytes_after": 0, "glb_count": 0, "minigame_ids": []}
+    stats = {
+        "file_count": 0,
+        "bytes_before": 0,
+        "bytes_after": 0,
+        "glb_count": 0,
+        "minigame_ids": [],
+        "lan_room_included": False,
+        "lan_room_files": 0,
+        "lan_room_bytes": 0,
+    }
 
     # 1. Top-level HTML & verified trivia JSON
     top_files = [
@@ -199,11 +226,47 @@ def stage_minimal_zero_404_web(stage_web: Path) -> dict:
                 continue
             copy_runtime_file(f, stage_web / f.relative_to(PAW_ROOT), stats)
 
+    # 5. v1.7.0 LAN co-op room runtime (lan_room/ -> web/lan_room/)
+    lan_src = PAW_ROOT / "lan_room"
+    if not lan_src.is_dir():
+        msg = (
+            "lan_room/ 尚未落盘：v1.7.0 绿色包 web payload 必须包含「喵爪同桌」局域网运行时；"
+            "如仅做旧版冒烟，可设环境变量 PAW_ALLOW_MISSING_LAN_ROOM=1 临时跳过。"
+        )
+        if os.environ.get("PAW_ALLOW_MISSING_LAN_ROOM") == "1":
+            print(f"[WARN] {msg}")
+        else:
+            raise FileNotFoundError(msg)
+    else:
+        missing_required = [rel for rel in LAN_ROOM_REQUIRED_FILES if not (lan_src / rel).is_file()]
+        if missing_required:
+            raise FileNotFoundError(f"lan_room/ 运行时核心文件缺失: {missing_required}")
+        lan_files: list[str] = []
+        lan_bytes_before = stats["bytes_after"]
+        for f in sorted(lan_src.rglob("*")):
+            if not f.is_file():
+                continue
+            rel = f.relative_to(lan_src)
+            if any(part in LAN_ROOM_EXCLUDE_DIRS or part.startswith(".") for part in rel.parts):
+                continue
+            if any(f.name.startswith(prefix) or f.name == prefix for prefix in LAN_ROOM_EXCLUDE_PREFIXES):
+                continue
+            if f.name == "mc_balance_report.json" or f.suffix.lower() not in LAN_ROOM_RUNTIME_EXTS:
+                continue
+            dst = stage_web / "lan_room" / rel
+            copy_runtime_file(f, dst, stats)
+            if rel.suffix.lower() in (".sh", ".command"):
+                dst.chmod(dst.stat().st_mode | 0o111)
+            lan_files.append(rel.as_posix())
+        stats["lan_room_included"] = True
+        stats["lan_room_files"] = len(lan_files)
+        stats["lan_room_bytes"] = stats["bytes_after"] - lan_bytes_before
+
     return stats
 
 
 def build_mac_readme_text() -> str:
-    return """【喵爪桌伴 Paw Companion · macOS 免安装绿色版首次打开说明】
+    return f"""【喵爪桌伴 Paw Companion · macOS 免安装绿色版首次打开说明】
 
 欢迎体验《喵爪桌伴》（支持 Apple Silicon M1/M2/M3/M4 与 Intel 双架构 Mac，无需安装任何运行环境）！
 
@@ -219,11 +282,18 @@ def build_mac_readme_text() -> str:
 
 三、日常操作与贴心设计
 - 右下角零打扰陪伴：启动后萌爪伙伴会安静待在屏幕右下角（静止 10 秒自动进入超低功耗微休眠，绝不抢占您正在打字的窗口焦点，空白区域 100% 鼠标直点穿透）。
-- 玩地方麻将、休闲棋牌与小游戏：点击桌宠右下角的小爪圆钮，或点击屏幕右上角顶部菜单栏里的「小猫爪图标」，即可一键开局《萌爪川麻·血战血流（血战到底+血流成河双模式）》《晋韵萌爪·山西硬扣点（无耗子纯算张必报听）》《萌爪森林·翻转棋》《四季花园·花果纸牌接龙》《小窝茶会·彩爪接龙牌》等全部 8 款治愈棋牌麻将（点开麻将自动舒展为 600×448 宽牌桌，收起秒缩回小桌宠）、253 道动物冷知识快答与雨夜白噪音！
+- 玩地方麻将、休闲棋牌与小游戏：点击桌宠右下角的小爪圆钮，或点击屏幕右上角顶部菜单栏里的「小猫爪图标」，即可一键开局《萌爪川麻·血战血流（血战到底+血流成河双模式）》《晋韵萌爪·山西硬扣点（无耗子纯算张必报听）》《萌爪森林·翻转棋》《四季花园·花果纸牌接龙》《小窝茶会·彩爪接龙牌》等全部 {registry_game_count()} 款治愈棋牌麻将与微游戏（含萌爪画室·像素数织、萌爪算数屋·二十四点等；点开麻将自动舒展为 600×448 宽牌桌，收起秒缩回小桌宠）、253 道动物冷知识快答与雨夜白噪音！
 - 存档永久保留：您的萌爪币、收集贴纸、后花园种花与鱼缸小鱼自动保存在系统个人目录：
   ~/Library/Application Support/PawCompanion/Saves/paw_save_v15.json
   移动应用位置或替换新版本均不会丢失存档。
 - 退出方式：点击屏幕右上角菜单栏「小猫爪图标」→「✕ 退出喵爪桌伴」。
+
+四、局域网同桌 · 同 Wi-Fi 双人五子棋（可选，需本机 Python 3）
+- 绿色包内已随附 `web/lan_room/`（`index.html`、`lan_client.mjs`、`room_server.py`、`assets/` 与启动器），纯 Python 3 标准库、零外网、不落盘房间数据。
+- 在解压目录打开终端运行（或双击 `喵爪桌伴.app/Contents/Resources/web/lan_room/局域网同桌房间启动器.command`）：
+  `python3 "喵爪桌伴.app/Contents/Resources/web/lan_room/room_server.py" --root "喵爪桌伴.app/Contents/Resources/web"`
+  终端会打印 `http://<本机局域网IP>:<端口>/lan_room/index.html`；手机连同一 Wi-Fi 打开该地址即可开房或输入 6 位房码入座。
+- 仅限同一可信 Wi-Fi 的公开棋盘（首期仅《萌爪竹庭·五子棋》双人，不含聊天/隐私数据/观战/积分）；房主关页/离开即结束；默认不监听、不做端口映射、不访问外网。
 """
 
 
@@ -262,7 +332,7 @@ echo "✅ 已启动！请查看屏幕右下角与顶部菜单栏右侧的小猫�
 
 
 def build_win_readme_text() -> str:
-    return """【喵爪桌伴 Paw Companion · Windows 10 / 11 免安装绿色版使用说明】
+    return f"""【喵爪桌伴 Paw Companion · Windows 10 / 11 免安装绿色版使用说明】
 
 欢迎体验《喵爪桌伴》（Windows 10 / Windows 11 64位免环境绿色版，无需安装 Python / Node.js / .NET Core，无需管理员权限）！
 
@@ -273,7 +343,7 @@ def build_win_readme_text() -> str:
 
 二、日常操作与贴心设计
 - 右下角零打扰挂件：启动后萌爪伙伴会安静停靠在桌面右下角任务栏上方，待机仅覆盖右下角小块区域，屏幕其余 98% 工作区完全无遮挡、零抢焦点，不影响写代码、写文档或聊天。
-- 展开地方麻将、休闲棋牌与手账：点击桌宠右下角的小爪圆钮，窗口会自动平滑展开（点开《萌爪川麻·血战血流》《晋韵萌爪·山西硬扣点》时自动舒展为 600×448 宽牌桌看清 14 张大字牌面！），内置全部 8 款治愈麻将棋牌与微游戏、253 道冷知识快答、13 张贴纸图鉴与雨夜白噪音；按 Esc 或关闭面板即自动缩回紧凑小窗。
+- 展开地方麻将、休闲棋牌与手账：点击桌宠右下角的小爪圆钮，窗口会自动平滑展开（点开《萌爪川麻·血战血流》《晋韵萌爪·山西硬扣点》时自动舒展为 600×448 宽牌桌看清 14 张大字牌面！），内置全部 {registry_game_count()} 款治愈麻将棋牌与微游戏（含萌爪画室·像素数织、萌爪算数屋·二十四点等）、253 道冷知识快答、{registry_game_count() + 5} 张贴纸图鉴与雨夜白噪音；按 Esc 或关闭面板即自动缩回紧凑小窗。
 - 右下角系统托盘菜单：在 Windows 右下角任务栏托盘（时间旁边或 ^ 展开箭头内）右键点击「喵爪桌伴」图标，可随时：
   * 显示 / 回到右下角、隐藏桌宠到托盘
   * 一键开局《萌爪川麻·血战血流》《晋韵萌爪·山西硬扣点》及三款精选休闲棋牌、或在浏览器中打开全屏「温馨小窝 & 后花园种花钓鱼」
@@ -282,6 +352,11 @@ def build_win_readme_text() -> str:
   游戏存档自动双份原子保存在：
   %LOCALAPPDATA%\\PawCompanion\\Saves\\paw_save_v15.json
   移动整个绿色版文件夹或更新版本均不会丢失存档！
+
+三、局域网同桌 · 同 Wi-Fi 双人五子棋（可选，需本机 Python 3）
+- 绿色包内已随附 `web\\lan_room\\`（`index.html`、`lan_client.mjs`、`room_server.py`、`assets\\` 与启动器），纯 Python 3 标准库、零外网、不落盘房间数据。
+- 在解压目录双击 `web\\lan_room\\局域网同桌房间启动器.bat`（或终端运行 `python web\\lan_room\\room_server.py --root web`），按终端打印的 `http://<本机局域网IP>:<端口>/lan_room/index.html` 在手机浏览器打开；手机连同一 Wi-Fi 即可开房或输入 6 位房码入座。
+- 仅限同一可信 Wi-Fi 的公开棋盘（首期仅《萌爪竹庭·五子棋》双人，不含聊天/隐私数据/观战/积分）；房主关页/离开即结束；默认不监听、不做端口映射、不访问外网。
 """
 
 
@@ -308,7 +383,9 @@ def main() -> int:
         web_stats = stage_minimal_zero_404_web(stage_web)
         print(
             f"Staged web/: {web_stats['file_count']} files ({web_stats['glb_count']} referenced GLBs, "
-            f"{len(web_stats['minigame_ids'])} minigames), "
+            f"{len(web_stats['minigame_ids'])} minigames, "
+            f"lan_room={'included' if web_stats.get('lan_room_included') else 'MISSING'} "
+            f"({web_stats.get('lan_room_files', 0)} files/{web_stats.get('lan_room_bytes', 0)} B)), "
             f"{web_stats['bytes_before']/1024/1024:.2f} MB -> {web_stats['bytes_after']/1024/1024:.2f} MB"
         )
 
@@ -366,12 +443,15 @@ def main() -> int:
     (PORTABLE_DIR / "SHA256SUMS.txt").write_text(sums_txt, encoding="utf-8")
 
     manifest = {
-        "version": "1.6.0",
+        "version": "1.7.0",
         "max_zip_budget_mb": MAX_ZIP_MB,
         "shared_web_payload": {
             "file_count": web_stats["file_count"],
             "referenced_glb_count": web_stats["glb_count"],
             "minigame_ids": web_stats["minigame_ids"],
+            "lan_room_included": bool(web_stats.get("lan_room_included")),
+            "lan_room_files": int(web_stats.get("lan_room_files", 0)),
+            "lan_room_bytes": int(web_stats.get("lan_room_bytes", 0)),
             "uncompressed_mb": round(web_stats["bytes_after"] / (1024.0 * 1024.0), 3),
         },
         "macos_package": {

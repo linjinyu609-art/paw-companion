@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#18131f" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>喵爪桌伴·掌上全家桶 — 东北红十·软萌双麻将·萌娘小窝花园</title>
+  <title>喵爪桌伴 v1.7.0·20 款掌上全家桶 — 局域网同桌·二十四点·萌娘小窝花园</title>
   <style>
     :root {
       --bg: #17121e;
@@ -247,9 +247,9 @@
   <nav class="tab-dock" aria-label="掌上底部导航">
     <button class="dock-btn on" data-tab="pet" type="button"><span>🐾</span><span>萌伴</span></button>
     <button class="dock-btn" data-tab="world" type="button"><span>🏡</span><span>小窝花园</span></button>
-    <button class="dock-btn" data-tab="games" type="button"><span>🃏</span><span id="dock-games-lbl">10款棋牌</span></button>
+    <button class="dock-btn" data-tab="games" type="button"><span>🃏</span><span id="dock-games-lbl">20款棋牌</span></button>
     <button class="dock-btn" data-tab="quiz" type="button"><span>🧠</span><span>253题</span></button>
-    <button class="dock-btn" data-tab="codex" type="button"><span>📖</span><span id="dock-codex-lbl">15贴纸</span></button>
+    <button class="dock-btn" data-tab="codex" type="button"><span>📖</span><span id="dock-codex-lbl">25贴纸</span></button>
   </nav>
 
   <div id="game-overlay" role="dialog" aria-label="掌上触屏牌桌">
@@ -1590,6 +1590,21 @@
       }
     });
 
+    function getLanRoomHref() {
+      // 房间服务 room_server.py 只托管 /lan_room/ 与 /api（默认 8977 端口）；H5 静态页（默认 8976）自动指向同主机 8977。
+      try {
+        const loc = window.location;
+        if (loc.protocol !== "http:" && loc.protocol !== "https:") return "./lan_room/index.html";
+        const h = loc.hostname || "";
+        const isLocalHost = h === "localhost" || /^127\./.test(h) || /^192\.168\./.test(h) || /^10\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+        if (!isLocalHost) return "./lan_room/index.html";
+        if (loc.port === "8977") return "./lan_room/index.html";
+        return loc.protocol + "//" + h + ":8977/lan_room/index.html";
+      } catch (e) {
+        return "./lan_room/index.html";
+      }
+    }
+
     function renderTab() {
       const box = document.getElementById("tab-content");
       const ch = CHARS[S.charId] || CHARS.whale;
@@ -1629,6 +1644,14 @@
               <button class="m-btn primary" id="btn-feed">🍚 投喂大白米饭</button>
               <button class="m-btn" id="btn-pomo">⏱ ${fActive ? "专注中 " + fSnap.mmss : "25m 一键专注"}</button>
             </div>
+          </div>
+          <div class="card" id="mobile-lan-card" style="border-color:rgba(125,211,252,0.68);background:linear-gradient(155deg,rgba(18,46,64,0.96),rgba(22,28,48,0.98));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:14px;color:#bae6fd;">📡 局域网同桌 · 五子棋</strong>
+              <span class="chip" style="background:rgba(125,211,252,0.16);color:#bae6fd;">同 Wi-Fi 双人</span>
+            </div>
+            <div style="font-size:11.5px;color:#e0f2fe;line-height:1.55;margin-top:6px;">电脑先双击「局域网同桌房间启动器」（默认端口 8977；若终端提示其他端口请用终端打印的地址），手机连同一个 Wi-Fi 后按终端地址开房，或用 6 位房码入座对弈。仅限同一可信 Wi-Fi 的公开棋盘，不含聊天与隐私数据；房主关页/离开即结束。</div>
+            <a id="lan-room-entry" href="${getLanRoomHref()}" style="display:block;margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#7dd3fc);color:#082f49;font-weight:900;text-align:center;text-decoration:none;font-size:13px;">🎮 进入「喵爪同桌」局域网五子棋 →</a>
           </div>
           <div class="card" id="mobile-quiet-desk-card" style="border-color:rgba(167,243,208,0.52);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -1985,6 +2008,13 @@
           <div class="card">
             <strong style="font-size:14px;color:#fde68a;">🃏 全部 ${registryGames.length} 款单机棋牌与治愈微游戏（触屏直玩）</strong>
             <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">手机横竖屏自适应 · 零内购 · 赢牌自动解锁手账贴纸</div>
+          </div>
+          <div class="card" style="border-color:rgba(125,211,252,0.62);background:linear-gradient(155deg,rgba(18,46,64,0.94),rgba(22,28,48,0.98));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13.5px;color:#bae6fd;">📡 局域网同桌 · 同 Wi-Fi 双人五子棋</strong>
+              <a href="${getLanRoomHref()}" style="color:#7dd3fc;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">进入 →</a>
+            </div>
+            <div style="font-size:11px;color:#cbd5e1;line-height:1.5;margin-top:4px;">电脑运行顶层「局域网同桌房间启动器」开房后，手机同 Wi-Fi 输入 6 位房码即可双人对弈（首期仅竹庭五子棋公开棋盘）。</div>
           </div>
           ${registryGames.map((g) => {
             const hi = S.minigameRecords[g.gameId]?.highScore || 0;

@@ -22,7 +22,8 @@ verify_wechat_miniprogram.py
        * 253 道科学冷知识快答真实答题解锁贴纸；
        * **全部 11/11 款小程序原生可玩单机游戏**（东北红十、软萌川麻、山西硬扣点、每日残局、翻转棋、花果接龙、彩爪接龙、贝壳邮局、跳跳岛、双杯花果茶、午后连连看）
          真实执行 `onLoad -> onReady (Canvas 2D 渲染) -> 真实坐标 bindtouchstart 点击 -> 智能完局结算 -> 写入 wxStorage('paw_save_v16')`；
-       * 输出并校验「小程序原生游戏数 = 11/19」（全量 registry 19 款，其余 8 款仅手机 H5 / Mac+Win 绿色包提供）；
+       * 输出并校验「小程序原生游戏数 = 11/registry_total」（v1.7.0 为 11/20，其余 9 款仅手机 H5 / Mac+Win 绿色包提供；
+         数量随 registry 动态计算，不再写死 8/19）；
        * 图鉴页核验 **16/16 枚纪念贴纸 100% 集齐点亮**！
 """
 from __future__ import annotations
@@ -41,8 +42,9 @@ MAX_MAIN_BYTES = 1_800_000
 MAX_SUB_BYTES = 15_000_000
 MAX_TOTAL_BYTES = 25_000_000
 
-# v1.6.0 小程序诚实范围：仅以下 11 款 registry 游戏在小程序内拥有真实原生页面。
-# 其余 8 款（含 paw_pixel_nonogram）只在手机 H5 / Mac+Win 绿色包提供，不允许出现在 catalog 里制造失效入口。
+# 小程序诚实范围：仅以下 11 款 registry 游戏在小程序内拥有真实原生页面（v1.7.0 不新增第 20 款原生页）。
+# 其余 registry_total - 11 款（v1.7.0 起 9 款，含 paw_pixel_nonogram、paw_twentyfour）只在手机 H5 / Mac+Win
+# 绿色包提供，不允许出现在 catalog 里制造失效入口；总数/差集由 registry.json 动态计算。
 EXPECTED_NATIVE_GAME_COUNT = 11
 EXPECTED_NATIVE_GAME_ROUTES = frozenset({
     "subpackages/board_mahjong/pages/hongshi/index",
@@ -442,7 +444,11 @@ if (catalogH5OnlyCount !== catalogRegistryTotal - catalogGames.length) {
 const gamesWxml = fs.readFileSync(path.join(mpRoot, "pages/games/index.wxml"), "utf8");
 const h5HintPresent = gamesWxml.includes("请打开手机 H5 / 电脑版畅玩");
 if (!h5HintPresent) {
-  throw new Error("pages/games/index.wxml missing static H5/desktop hint: 更多 8 款请打开手机 H5 / 电脑版畅玩");
+  throw new Error("pages/games/index.wxml missing static H5/desktop hint (请打开手机 H5 / 电脑版畅玩; count must be dynamic)");
+}
+const hintDynamicBindings = gamesWxml.includes("{{h5OnlyCount}}") && gamesWxml.includes("{{registryTotal}}");
+if (!hintDynamicBindings) {
+  throw new Error("pages/games/index.wxml hint must bind {{h5OnlyCount}} and {{registryTotal}} dynamically");
 }
 
 const gamesPage = instantiatePage("pages/games/index");
@@ -456,14 +462,16 @@ if (listedRoutes.length !== EXPECTED_NATIVE_GAME_COUNT || listedRoutes.some((r) 
 if (
   Number(gamesPage.data.nativeCount) !== EXPECTED_NATIVE_GAME_COUNT ||
   Number(gamesPage.data.registryTotal) !== catalogRegistryTotal ||
-  Number(gamesPage.data.h5OnlyCount) !== catalogH5OnlyCount
+  Number(gamesPage.data.h5OnlyCount) !== catalogH5OnlyCount ||
+  !gamesPage.data.h5OnlyExample
 ) {
   throw new Error(
     "pages/games/index scope counts mismatch: " +
     JSON.stringify({
       nativeCount: gamesPage.data.nativeCount,
       registryTotal: gamesPage.data.registryTotal,
-      h5OnlyCount: gamesPage.data.h5OnlyCount
+      h5OnlyCount: gamesPage.data.h5OnlyCount,
+      h5OnlyExample: gamesPage.data.h5OnlyExample
     })
   );
 }
@@ -472,7 +480,8 @@ pageReports["pages/games/index"] = {
   gamesListed: gamesPage.data.games.length,
   nativeCount: gamesPage.data.nativeCount,
   registryTotal: gamesPage.data.registryTotal,
-  h5OnlyCount: gamesPage.data.h5OnlyCount
+  h5OnlyCount: gamesPage.data.h5OnlyCount,
+  h5OnlyExample: gamesPage.data.h5OnlyExample
 };
 
 // 3. Subpackage: Nest & Garden
@@ -786,7 +795,9 @@ console.log(JSON.stringify({
   catalogRegistryTotal: catalogRegistryTotal,
   catalogH5OnlyCount: catalogH5OnlyCount,
   catalogH5OnlyIds: Array.isArray(catalogMod.H5_ONLY_GAME_IDS) ? catalogMod.H5_ONLY_GAME_IDS.slice() : [],
+  catalogH5OnlyTitles: Array.isArray(catalogMod.H5_ONLY_GAME_TITLES) ? catalogMod.H5_ONLY_GAME_TITLES.slice() : [],
   h5HintPresent: h5HintPresent,
+  hintDynamicBindings: hintDynamicBindings,
   finalCoins: finalSave.coins,
   finalFish: finalSave.fish,
   finalLoveLv: finalSave.loveLv,
@@ -946,7 +957,7 @@ def main() -> int:
     finally:
         harness_path.unlink(missing_ok=True)
 
-    # 6. v1.6.0 Honest-scope audit: catalog route/page integrity + registry coverage (11 native playable out of 19 registry)
+    # 6. Honest-scope audit: catalog route/page integrity + registry coverage (11 native playable out of dynamic registry total)
     registry_path = MP_ROOT.parent / "minigames" / "registry.json"
     registry_ids: list[str] = []
     if registry_path.is_file():
@@ -990,17 +1001,41 @@ def main() -> int:
     if len(registry_ids) < len(catalog_ids):
         failures.append(f"Registry has fewer games ({len(registry_ids)}) than catalog ({len(catalog_ids)})")
 
+    # Cross-check catalog's registry-derived counters/IDs against the real minigames/registry.json (dynamic 20 / 11 / 9 in v1.7.0).
+    catalog_totals_match_registry = True
+    if registry_ids:
+        if int(vm_report.get("catalogRegistryTotal", -1)) != len(registry_ids):
+            catalog_totals_match_registry = False
+            failures.append(
+                f"WeChat catalog REGISTRY_TOTAL_GAMES ({vm_report.get('catalogRegistryTotal')}) != registry.json ({len(registry_ids)})"
+            )
+        if int(vm_report.get("catalogH5OnlyCount", -1)) != len(h5_only_ids):
+            catalog_totals_match_registry = False
+            failures.append(
+                f"WeChat catalog H5_ONLY_GAME_COUNT ({vm_report.get('catalogH5OnlyCount')}) != registry minus native ({len(h5_only_ids)})"
+            )
+        vm_h5_only_ids = sorted(str(x) for x in (vm_report.get("catalogH5OnlyIds") or []))
+        if vm_h5_only_ids != sorted(h5_only_ids):
+            catalog_totals_match_registry = False
+            failures.append(
+                f"WeChat catalog H5_ONLY_GAME_IDS mismatch: catalog={vm_h5_only_ids}, registry_minus_native={sorted(h5_only_ids)}"
+            )
+
     games_wxml_path = MP_ROOT / "pages" / "games" / "index.wxml"
-    h5_hint_present = games_wxml_path.is_file() and ("请打开手机 H5 / 电脑版畅玩" in games_wxml_path.read_text(encoding="utf-8"))
+    games_wxml_text = games_wxml_path.read_text(encoding="utf-8") if games_wxml_path.is_file() else ""
+    h5_hint_present = "请打开手机 H5 / 电脑版畅玩" in games_wxml_text
+    hint_dynamic_bindings = ("{{h5OnlyCount}}" in games_wxml_text) and ("{{registryTotal}}" in games_wxml_text)
     if not h5_hint_present:
-        failures.append("pages/games/index.wxml missing static H5/desktop hint（更多 8 款请打开手机 H5 / 电脑版畅玩）")
+        failures.append("pages/games/index.wxml missing static H5/desktop hint (请打开手机 H5 / 电脑版畅玩)")
+    if not hint_dynamic_bindings:
+        failures.append("pages/games/index.wxml hint must bind {{h5OnlyCount}} / {{registryTotal}} dynamically (no hardcoded 8/19)")
 
     native_games_count = len(catalog_games)
     registry_total_games = len(registry_ids)
     native_games_ratio = f"{native_games_count}/{registry_total_games}"
 
     report = {
-        "project_dir": str(MP_ROOT),
+        "project_dir": MP_ROOT.name,
         "passed": len(failures) == 0,
         "failures": failures,
         "native_games": native_games_ratio,
@@ -1012,9 +1047,11 @@ def main() -> int:
             "native_game_routes": catalog_routes,
             "h5_only_games_count": len(h5_only_ids),
             "h5_only_games": h5_only_ids,
-            "h5_only_policy": "8 款暂无微信小程序原生页面，仅在手机 H5 / Mac+Win 绿色包提供；小程序 catalog 不再展示失效入口，仅保留静态提示",
+            "h5_only_policy": f"{len(h5_only_ids)} 款（registry {registry_total_games} 款 - 原生 {native_games_count} 款）暂无微信小程序原生页面，仅在手机 H5 / Mac+Win 绿色包提供；小程序 catalog 不再展示失效入口，仅保留静态提示（计数随 registry 动态计算）",
             "catalog_route_integrity": "PASS" if not (route_page_missing or route_undeclared) else "FAIL",
+            "catalog_totals_match_registry": "PASS" if catalog_totals_match_registry else "FAIL",
             "h5_hint_present": h5_hint_present,
+            "h5_hint_dynamic_bindings": hint_dynamic_bindings,
         },
         "budgets": {
             "main_package_runtime_bytes": main_runtime_bytes,

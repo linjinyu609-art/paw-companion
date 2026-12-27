@@ -18,9 +18,10 @@ build_wechat_miniprogram.py
          与软萌果冻牌面渲染器编译为小程序 CommonJS 模块 + 高分屏触控 Canvas 2D 牌桌页面；
        - 分包四 (`subpackages/cozy_island`)：4 款治愈小岛微游戏 (`paw_shell_post` 贝壳邮局、`paw_cloud_hop` 跳跳岛、
          `paw_garden_tea` 双杯花果茶、`paw_pastry_link` 午后连连看) 原生 Canvas 2D 触控页面；
-    4. v1.6.0「诚实范围」分流：小程序原生仅内置以上 11 款拥有真实页面的游戏；registry 中其余 8 款
-       (含第 19 款 `paw_pixel_nonogram` 像素数织) 仅在手机 H5 / Mac+Win 绿色包提供，小程序 catalog 与游戏大厅
-       不再展示点击会 navigateTo 失败的入口，仅保留一行静态提示「更多 8 款请打开手机 H5 / 电脑版畅玩」(无跳转/无外链)；
+    4. 诚实范围分流（v1.7.0 起随 registry 动态计算）：小程序原生仅内置以上 11 款拥有真实页面的游戏；
+       registry 中其余 N-11 款（v1.7.0 为 9 款，含 `paw_pixel_nonogram` 像素数织、`paw_twentyfour` 二十四点等）
+       仅在手机 H5 / Mac+Win 绿色包提供，小程序 catalog 与游戏大厅不再展示点击会 navigateTo 失败的入口，
+       仅保留一行静态提示「更多 N-11 款（共 N 款）请打开手机 H5 / 电脑版畅玩」(无跳转/无外链，数字由 registry 自动计算)；
     5. 统一 `wx.getStorageSync('paw_save_v16')` 存档互通 + `《微信开发者工具3步扫码真机玩说明.txt》`。
 """
 from __future__ import annotations
@@ -38,8 +39,8 @@ PAW_ROOT = Path(__file__).resolve().parent
 MINIGAMES_DIR = PAW_ROOT / "minigames"
 OUT_MP = PAW_ROOT / "dist_wechat_miniprogram"
 
-# v1.6.0 诚实范围：以下 11 款是微信小程序内拥有真实原生页面（四件套齐全）的游戏；
-# 其余 8 款 registry 游戏（含 paw_pixel_nonogram）仅在手机 H5 / Mac+Win 绿色包提供。
+# 诚实范围：以下 11 款是微信小程序内拥有真实原生页面（四件套齐全）的游戏（v1.7.0 不新增第 20 款原生页）；
+# 其余 registry 游戏（v1.7.0 起为 9 款，含 paw_pixel_nonogram、paw_twentyfour）仅在手机 H5 / Mac+Win 绿色包提供。
 # 小程序 catalog.js / games 页只列出本集合，避免再出现「列表有入口、点击 navigateTo 失败」的假入口。
 WX_NATIVE_GAME_IDS = (
     "paw_northeast_hongshi",
@@ -261,6 +262,7 @@ const NATIVE_GAME_COUNT = ''' + str(len(native_games)) + ''';
 const REGISTRY_TOTAL_GAMES = ''' + str(len(registry_games)) + ''';
 const H5_ONLY_GAME_COUNT = ''' + str(len(h5_only_games)) + ''';
 const H5_ONLY_GAME_IDS = ''' + json.dumps([g["gameId"] for g in h5_only_games], ensure_ascii=False) + ''';
+const H5_ONLY_GAME_TITLES = ''' + json.dumps([g["title"] for g in h5_only_games], ensure_ascii=False) + ''';
 
 const GAMES = ''' + json.dumps([
             {
@@ -335,6 +337,7 @@ module.exports = {
   REGISTRY_TOTAL_GAMES,
   H5_ONLY_GAME_COUNT,
   H5_ONLY_GAME_IDS,
+  H5_ONLY_GAME_TITLES,
   STICKERS,
   HIDDEN_VISITORS
 };
@@ -1979,9 +1982,12 @@ module.exports = {
 
 
 def build_root_and_main_pages(mp_root: Path, registry_games: list[dict]) -> None:
-    native_count = sum(1 for g in registry_games if g["gameId"] in WX_NATIVE_GAME_ID_SET)
+    native_games = [g for g in registry_games if g["gameId"] in WX_NATIVE_GAME_ID_SET]
+    h5_only_games = [g for g in registry_games if g["gameId"] not in WX_NATIVE_GAME_ID_SET]
+    native_count = len(native_games)
     registry_total = len(registry_games)
-    h5_only_count = registry_total - native_count
+    h5_only_count = len(h5_only_games)
+    h5_only_short = "、".join(str(g.get("title", g["gameId"])).split("·")[-1] for g in h5_only_games)
 
     # project.config.json
     write_json(
@@ -2233,7 +2239,7 @@ App({
     * 🀄《萌爪川麻·血战血流》（108 张软萌果冻牌 · 血战到底 + 血流成河双模式）
     * 🀅《晋韵萌爪·山西硬扣点》（136 张无耗子必报听雷达硬扣点）
     * ♟️ 每日残局 / 翻转棋 / 四季花果接龙 / 彩爪接龙 / 月光贝壳邮局 / 云端跳跳岛 / 双杯花果茶 / 午后连连看
-    * 📱 另有 {h5_only_count} 款（含像素数织、斗地主、六九数独、猫车华容道、五子棋、扫雷寻花、跑得快、合果）请打开手机 H5 / 电脑版畅玩
+    * 📱 另有 {h5_only_count} 款（{h5_only_short}）请打开手机 H5 / 电脑版畅玩
     * 🐳汐汐 / 🐱奶橘 / 🦊雪团 三萌娘互动换装、🏠温馨小窝插花养鱼、🏡后花园种花荷塘钓鱼、🧠253题快答！
 """,
     )
@@ -2943,7 +2949,7 @@ Page({
     </view>
   </view>
   <view class="card" style="padding:14rpx 20rpx;border-color:rgba(203,213,225,0.38);">
-    <view style="font-size:21rpx;color:#cbd5e1;line-height:1.5;">📱 更多 {{h5OnlyCount}} 款（共 {{registryTotal}} 款，含萌爪画室·像素数织等）请打开手机 H5 / 电脑版畅玩。</view>
+    <view style="font-size:21rpx;color:#cbd5e1;line-height:1.5;">📱 更多 {{h5OnlyCount}} 款（共 {{registryTotal}} 款，含{{h5OnlyExample}}）请打开手机 H5 / 电脑版畅玩。</view>
   </view>
   <view wx:for="{{games}}" wx:key="gameId" class="card game-row {{item.gameId === 'paw_northeast_hongshi' ? 'hongshi' : ''}}" data-url="{{item.wxRoute}}" bindtap="onOpenGame">
     <image class="g-cover" src="{{item.cover}}" mode="aspectFit" />
@@ -3004,6 +3010,10 @@ Page({
 
 const catalog = require("../../shared/catalog.js");
 const saveStore = require("../../shared/save_store.js");
+const h5OnlyTitles = catalog.H5_ONLY_GAME_TITLES || [];
+const h5OnlyExample = h5OnlyTitles.length
+  ? (h5OnlyTitles.slice(0, 2).join("、") + (h5OnlyTitles.length > 2 ? " 等" : ""))
+  : "更多新游";
 
 Page({
   data: {
@@ -3011,7 +3021,8 @@ Page({
     games: [],
     nativeCount: catalog.NATIVE_GAME_COUNT,
     registryTotal: catalog.REGISTRY_TOTAL_GAMES,
-    h5OnlyCount: catalog.H5_ONLY_GAME_COUNT
+    h5OnlyCount: catalog.H5_ONLY_GAME_COUNT,
+    h5OnlyExample: h5OnlyExample
   },
   onLoad() {
     this.refreshList();
@@ -3059,7 +3070,7 @@ Page({
       <text style="font-size:25rpx;font-weight:800;color:#fef3c7;">🧵 四季拼布共创手账（{{patchworkStats.unlockedCount}}/{{patchworkStats.swatchesTotal}}布片 · {{patchworkStats.templatesTotal}}底稿）</text>
       <view class="pill">作品 {{patchworkStats.savedWorksCount}}</view>
     </view>
-    <view style="font-size:20rpx;color:#cbd5e1;margin-top:6rpx;">小程序 11 款原生游戏完局即获布片 + 5 类日常陪伴共创 · 挂入小窝与永久手账溯源</view>
+    <view style="font-size:20rpx;color:#cbd5e1;margin-top:6rpx;">小程序 {{nativeCount}} 款原生游戏完局即获布片 + 5 类日常陪伴共创 · 挂入小窝与永久手账溯源</view>
   </view>
 
   <view class="card" style="border-color:rgba(246,223,169,0.58);">
@@ -3194,6 +3205,7 @@ const saveStore = require("../../shared/save_store.js");
 
 Page({
   data: {
+    nativeCount: catalog.NATIVE_GAME_COUNT,
     tab: "stickers",
     stCount: 0,
     flCount: 0,

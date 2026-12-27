@@ -63,9 +63,10 @@ const FISH_CATALOG = [
 
 const NATIVE_GAME_IDS = ["paw_northeast_hongshi", "paw_sichuan_mahjong", "paw_shanxi_koudian", "paw_daily_puzzle", "paw_reversi", "paw_solitaire", "paw_color_cards", "paw_shell_post", "paw_cloud_hop", "paw_garden_tea", "paw_pastry_link"];
 const NATIVE_GAME_COUNT = 11;
-const REGISTRY_TOTAL_GAMES = 19;
-const H5_ONLY_GAME_COUNT = 8;
-const H5_ONLY_GAME_IDS = ["paw_pixel_nonogram", "paw_doudizhu", "paw_study_sudoku", "paw_cat_jam", "paw_bamboo_gomoku", "paw_meadow_mines", "paw_hunan_paodekuai", "paw_fruit_merge"];
+const REGISTRY_TOTAL_GAMES = 20;
+const H5_ONLY_GAME_COUNT = 9;
+const H5_ONLY_GAME_IDS = ["paw_pixel_nonogram", "paw_doudizhu", "paw_study_sudoku", "paw_cat_jam", "paw_bamboo_gomoku", "paw_meadow_mines", "paw_hunan_paodekuai", "paw_fruit_merge", "paw_twentyfour"];
+const H5_ONLY_GAME_TITLES = ["萌爪画室·像素数织", "萌爪粮仓·经典斗地主", "萌爪书房·六九数独", "萌爪巷口·猫车华容道", "萌爪竹庭·五子棋", "萌爪草甸·扫雷寻花", "萌爪湘味·十六张跑得快", "萌爪果园·六十步合果", "萌爪算数屋·二十四点"];
 
 const GAMES = [
   {
@@ -230,6 +231,7 @@ module.exports = {
   REGISTRY_TOTAL_GAMES,
   H5_ONLY_GAME_COUNT,
   H5_ONLY_GAME_IDS,
+  H5_ONLY_GAME_TITLES,
   STICKERS,
   HIDDEN_VISITORS
 };

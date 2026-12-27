@@ -2,9 +2,10 @@
 # -*- coding: utf-8 -*-
 """
 build_mobile_h5.py
-构建《喵爪桌伴 PAW COMPANION》手机触屏自适应全套 H5 掌上版 (`dist_mobile_h5/`)：
-  - 自包含打包全部 9 款游戏（含东北红十、软萌川麻、山西硬扣点）、253 道科学冷知识题库、14 张纪念贴纸图鉴、
-    三萌娘水彩互动换装、温馨小窝插花养鱼、后花园 6 花种植与荷塘垂钓；
+构建《喵爪桌伴 PAW COMPANION》v1.7.0 手机触屏自适应全套 H5 掌上版 (`dist_mobile_h5/`)：
+  - 自包含打包全部 registry 小游戏（v1.7.0 目标 20 款：19 款 + 萌爪算数屋·二十四点）、253 道科学冷知识题库、
+    纪念贴纸图鉴、三萌娘水彩互动换装、温馨小窝插花养鱼、后花园 6 花种植与荷塘垂钓；
+  - 内置「喵爪同桌」局域网双人五子棋运行时 (`lan_room/`) 与顶层启动器（需本机 Python 3 显式开房，默认不监听）；
   - 专为手机竖屏 (`390×844`) 与手机横屏 (`844×390`) 双视口触屏优化：
     * 大拇指友好 5 栏底导、安全区 `env(safe-area-inset-*)` 适配、0 横向溢出裁切；
     * 内置单次握手幂等锁 (`WeakSet`) 与 `paw_save_v16` 本地持久化互通；
@@ -67,6 +68,104 @@ def copy_minigames_runtime(dst_mg: Path) -> int:
     return count
 
 
+LAN_ROOM_REQUIRED_FILES = ("index.html", "lan_client.mjs", "room_server.py")
+LAN_ROOM_EXCLUDE_DIRS = {"tests", "__pycache__", "screenshots", "reports", "node_modules", ".git"}
+LAN_ROOM_EXCLUDE_PREFIXES = ("test_", "verify_", "e2e_", "simulate_", "build_", "qa_", "raw_sheet_")
+LAN_ROOM_RUNTIME_EXTS = {
+    ".html", ".htm", ".mjs", ".js", ".css", ".json",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".svg",
+    ".py", ".md", ".txt", ".sh", ".command", ".bat",
+    ".wav", ".ogg", ".mp3", ".woff", ".woff2", ".ttf",
+}
+
+
+def copy_lan_room_runtime(dst_lan: Path) -> dict:
+    """Copy the LAN room runtime (static page + Python stdlib server + assets + launchers), excluding tests/caches."""
+    src_lan = PAW_ROOT / "lan_room"
+    if not src_lan.is_dir():
+        msg = (
+            "lan_room/ 尚未落盘：v1.7.0 H5 必须包含「喵爪同桌」局域网运行时；"
+            "如仅做旧版冒烟，可设环境变量 PAW_ALLOW_MISSING_LAN_ROOM=1 临时跳过。"
+        )
+        if os.environ.get("PAW_ALLOW_MISSING_LAN_ROOM") == "1":
+            print(f"[WARN] {msg}")
+            return {"present": False, "skipped": True, "files": 0, "bytes": 0, "files_list": []}
+        raise RuntimeError(msg)
+    missing_required = [rel for rel in LAN_ROOM_REQUIRED_FILES if not (src_lan / rel).is_file()]
+    if missing_required:
+        raise RuntimeError(f"lan_room/ 运行时核心文件缺失: {missing_required}")
+
+    dst_lan.mkdir(parents=True, exist_ok=True)
+    files_list: list[str] = []
+    total_bytes = 0
+    for f in sorted(src_lan.rglob("*")):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(src_lan)
+        if any(part in LAN_ROOM_EXCLUDE_DIRS or part.startswith(".") for part in rel.parts):
+            continue
+        if any(f.name.startswith(prefix) or f.name == prefix for prefix in LAN_ROOM_EXCLUDE_PREFIXES):
+            continue
+        if f.name == "mc_balance_report.json" or f.suffix.lower() not in LAN_ROOM_RUNTIME_EXTS:
+            continue
+        out_f = dst_lan / rel
+        out_f.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, out_f)
+        if rel.suffix.lower() in (".sh", ".command"):
+            out_f.chmod(out_f.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        files_list.append(rel.as_posix())
+        total_bytes += out_f.stat().st_size
+    return {"present": True, "skipped": False, "files": len(files_list), "bytes": total_bytes, "files_list": files_list}
+
+
+H5_LAN_LAUNCHER_POSIX = """#!/usr/bin/env bash
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "❌ 未找到 python3，请先安装 Python 3 后再运行局域网同桌房间启动器。"
+  exit 1
+fi
+if [ ! -f "$DIR/lan_room/room_server.py" ]; then
+  echo "❌ 未找到 lan_room/room_server.py，请确认已完整解压 H5 包。"
+  exit 1
+fi
+echo "🐾 正在开启《喵爪桌伴》局域网同桌房间（仅限同一可信 Wi-Fi 的公开棋盘；关闭本终端或 Ctrl+C 即停服）..."
+exec python3 "$DIR/lan_room/room_server.py" --root "$DIR" "$@"
+"""
+
+H5_LAN_LAUNCHER_BAT = """@echo off
+chcp 65001 >nul
+setlocal
+set "PAW_DIR=%~dp0"
+if "%PAW_DIR:~-1%"=="\\" set "PAW_DIR=%PAW_DIR:~0,-1%"
+if not exist "%PAW_DIR%\\lan_room\\room_server.py" (
+  echo [ERROR] 未找到 lan_room\\room_server.py，请确认已完整解压 H5 包。
+  pause
+  exit /b 1
+)
+where py >nul 2>nul
+if %errorlevel%==0 (
+  py -3 "%PAW_DIR%\\lan_room\\room_server.py" --root "%PAW_DIR%" %*
+) else (
+  python "%PAW_DIR%\\lan_room\\room_server.py" --root "%PAW_DIR%" %*
+)
+if errorlevel 1 pause
+"""
+
+
+def write_lan_room_launchers(dst_root: Path) -> list[str]:
+    """Write top-level LAN room launchers (.sh/.command/.bat) at the H5 package root."""
+    sh_path = dst_root / "局域网同桌房间启动器.sh"
+    cmd_path = dst_root / "局域网同桌房间启动器.command"
+    bat_path = dst_root / "局域网同桌房间启动器.bat"
+    sh_path.write_text(H5_LAN_LAUNCHER_POSIX, encoding="utf-8")
+    cmd_path.write_text(H5_LAN_LAUNCHER_POSIX, encoding="utf-8")
+    bat_path.write_text(H5_LAN_LAUNCHER_BAT.replace("\n", "\r\n"), encoding="utf-8")
+    for p in (sh_path, cmd_path):
+        p.chmod(p.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return [sh_path.name, cmd_path.name, bat_path.name]
+
+
 MOBILE_INDEX_HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -75,7 +174,7 @@ MOBILE_INDEX_HTML = r"""<!DOCTYPE html>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#18131f" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <title>喵爪桌伴·掌上全家桶 — 东北红十·软萌双麻将·萌娘小窝花园</title>
+  <title>喵爪桌伴 v1.7.0·20 款掌上全家桶 — 局域网同桌·二十四点·萌娘小窝花园</title>
   <style>
     :root {
       --bg: #17121e;
@@ -316,9 +415,9 @@ MOBILE_INDEX_HTML = r"""<!DOCTYPE html>
   <nav class="tab-dock" aria-label="掌上底部导航">
     <button class="dock-btn on" data-tab="pet" type="button"><span>🐾</span><span>萌伴</span></button>
     <button class="dock-btn" data-tab="world" type="button"><span>🏡</span><span>小窝花园</span></button>
-    <button class="dock-btn" data-tab="games" type="button"><span>🃏</span><span id="dock-games-lbl">10款棋牌</span></button>
+    <button class="dock-btn" data-tab="games" type="button"><span>🃏</span><span id="dock-games-lbl">20款棋牌</span></button>
     <button class="dock-btn" data-tab="quiz" type="button"><span>🧠</span><span>253题</span></button>
-    <button class="dock-btn" data-tab="codex" type="button"><span>📖</span><span id="dock-codex-lbl">15贴纸</span></button>
+    <button class="dock-btn" data-tab="codex" type="button"><span>📖</span><span id="dock-codex-lbl">25贴纸</span></button>
   </nav>
 
   <div id="game-overlay" role="dialog" aria-label="掌上触屏牌桌">
@@ -1659,6 +1758,21 @@ MOBILE_INDEX_HTML = r"""<!DOCTYPE html>
       }
     });
 
+    function getLanRoomHref() {
+      // 房间服务 room_server.py 只托管 /lan_room/ 与 /api（默认 8977 端口）；H5 静态页（默认 8976）自动指向同主机 8977。
+      try {
+        const loc = window.location;
+        if (loc.protocol !== "http:" && loc.protocol !== "https:") return "./lan_room/index.html";
+        const h = loc.hostname || "";
+        const isLocalHost = h === "localhost" || /^127\./.test(h) || /^192\.168\./.test(h) || /^10\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+        if (!isLocalHost) return "./lan_room/index.html";
+        if (loc.port === "8977") return "./lan_room/index.html";
+        return loc.protocol + "//" + h + ":8977/lan_room/index.html";
+      } catch (e) {
+        return "./lan_room/index.html";
+      }
+    }
+
     function renderTab() {
       const box = document.getElementById("tab-content");
       const ch = CHARS[S.charId] || CHARS.whale;
@@ -1698,6 +1812,14 @@ MOBILE_INDEX_HTML = r"""<!DOCTYPE html>
               <button class="m-btn primary" id="btn-feed">🍚 投喂大白米饭</button>
               <button class="m-btn" id="btn-pomo">⏱ ${fActive ? "专注中 " + fSnap.mmss : "25m 一键专注"}</button>
             </div>
+          </div>
+          <div class="card" id="mobile-lan-card" style="border-color:rgba(125,211,252,0.68);background:linear-gradient(155deg,rgba(18,46,64,0.96),rgba(22,28,48,0.98));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:14px;color:#bae6fd;">📡 局域网同桌 · 五子棋</strong>
+              <span class="chip" style="background:rgba(125,211,252,0.16);color:#bae6fd;">同 Wi-Fi 双人</span>
+            </div>
+            <div style="font-size:11.5px;color:#e0f2fe;line-height:1.55;margin-top:6px;">电脑先双击「局域网同桌房间启动器」（默认端口 8977；若终端提示其他端口请用终端打印的地址），手机连同一个 Wi-Fi 后按终端地址开房，或用 6 位房码入座对弈。仅限同一可信 Wi-Fi 的公开棋盘，不含聊天与隐私数据；房主关页/离开即结束。</div>
+            <a id="lan-room-entry" href="${getLanRoomHref()}" style="display:block;margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#7dd3fc);color:#082f49;font-weight:900;text-align:center;text-decoration:none;font-size:13px;">🎮 进入「喵爪同桌」局域网五子棋 →</a>
           </div>
           <div class="card" id="mobile-quiet-desk-card" style="border-color:rgba(167,243,208,0.52);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -2054,6 +2176,13 @@ MOBILE_INDEX_HTML = r"""<!DOCTYPE html>
           <div class="card">
             <strong style="font-size:14px;color:#fde68a;">🃏 全部 ${registryGames.length} 款单机棋牌与治愈微游戏（触屏直玩）</strong>
             <div style="font-size:11.5px;color:#94a3b8;margin-top:3px;">手机横竖屏自适应 · 零内购 · 赢牌自动解锁手账贴纸</div>
+          </div>
+          <div class="card" style="border-color:rgba(125,211,252,0.62);background:linear-gradient(155deg,rgba(18,46,64,0.94),rgba(22,28,48,0.98));">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13.5px;color:#bae6fd;">📡 局域网同桌 · 同 Wi-Fi 双人五子棋</strong>
+              <a href="${getLanRoomHref()}" style="color:#7dd3fc;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">进入 →</a>
+            </div>
+            <div style="font-size:11px;color:#cbd5e1;line-height:1.5;margin-top:4px;">电脑运行顶层「局域网同桌房间启动器」开房后，手机同 Wi-Fi 输入 6 位房码即可双人对弈（首期仅竹庭五子棋公开棋盘）。</div>
           </div>
           ${registryGames.map((g) => {
             const hi = S.minigameRecords[g.gameId]?.highScore || 0;
@@ -2454,14 +2583,17 @@ def build_mobile_h5() -> dict:
     if OUT_H5.exists():
         shutil.rmtree(OUT_H5)
     OUT_H5.mkdir(parents=True, exist_ok=True)
+    registry_games = json.loads((MINIGAMES_DIR / "registry.json").read_text(encoding="utf-8")).get("games", [])
+    registry_count = len(registry_games)
 
     # 1. index.html + manifest.webmanifest + trivia_verified.json
     (OUT_H5 / "index.html").write_text(MOBILE_INDEX_HTML, encoding="utf-8")
     (OUT_H5 / "manifest.webmanifest").write_text(
         json.dumps(
             {
-                "name": "喵爪桌伴·东北红十与软萌麻将掌上全家桶",
+                "name": "喵爪桌伴 v1.7.0·20 款掌上全家桶（含局域网同桌）",
                 "short_name": "喵爪桌伴",
+                "version": "1.7.0",
                 "start_url": "./index.html",
                 "display": "standalone",
                 "background_color": "#17121e",
@@ -2475,7 +2607,7 @@ def build_mobile_h5() -> dict:
     )
     shutil.copy2(PAW_ROOT / "trivia_verified.json", OUT_H5 / "trivia_verified.json")
 
-    # 2. Copy & quantize pet/hat sprites (including /assets_clean/*_idle.png referenced by board/island minigames) + all 9 minigames
+    # 2. Copy & quantize pet/hat sprites (including /assets_clean/*_idle.png referenced by board/island minigames) + all registry minigames
     for cid in ("whale", "cat", "fox"):
         quantize_copy_png(PAW_ROOT / "assets_clean" / f"{cid}_idle.png", OUT_H5 / "assets" / "pets" / f"{cid}.png", max_dim=280)
         quantize_copy_png(PAW_ROOT / "assets_clean" / f"{cid}_idle.png", OUT_H5 / "assets_clean" / f"{cid}_idle.png", max_dim=280)
@@ -2485,6 +2617,10 @@ def build_mobile_h5() -> dict:
         quantize_copy_png(PAW_ROOT / "visitors_clean" / f"visitor_{vid}.png", OUT_H5 / "visitors_clean" / f"visitor_{vid}.png", max_dim=180)
 
     mg_files = copy_minigames_runtime(OUT_H5 / "minigames")
+
+    # 2b. v1.7.0 LAN co-op room runtime (lan_room/) + top-level launchers (.sh/.command/.bat)
+    lan_stats = copy_lan_room_runtime(OUT_H5 / "lan_room")
+    lan_launchers = write_lan_room_launchers(OUT_H5) if lan_stats["present"] else []
 
     # 3. LAN QR-code one-click launcher script + plain-Chinese guide
     launcher_sh = OUT_H5 / "手机局域网扫码即玩启动器.sh"
@@ -2508,15 +2644,27 @@ python3 -m http.server "$PORT" --bind 0.0.0.0
     launcher_sh.chmod(launcher_sh.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     (OUT_H5 / "《手机触屏H5掌上版使用说明.txt》").write_text(
-        """========================================================================
-📱《喵爪桌伴 · 手机触屏自适应 H5 掌上版》使用说明
+        f"""========================================================================
+📱《喵爪桌伴 · 手机触屏自适应 H5 掌上版》使用说明（v1.7.0 · {registry_count} 款小游戏）
 ========================================================================
-1. 办公室/家里局域网手机秒玩：
+1. 办公室/家里局域网手机秒玩（{registry_count} 款全量）：
    双击或终端运行 `bash 手机局域网扫码即玩启动器.sh`，手机连同一 Wi-Fi 打开终端显示的网址，
-   即可在手机浏览器或微信聊天框内直接触屏畅玩《东北红十》、《软萌川麻》、《山西硬扣点》与萌娘养成！
-2. 静态网页免服务器托管：
+   即可在手机浏览器或微信聊天框内直接触屏畅玩全部 {registry_count} 款小游戏与萌娘养成！
+
+2. 局域网同桌 · 同 Wi-Fi 双人五子棋（首期公开棋盘，默认不监听）：
+   - 电脑端运行顶层启动器：`局域网同桌房间启动器.sh`（macOS 可双击 .command；Windows 双击 .bat）；
+     也可直接运行 `python3 lan_room/room_server.py --root .`。需要本机已安装 Python 3（仅标准库，零外网）。
+   - 按终端 banner 打印的 `http://<本机局域网IP>:<端口>/lan_room/index.html` 打开房间页（默认端口 8977；
+     若 8977 被占用会自动尝试 8978–8985，请以终端打印地址为准）；手机连同一个 Wi-Fi 后输入 6 位房码加入，或复制链接入座。
+   - H5 首页的「局域网同桌」卡片在默认端口下会自动指向同主机的 8977 房间页；纯静态托管场景不支持开房。
+   - 首期仅 2 人（房主 / 来宾）与《萌爪竹庭·五子棋》公开棋盘；不含聊天、语音、观战、排行、积分、押注；
+     房主关页/离开即结束；仅限同一可信 Wi-Fi，默认不监听、不做端口映射、不访问外网。
+   - 隐藏手牌类游戏（红十 / 麻将 / 斗地主等）不参与局域网联机，请单机游玩。
+
+3. 静态网页免服务器托管：
    本目录 (`dist_mobile_h5/`) 为 100% 纯前端静态文件，也可直接拖入任意静态托管（如 GitHub Pages /
    Cloudflare Pages / 内网 Nginx），生成永久分享链接发到微信群点开即玩。
+   提示：局域网同桌需要本机运行 `lan_room/room_server.py` 开房；纯静态托管仅支持单机小游戏。
 """,
         encoding="utf-8",
     )
@@ -2525,6 +2673,11 @@ python3 -m http.server "$PORT" --bind 0.0.0.0
     summary = {
         "out_dir": str(OUT_H5),
         "minigame_runtime_files": mg_files,
+        "registry_games_count": registry_count,
+        "lan_room_present": lan_stats["present"],
+        "lan_room_runtime_files": lan_stats["files"],
+        "lan_room_bytes": lan_stats["bytes"],
+        "lan_room_launchers": lan_launchers,
         "total_bytes": total_bytes,
         "total_mb": round(total_bytes / (1024 * 1024), 3),
     }

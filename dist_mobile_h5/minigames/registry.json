@@ -1,6 +1,6 @@
 {
   "protocol": "PawMiniGameBridge/v1",
-  "updated_at": "2026-12-25T19:03:00+08:00",
+  "updated_at": "2026-12-27T16:05:00+08:00",
   "games": [
     {
       "gameId": "paw_pixel_nonogram",
@@ -299,6 +299,22 @@
       "stickerName": "晋韵茶院扣点贴纸",
       "stickerIcon": "./minigames/paw_shanxi_koudian/assets/sticker_shanxi_koudian.png",
       "rewardPreview": "10~55 萌爪币 · 1~2 小鱼干 · 报听胡牌解锁晋韵茶院扣点贴纸"
+    },
+    {
+      "gameId": "paw_twentyfour",
+      "version": "1.0.0",
+      "status": "online",
+      "category": "cozy_casual",
+      "preferredPopoverSize": "wide",
+      "title": "萌爪算数屋·二十四点",
+      "subtitle": "4张1-10奶油数字牌精确凑24 · 108道三档去重题库(入门/进阶/巧思各36) · 两数合并+分数中间值+无限撤销与后继可解提示",
+      "entryUrl": "./minigames/paw_twentyfour/index.html",
+      "coverIcon": "./minigames/paw_twentyfour/assets/twentyfour_cream_house_cover.png",
+      "durationSec": 75,
+      "stickerId": "sticker_paw_twentyfour",
+      "stickerName": "奶油算数屋·二十四点贴纸",
+      "stickerIcon": "./minigames/paw_twentyfour/assets/sticker_paw_twentyfour.png",
+      "rewardPreview": "14~64 萌爪币 · 1~4 小鱼干 · 达成24点解锁奶油算数屋·二十四点贴纸"
     }
   ]
 }

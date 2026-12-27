@@ -13,7 +13,7 @@
       <text style="font-size:25rpx;font-weight:800;color:#fef3c7;">🧵 四季拼布共创手账（{{patchworkStats.unlockedCount}}/{{patchworkStats.swatchesTotal}}布片 · {{patchworkStats.templatesTotal}}底稿）</text>
       <view class="pill">作品 {{patchworkStats.savedWorksCount}}</view>
     </view>
-    <view style="font-size:20rpx;color:#cbd5e1;margin-top:6rpx;">小程序 11 款原生游戏完局即获布片 + 5 类日常陪伴共创 · 挂入小窝与永久手账溯源</view>
+    <view style="font-size:20rpx;color:#cbd5e1;margin-top:6rpx;">小程序 {{nativeCount}} 款原生游戏完局即获布片 + 5 类日常陪伴共创 · 挂入小窝与永久手账溯源</view>
   </view>
 
   <view class="card" style="border-color:rgba(246,223,169,0.58);">

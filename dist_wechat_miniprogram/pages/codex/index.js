@@ -5,6 +5,7 @@ const saveStore = require("../../shared/save_store.js");
 
 Page({
   data: {
+    nativeCount: catalog.NATIVE_GAME_COUNT,
     tab: "stickers",
     stCount: 0,
     flCount: 0,
