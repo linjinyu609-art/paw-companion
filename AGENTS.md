@@ -15,3 +15,6 @@
 4. **安全与提交前自检**：
    - 严禁在任何文件中写入 API Key、Token 或硬编码服务器 IP；
    - 每次交付或提交前请运行 `python3 scripts/verify_collab_ci.py`，确认输出 `COLLAB_CI_VERDICT: PASS`。
+5. **长程自驱动与跨模型验收闭环**：
+   - 遵循 [.agents/skills/self-drive-harness/SKILL.md](.agents/skills/self-drive-harness/SKILL.md)：锁死只读考卷（如 `scripts/verify_collab_ci.py`、`verify_balance_mc.py`）哈希防篡改、执行 `Default-FAIL` 自测闭环与跨家族交叉验证（规划 `Carbon + Opus 5.5`；执行 `简单=gpt-6.1-sol / 高难=gpt-6.3-astra`；汇报 `Carbon / Neon`；Survey 强制先查系统当前日期）。
+   - **R3 接管注记（2026-12-27）**：PawAuto R3 由 DeepSeek Harness 主控会话（`lead`）+ Agent Teams 接手，契约见工作区 `mailbox/specs/paw/loop_contract_deepseek_r3.json`，状态见 `mailbox/infra/paw_auto/deepseek_r3_state.json`。修改任何代码前仍须遵守上述写作用域与提交前 `python3 scripts/verify_collab_ci.py` 门禁。

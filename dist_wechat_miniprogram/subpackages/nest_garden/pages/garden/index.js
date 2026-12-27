@@ -8,14 +8,51 @@ const wxAudio = require("../../../../shared/wx_audio.js");
 Page({
   data: {
     coins: 0,
+    ghEnabled: false,
+    ghHelperId: "whale",
+    ghPending: null,
     statusMsg: "🌱 轻触花圃播种/浇水/收获 6 种水彩花卉，或点击木栈桥荷塘垂钓 8 种珍稀鱼类！"
   },
   onLoad() {
     this.hitRegions = [];
     this.selectedSeedIdx = 0;
     this.fishingTension = 0;
+    this.syncGh();
+  },
+  onShow() {
+    this.syncGh();
+  },
+  syncGh() {
+    saveStore.evaluateGardenHelper(Date.now());
     const st = saveStore.loadState();
-    this.setData({ coins: st.coins });
+    const gh = saveStore.getGardenHelperStats();
+    this.setData({
+      coins: st.coins,
+      ghEnabled: Boolean(gh.enabled),
+      ghHelperId: gh.helperId,
+      ghPending: gh.pendingReport || null
+    });
+  },
+  onAssignGh(e) {
+    const cid = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || "whale";
+    saveStore.assignGardenHelper(cid, Date.now());
+    wxAudio.playTap();
+    this.setData({ statusMsg: "🌱 已指派小帮手温柔照看花田（24h封顶·永不枯萎）～" });
+    this.syncGh();
+  },
+  onPauseGh() {
+    saveStore.pauseGardenHelper();
+    this.setData({ statusMsg: "🌱 小帮手已暂停歇息～" });
+    this.syncGh();
+  },
+  onClaimGh() {
+    const res = saveStore.claimOfflineGardenHarvest("", Date.now());
+    if (res.claimed) {
+      wxAudio.playWinChord();
+      this.setData({ statusMsg: "🧺 已收下离线看护的 " + res.extraFlowers + " 朵鲜花与 +" + res.extraCoins + "🪙！" });
+    }
+    this.syncGh();
+    this.drawGarden();
   },
   onReady() {
     wxCanvas.bindCanvas2D(this, "#gardenCanvas", (surface) => {

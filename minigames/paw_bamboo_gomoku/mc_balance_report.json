@@ -1,0 +1,71 @@
+{
+  "ai_move_ms_p95": 15.5746,
+  "ai_timed_moves": 178371,
+  "ai_timing_scope": "Python strategies; excludes independent referee",
+  "constructed_draw_games": 4,
+  "cross_language_events": 1368,
+  "cross_language_games": 40,
+  "draw_accuracy_basis": "independent per-move audit plus constructed full-board tests",
+  "draw_detection_accuracy": 1.0,
+  "duration_definition": "all legal placements multiplied by 3.8 seconds",
+  "fixed_seed_scheme": {
+    "arithmetic": "uint32",
+    "base": 1779033703,
+    "group_b_offset": 3144134277,
+    "step": 2654435769
+  },
+  "game_id": "paw_bamboo_gomoku",
+  "gates": {
+    "ai_p95": true,
+    "balanced_colors": true,
+    "coin_bounds": true,
+    "correct_adjudication": true,
+    "cross_language": true,
+    "duration": true,
+    "hard_vs_medium": true,
+    "legal_moves": true,
+    "medium_vs_random": true,
+    "n_runs": true,
+    "opening_diversity": true,
+    "score_ratio": true
+  },
+  "groups": {
+    "A": {
+      "black": 2500,
+      "draws": 0,
+      "losses": 0,
+      "runs": 5000,
+      "unique_first_8_move_sequences": 5000,
+      "white": 2500,
+      "win_rate": 1.0,
+      "wins": 5000
+    },
+    "B": {
+      "black": 2500,
+      "draws": 557,
+      "losses": 35,
+      "runs": 5000,
+      "unique_first_8_move_sequences": 4968,
+      "white": 2500,
+      "win_rate": 0.8816,
+      "wins": 4408
+    }
+  },
+  "hard_vs_medium_win_rate": 0.8816,
+  "illegal_moves": 0,
+  "js_python_cross_language_parity": 1.0,
+  "max_coins": 48,
+  "mc_draws_observed": 557,
+  "median_duration_sec": 60.8,
+  "medium_vs_random_win_rate": 1.0,
+  "min_coins": 16,
+  "n_runs": 10000,
+  "passed": true,
+  "random_mean_score": 1.0,
+  "rules_unit_tests": 8,
+  "rules_unit_tests_passed": true,
+  "score_definition": "group A: win=100, draw=50, loss=1 baseline",
+  "skilled_mean_score": 100.0,
+  "wall_duration_sec": 97.628,
+  "win_misjudgments": 0
+}

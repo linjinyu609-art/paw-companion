@@ -6,7 +6,10 @@ const saveStore = require("../../shared/save_store.js");
 Page({
   data: {
     coins: 0,
-    games: []
+    games: [],
+    nativeCount: catalog.NATIVE_GAME_COUNT,
+    registryTotal: catalog.REGISTRY_TOTAL_GAMES,
+    h5OnlyCount: catalog.H5_ONLY_GAME_COUNT
   },
   onLoad() {
     this.refreshList();
@@ -28,6 +31,7 @@ Page({
   },
   onOpenGame(e) {
     const url = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.url;
-    if (url) wx.navigateTo({ url });
+    const target = catalog.GAMES.find((g) => g.wxRoute === url);
+    if (target) wx.navigateTo({ url });
   }
 });

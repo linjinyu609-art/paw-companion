@@ -1,0 +1,43 @@
+.top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+  margin-bottom: 12rpx;
+}
+.canvas-card {
+  background: rgba(28, 20, 35, 0.96);
+  border: 2rpx solid rgba(251, 146, 168, 0.35);
+  border-radius: 22rpx;
+  padding: 10rpx;
+}
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+.tool-btn {
+  flex: 1;
+  min-width: 140rpx;
+  text-align: center;
+  padding: 14rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(51, 38, 64, 0.95);
+  border: 1rpx solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+.tool-btn.primary {
+  background: linear-gradient(135deg, #e11d48, #ea580c);
+  border-color: #fda4af;
+  color: #ffffff;
+}
+.result-banner {
+  margin-top: 14rpx;
+  padding: 18rpx;
+  border-radius: 20rpx;
+  background: rgba(66, 24, 42, 0.95);
+  border: 2rpx solid #fbbf24;
+}

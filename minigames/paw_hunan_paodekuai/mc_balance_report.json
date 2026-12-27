@@ -1,0 +1,77 @@
+{
+  "all_gates_passed": true,
+  "cross_language": {
+    "classification_cases": 305,
+    "consistency_rate": 1.0,
+    "games": 24,
+    "legal_sets_checked": 1131,
+    "passed": true,
+    "turns": 1131
+  },
+  "deadlocks": 0,
+  "elapsed_verification_sec": 64.96,
+  "game_id": "paw_hunan_paodekuai",
+  "gates": {
+    "coin_lower_bound": true,
+    "coin_upper_bound": true,
+    "cross_language": true,
+    "duration": true,
+    "mean_score_ratio": true,
+    "no_deadlocks": true,
+    "no_illegal_plays": true,
+    "run_count": true,
+    "unit_tests": true,
+    "win_rate_improvement_at_least_15pp": true
+  },
+  "illegal_plays": 0,
+  "max_coins": 50,
+  "mean_score_ratio": 4.6402,
+  "median_duration_sec": 112.0,
+  "min_coins": 14,
+  "n_runs": 10000,
+  "paired_results": {
+    "both_win": 833,
+    "neither_win": 4578,
+    "random_only_win": 276,
+    "skilled_only_win": 4313
+  },
+  "random_mean_score": 11.09,
+  "random_median_duration_sec": 121.6,
+  "random_seat_wins": [
+    351,
+    371,
+    387
+  ],
+  "random_win_rate": 0.1109,
+  "random_win_rate_ci95": [
+    0.1049,
+    0.1172
+  ],
+  "random_wins": 1109,
+  "seat_rotation": "game_idx % 3",
+  "seat_runs": [
+    3334,
+    3333,
+    3333
+  ],
+  "simulated_games_total": 20000,
+  "skilled_mean_score": 51.46,
+  "skilled_median_duration_sec": 99.2,
+  "skilled_seat_wins": [
+    1726,
+    1709,
+    1711
+  ],
+  "skilled_win_rate": 0.5146,
+  "skilled_win_rate_ci95": [
+    0.5048,
+    0.5244
+  ],
+  "skilled_wins": 5146,
+  "title": "萌爪湘味·十六张跑得快",
+  "unit_test_failures": [],
+  "unit_tests_passed": 466,
+  "unit_tests_total": 466,
+  "win_rate_gain_pp": 40.37,
+  "win_rate_improvement": 0.4037
+}

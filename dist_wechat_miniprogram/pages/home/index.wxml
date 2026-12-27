@@ -18,14 +18,112 @@
     </view>
     <view class="action-grid">
       <view class="btn-rose" bindtap="onFeedRice">🍚 投喂大白米饭</view>
-      <view class="btn-soft" bindtap="onTogglePomodoro">👓 {{pomoRunning ? '专注中 ' + pomoDisplay : '25分钟伴读钟'}}</view>
+      <view class="btn-soft" bindtap="onTogglePomodoro">⏱ {{pomoRunning ? '专注中 ' + pomoDisplay : '25m一键专注'}}</view>
+    </view>
+  </view>
+
+  <view class="card" style="border-color:rgba(167,243,208,0.52);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#d1fae5;">🛡️ 无声陪办公位 · 单手贴边停靠</text>
+      <view class="pill" bindtap="onToggleQuietGhost">{{quietDesk.ghostPassthrough ? '👻 恢复实像' : '👻 透明避让'}}</view>
+    </view>
+    <view style="display:grid;grid-template-columns:repeat(3,1fr);gap:10rpx;margin-top:10rpx;">
+      <view class="hat-chip {{quietDesk.dockMode === 'left_thumb' ? 'on' : ''}}" style="text-align:center;" data-dock="left_thumb" bindtap="onSetQuietDock">👈 左手贴边</view>
+      <view class="hat-chip {{quietDesk.dockMode === 'bottom_peek' ? 'on' : ''}}" style="text-align:center;" data-dock="bottom_peek" bindtap="onSetQuietDock">🐾 底部半探头</view>
+      <view class="hat-chip {{quietDesk.dockMode === 'right_thumb' ? 'on' : ''}}" style="text-align:center;" data-dock="right_thumb" bindtap="onSetQuietDock">👉 右手贴边</view>
+    </view>
+    <view style="display:grid;grid-template-columns:repeat(3,1fr);gap:10rpx;margin-top:10rpx;">
+      <view class="hat-chip {{quietDesk.intensityTier === 'silent_still' ? 'on' : ''}}" style="text-align:center;" data-tier="silent_still" bindtap="onSetQuietTier">🔇 静音安静</view>
+      <view class="hat-chip {{quietDesk.intensityTier === 'gentle_micro' ? 'on' : ''}}" style="text-align:center;" data-tier="gentle_micro" bindtap="onSetQuietTier">🍃 轻柔微动</view>
+      <view class="hat-chip {{quietDesk.intensityTier === 'lively' ? 'on' : ''}}" style="text-align:center;" data-tier="lively" bindtap="onSetQuietTier">✨ 活泼陪伴</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="row-between">
+      <text style="font-size:26rpx;font-weight:800;color:#a7f3d0;">⏱ 喵伴低打扰专注钟 · {{focusStats.badge}}</text>
+      <view class="pill" bindtap="onToggleAmbient">{{ambientOn ? '🎧 轻音伴读' : '🔇 静音专注'}}</view>
+    </view>
+    <view class="row-between" style="margin-top:10rpx;">
+      <text style="font-size:36rpx;font-weight:900;color:#fff8eb;">{{pomoDisplay}}</text>
+      <text style="font-size:21rpx;color:#cbd5e1;">今日 {{focusStats.todaySessions}} 次 · {{focusStats.todayMinutes}} 分钟 (本周 {{focusStats.weekMinutes}}m)</text>
+    </view>
+    <view style="display:grid;grid-template-columns:repeat(4,1fr);gap:10rpx;margin-top:12rpx;">
+      <view class="hat-chip {{focusDurMin === 15 ? 'on' : ''}}" style="text-align:center;" data-min="15" bindtap="onStartFocusPreset">15m</view>
+      <view class="hat-chip {{focusDurMin === 25 ? 'on' : ''}}" style="text-align:center;" data-min="25" bindtap="onStartFocusPreset">25m</view>
+      <view class="hat-chip {{focusDurMin === 45 ? 'on' : ''}}" style="text-align:center;" data-min="45" bindtap="onStartFocusPreset">45m</view>
+      <view class="hat-chip" style="text-align:center;" bindtap="onCycleCustomFocus">{{save.focusCustomMin || 35}}m+</view>
+    </view>
+    <view wx:if="{{pomoRunning || pomoPaused}}" class="action-grid" style="margin-top:12rpx;">
+      <view class="btn-soft" bindtap="onPauseResumeFocus">{{pomoPaused ? '▶ 继续专注' : '⏸ 暂停'}}</view>
+      <view class="btn-soft" bindtap="onStopFocusEarly">⏹ 提前结束(0扣分)</view>
+    </view>
+  </view>
+
+  <view class="card" style="border-color:rgba(246,223,169,0.58);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#fef3c7;">📝 今日三件事（{{todoStats.todosDone}}/3 · 本地零上传）</text>
+      <view class="pill" bindtap="onGenerateDailyCard">💌 日结卡</view>
+    </view>
+    <view wx:if="{{todoStats.items.length < 3}}" style="display:flex;flex-wrap:wrap;gap:10rpx;margin-top:10rpx;">
+      <view class="hat-chip" data-text="推进核心工作25分钟" bindtap="onAddTodoPreset">+ 推进核心工作25分钟</view>
+      <view class="hat-chip" data-text="整理今日重点笔记" bindtap="onAddTodoPreset">+ 整理重点笔记</view>
+      <view class="hat-chip" data-text="喝水舒展歇息片刻" bindtap="onAddTodoPreset">+ 喝水舒展歇息</view>
+    </view>
+    <view style="display:flex;flex-direction:column;gap:10rpx;margin-top:10rpx;">
+      <view wx:for="{{todoStats.items}}" wx:key="id" class="row-between" style="padding:10rpx 12rpx;border-radius:16rpx;background:rgba(24,19,34,0.85);">
+        <view style="font-size:23rpx;color:{{item.done ? '#a7f3d0' : '#f8fafc'}};" data-id="{{item.id}}" bindtap="onToggleTodo">{{item.done ? '✓ ' : '○ '}}{{item.text}}</view>
+        <view style="display:flex;gap:8rpx;">
+          <view class="hat-chip on" data-id="{{item.id}}" bindtap="onFocusTodo">⏱25m</view>
+          <view class="hat-chip" data-id="{{item.id}}" bindtap="onRemoveTodo">✕</view>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{todoStats.dailyCard}}" style="margin-top:12rpx;padding:12rpx;border-radius:16rpx;background:rgba(28,36,58,0.92);border:1rpx solid rgba(246,223,169,0.5);">
+      <view class="row-between">
+        <text style="font-size:23rpx;font-weight:800;color:#fef3c7;">🐾 {{todoStats.dailyCard.date}} 喵爪治愈日结卡</text>
+        <text class="pill">✦ {{todoStats.dailyCard.stampTitle}}</text>
+      </view>
+      <view style="font-size:20rpx;color:#e2e8f0;margin-top:6rpx;">
+        专注 {{todoStats.dailyCard.focusMinutes}}m · 三件事 {{todoStats.dailyCard.todosDone}}/{{todoStats.dailyCard.todosTotal}} · 轻关怀 {{todoStats.dailyCard.careTotal}}次 · 花园 {{todoStats.dailyCard.gardenFlowers}}花 · 棋牌 {{todoStats.dailyCard.gamesPlayed}}局
+      </view>
+      <view style="font-size:21rpx;color:#fde68a;margin-top:6rpx;">{{todoStats.dailyCard.quote}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{careStats.activeBubble && !pomoRunning && !pomoPaused}}" class="card" style="border-color:rgba(246,223,169,0.72);">
+    <view style="font-size:25rpx;font-weight:800;color:#fde68a;">💧 温柔健康轻提醒（0扣分·无压力）</view>
+    <view style="font-size:23rpx;color:#f8fafc;margin-top:8rpx;line-height:1.45;">{{careStats.activeBubble.text}}</view>
+    <view style="display:grid;grid-template-columns:1.3fr 0.9fr 0.9fr;gap:10rpx;margin-top:12rpx;">
+      <view class="btn-rose" style="padding:10rpx 12rpx;font-size:22rpx;" bindtap="onCompleteCare">{{careStats.activeBubble.doneBtn}}</view>
+      <view class="btn-soft" style="padding:10rpx 10rpx;font-size:21rpx;" bindtap="onSnoozeCare">稍后15m</view>
+      <view class="btn-soft" style="padding:10rpx 10rpx;font-size:21rpx;" bindtap="onEnableCareDnd">今日免扰</view>
+    </view>
+  </view>
+
+  <view class="card" style="border-color:rgba(125,211,252,0.45);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#bae6fd;">💧 喝水·护眼·久坐轻提醒（{{careStats.dndToday ? '今日免扰' : (careStats.anyEnabled ? '守护中' : '默认关闭')}}）</text>
+      <view class="pill" bindtap="onToggleCarePanel">{{carePanelOpen ? '收起 ▴' : '设置 ▾'}}</view>
+    </view>
+    <view style="font-size:21rpx;color:#cbd5e1;margin-top:8rpx;">
+      今日已喝水 {{careStats.todayCounts.water}} 次 · 护眼 {{careStats.todayCounts.eyes}} 次 · 舒展 {{careStats.todayCounts.stretch}} 次（专注期自动暂缓合并）
+    </view>
+    <view wx:if="{{carePanelOpen}}" style="margin-top:12rpx;display:flex;flex-direction:column;gap:10rpx;">
+      <view wx:for="{{careItems}}" wx:key="id" class="row-between" style="padding:10rpx 12rpx;border-radius:16rpx;background:rgba(24,19,34,0.8);">
+        <text style="font-size:23rpx;font-weight:700;">{{item.icon}} {{item.label}} ({{item.intervalMin}}m)</text>
+        <view style="display:flex;gap:8rpx;">
+          <view class="hat-chip" data-type="{{item.id}}" bindtap="onCycleCareInterval">{{item.intervalMin}}m⟳</view>
+          <view class="hat-chip {{item.enabled ? 'on' : ''}}" data-type="{{item.id}}" bindtap="onToggleCareType">{{item.enabled ? '已开启' : '已关闭'}}</view>
+        </view>
+      </view>
     </view>
   </view>
 
   <view class="card">
     <view class="row-between" style="margin-bottom:12rpx;">
       <text style="font-size:27rpx;font-weight:800;color:#fecdd3;">♥️ 热门地方扑克与软萌麻将一键开局</text>
-      <text style="font-size:22rpx;color:#fda4af;" bindtap="onGoAllGames">全部 9 款 →</text>
+      <text style="font-size:22rpx;color:#fda4af;" bindtap="onGoAllGames">全部 {{nativeCount}} 款 →</text>
     </view>
     <view class="quick-list">
       <view class="quick-item rose" data-url="/subpackages/board_mahjong/pages/hongshi/index" bindtap="onNav">

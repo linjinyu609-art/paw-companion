@@ -148,6 +148,7 @@ def stage_minimal_zero_404_web(stage_web: Path) -> dict:
         "mounts_clean",
         "mounts_unified_clean",
         "swings_clean",
+        "visitors_clean",
     ]
     for dname in full_dirs:
         sdir = PAW_ROOT / dname
@@ -365,7 +366,7 @@ def main() -> int:
     (PORTABLE_DIR / "SHA256SUMS.txt").write_text(sums_txt, encoding="utf-8")
 
     manifest = {
-        "version": "1.2.0",
+        "version": "1.6.0",
         "max_zip_budget_mb": MAX_ZIP_MB,
         "shared_web_payload": {
             "file_count": web_stats["file_count"],

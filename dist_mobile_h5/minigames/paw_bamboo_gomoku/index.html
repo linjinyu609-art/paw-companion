@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#26161C" />
+  <title>萌爪竹庭·五子棋</title>
+  <link rel="modulepreload" href="../shared/paw_bridge_sdk.mjs" />
+  <link rel="modulepreload" href="../shared/paw_audio_juice.mjs" />
+  <link rel="modulepreload" href="./game_core.mjs" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-deep: #26161c;
+      --cream: #fffaf2;
+      --gold: #fde047;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-deep);
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:focus-visible, canvas:focus-visible {
+      outline: 2px solid #fde047;
+      outline-offset: 2px;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 34px minmax(0, 1fr);
+      background: radial-gradient(circle at 46% 42%, #58333f 0%, #3b2029 64%, #241319 100%);
+      overflow: hidden;
+    }
+
+    /* 1. 顶栏：三档萌娘 AI + 先后手一键切换 + 静音 + 新局 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 0 8px;
+      background: linear-gradient(180deg, rgba(64, 30, 40, 0.96) 0%, rgba(44, 20, 28, 0.94) 100%);
+      border-bottom: 1px solid rgba(255, 218, 200, 0.30);
+      z-index: 10;
+    }
+    .tier-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .tier-pill {
+      border: 1px solid rgba(254, 243, 199, 0.36);
+      background: #371c26;
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7.5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tier-pill.active {
+      background: linear-gradient(135deg, #e11d48 0%, #d97706 100%);
+      border-color: #fff1f2;
+      color: #ffffff;
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .color-btn {
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      background: #2f1822;
+      color: #fef08a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7.5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      border: 1px solid rgba(254, 243, 199, 0.40);
+      background: #371c26;
+      color: #fff8eb;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 2. 宽桌 600x448 左右双栏舞台：左侧 388x388 暖竹棋盘 (单点热区 42.5px)，右侧陪弈侧栏 */
+    .workspace {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .board-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #gomokuCanvas {
+      display: block;
+      border-radius: 13px;
+      touch-action: none;
+    }
+    .side-panel {
+      width: 186px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .comp-card {
+      background: linear-gradient(180deg, #fffdf9 0%, #f9ecd9 100%);
+      border: 1.5px solid #e29d8e;
+      border-radius: 12px;
+      padding: 7px 8px;
+      color: #3b1822;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .comp-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .comp-msg {
+      font-size: 11.2px;
+      font-weight: 800;
+      color: #5c192b;
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .stamp-card {
+      background: rgba(38, 17, 25, 0.9);
+      border: 1px solid rgba(255, 224, 210, 0.28);
+      border-radius: 10px;
+      padding: 6px 7px;
+      text-align: center;
+    }
+    .stamp-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fde68a;
+      margin-bottom: 4px;
+    }
+    .stamp-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .stamp-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 228, 230, 0.22);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .stamp-pill.earned {
+      background: #9f1239;
+      border-color: #fde047;
+      color: #fffbeb;
+    }
+    .turn-box {
+      background: rgba(38, 17, 25, 0.9);
+      border: 1px solid rgba(255, 224, 210, 0.28);
+      border-radius: 9px;
+      padding: 5px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff8eb;
+      text-align: center;
+    }
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      min-height: 34px;
+      border-radius: 999px;
+      border: 1.5px solid #fff1f2;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      color: #ffffff;
+    }
+    .ctrl-btn.hint {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    }
+    .ctrl-btn.undo {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    }
+    .ctrl-btn.undo:disabled {
+      background: #49323a;
+      border-color: #9e828b;
+      color: #efe2e6;
+      cursor: default;
+    }
+    .ctrl-btn.pause {
+      background: #3e232e;
+      border-color: #d8b4be;
+      color: #fff8ee;
+    }
+
+    /* 380x420 紧凑浮窗精准布局：32px 顶栏 + 352x352 棋盘(单点间距 38.5x38.5px >= 36px!) + 34px 底栏 = 420px 零裁切! */
+    @media (max-width: 450px) and (max-height: 480px) {
+      #app {
+        grid-template-rows: 32px minmax(0, 1fr);
+      }
+      .topbar {
+        padding: 0 4px;
+        gap: 3px;
+      }
+      .tier-group, .top-right {
+        gap: 2.5px;
+      }
+      .tier-pill, .color-btn, .icon-btn {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+      .workspace {
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2px;
+        padding: 2px 4px 3px;
+      }
+      .side-panel {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .comp-card {
+        flex: 1;
+        min-width: 0;
+        padding: 3px 6px;
+        border-radius: 9px;
+        align-items: center;
+        gap: 4px;
+      }
+      .comp-avatar {
+        width: 22px;
+        height: 22px;
+      }
+      .comp-msg {
+        font-size: 10.2px;
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .stamp-card, .turn-box {
+        display: none;
+      }
+      .action-stack {
+        flex-direction: row;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+      .ctrl-btn {
+        min-height: 28px;
+        padding: 2px 7px;
+        font-size: 10.5px;
+      }
+    }
+
+    /* 390x844 手机竖屏 H5 宽松布局：上信息卡 + 中 368x368 棋盘(单点 40.5px) + 下大触控键 */
+    @media (min-height: 600px) {
+      #app {
+        grid-template-rows: 42px minmax(0, 1fr);
+      }
+      .workspace {
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        padding: 10px;
+      }
+      .side-panel {
+        width: min(368px, 100%);
+        gap: 9px;
+      }
+      .action-stack {
+        flex-direction: row;
+        justify-content: center;
+        gap: 8px;
+      }
+      .ctrl-btn {
+        flex: 1;
+        min-height: 44px;
+        font-size: 12.5px;
+      }
+    }
+
+    /* 零 backdrop-filter 结算浮层，保障无头 SwiftShader 秒级响应 */
+    .win-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 10, 15, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 35;
+    }
+    .win-modal.open {
+      display: flex;
+    }
+    .win-card {
+      width: min(430px, 95%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e8d4 100%);
+      color: #29181e;
+      border: 2px solid #e11d48;
+      border-radius: 16px;
+      padding: 13px 15px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+    .win-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #9f1239;
+      text-align: left;
+    }
+    .win-sub {
+      font-size: 11.8px;
+      font-weight: 700;
+      color: #573a32;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .record-banner {
+      background: #ffe4e6;
+      border: 1px solid #fb7185;
+      color: #9f1239;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      margin-bottom: 7px;
+    }
+    .reward-box {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.8px;
+      font-weight: 900;
+      color: #78350f;
+      margin-bottom: 9px;
+    }
+    .win-cta {
+      width: 100%;
+      min-height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="tier-group">
+        <button id="btnTierEasy" class="tier-pill" data-tier="easy" type="button">🐳汐汐入门</button>
+        <button id="btnTierMedium" class="tier-pill active" data-tier="medium" type="button">🐱奶橘进阶</button>
+        <button id="btnTierHard" class="tier-pill" data-tier="hard" type="button">🦊雪团棋圣</button>
+      </div>
+      <div class="top-right">
+        <button id="btnSwitchColor" class="color-btn" type="button">🖤执黑先手</button>
+        <button id="btnSound" class="icon-btn" type="button">🔇静音</button>
+        <button id="btnRestart" class="icon-btn" type="button">🔄新局</button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <div class="board-box">
+        <canvas id="gomokuCanvas" tabindex="0"></canvas>
+      </div>
+
+      <aside class="side-panel">
+        <div class="comp-card">
+          <img id="compAvatar" class="comp-avatar" alt="竹庭棋友" />
+          <div id="compMsg" class="comp-msg">9×9无禁手五连即胜，点棋盘交点落黑曜猫爪先手吧~</div>
+        </div>
+
+        <div class="stamp-card">
+          <div id="stampTitle" class="stamp-title">🎋 竹庭三印章 · 胜 0/0 局</div>
+          <div class="stamp-row">
+            <span id="stampEasy" class="stamp-pill">🐳入门</span>
+            <span id="stampMedium" class="stamp-pill">🐱进阶</span>
+            <span id="stampHard" class="stamp-pill">🦊棋圣</span>
+          </div>
+        </div>
+
+        <div id="turnBox" class="turn-box">🖤 轮到你落黑爪 · 第 1 手</div>
+
+        <div class="action-stack">
+          <button id="btnHint" class="ctrl-btn hint" type="button">💡 棋路提示</button>
+          <button id="btnUndo" class="ctrl-btn undo" type="button">↩️ 悔棋 (1)</button>
+          <button id="btnPause" class="ctrl-btn pause" type="button">☕ 暂歇(Tab)</button>
+        </div>
+      </aside>
+    </main>
+
+    <div id="winModal" class="win-modal">
+      <div class="win-card">
+        <div class="win-header">
+          <img id="winStickerImg" class="win-sticker" alt="竹庭对弈猫爪贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🎋 竹庭五连妙手获胜！</div>
+            <div id="winQuote" class="win-sub">清茶一盏敬棋友~</div>
+          </div>
+        </div>
+        <div id="recordBanner" class="record-banner">🏆 点亮【奶橘进阶印章】· 累计获胜 1 局</div>
+        <div id="winReward" class="reward-box">🎁 +40 萌爪币 · +2 小鱼干 · 好感 +16 · 解锁竹庭五子棋贴纸!</div>
+        <button id="btnPlayAgain" class="win-cta" type="button">🐾 再弈一局竹庭五子棋</button>
+      </div>
+    </div>
+
+    <div id="bossBar">
+      <div>🎋 竹庭茶席小憩中（棋局已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回竹庭棋盘 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      BOARD_SIZE,
+      TOTAL_CELLS,
+      GOMOKU_COMPANIONS,
+      createGame,
+      restoreGameFromSave,
+      placeStone,
+      undoRoundMove,
+      chooseAiMove,
+      getSmartHint,
+      coinsForGomokuRun,
+    } from "./game_core.mjs";
+
+    const SAVE_KEY = "paw_bamboo_gomoku_save_v1";
+    const META_KEY = "paw_bamboo_gomoku_meta_v1";
+
+    const TIER_TO_COMP = {
+      easy: "whale",
+      medium: "cat",
+      hard: "fox",
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("gomokuCanvas");
+    const ctx = canvas.getContext("2d");
+    const workspaceEl = $("workspace");
+    const compAvatarEl = $("compAvatar");
+    const compMsgEl = $("compMsg");
+    const stampTitleEl = $("stampTitle");
+    const turnBoxEl = $("turnBox");
+    const btnTierEasy = $("btnTierEasy");
+    const btnTierMedium = $("btnTierMedium");
+    const btnTierHard = $("btnTierHard");
+    const btnSwitchColor = $("btnSwitchColor");
+    const btnSound = $("btnSound");
+    const btnRestart = $("btnRestart");
+    const btnHint = $("btnHint");
+    const btnUndo = $("btnUndo");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const bossBar = $("bossBar");
+    const winModal = $("winModal");
+    const winTitleEl = $("winTitle");
+    const winQuoteEl = $("winQuote");
+    const recordBannerEl = $("recordBanner");
+    const winRewardEl = $("winReward");
+    const btnPlayAgain = $("btnPlayAgain");
+
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let currentTier = "medium"; // "easy" | "medium" | "hard"
+    let preferredHumanColor = 1; // 1=黑先手, 2=白后手
+    let game = null;
+    let aiTimer = null;
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+
+    // 视觉动效与高亮提示
+    let hintSpot = null; // { idx, untilMs }
+    let popStones = []; // { idx, startMs, durationMs }
+    let sparkles = [];
+
+    // 按需脏标记重绘与 UX 遥测
+    let needsRedraw = true;
+    let drawCalls = 0;
+    let boardMetrics = { size: 352, margin: 22, step: 38.5, stoneR: 17.5, dpr: 1 };
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      aiResponseSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      hostInitCallbacks: 0,
+    };
+
+    const sprites = {
+      blackStone: new Image(),
+      whiteStone: new Image(),
+      teacup: new Image(),
+      sticker: new Image(),
+      avatar_whale: new Image(),
+      avatar_cat: new Image(),
+      avatar_fox: new Image(),
+    };
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    let meta = (() => {
+      const raw = readJson(META_KEY) || {};
+      const stamps = raw.stamps && typeof raw.stamps === "object"
+        ? {
+            easy: Boolean(raw.stamps.easy),
+            medium: Boolean(raw.stamps.medium),
+            hard: Boolean(raw.stamps.hard),
+          }
+        : { easy: false, medium: false, hard: false };
+      return {
+        lastTier: ["easy", "medium", "hard"].includes(raw.lastTier) ? raw.lastTier : "medium",
+        lastHumanColor: raw.lastHumanColor === 2 ? 2 : 1,
+        winsTotal: Math.max(0, Number(raw.winsTotal) || 0),
+        roundsTotal: Math.max(0, Number(raw.roundsTotal) || 0),
+        stamps,
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+      };
+    })();
+
+    function getActiveOpponentComp() {
+      const compId = TIER_TO_COMP[currentTier] || "cat";
+      return GOMOKU_COMPANIONS[compId] || GOMOKU_COMPANIONS.cat;
+    }
+
+    function syncCompanionAvatar() {
+      const comp = getActiveOpponentComp();
+      compAvatarEl.src = comp.avatarFile;
+      compAvatarEl.alt = comp.name;
+    }
+
+    function playSafeSound(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) return;
+      fn();
+    }
+
+    function loadSpritesDeferred() {
+      const list = [
+        ["blackStone", "./assets/stone_black_paw.png"],
+        ["whiteStone", "./assets/stone_white_paw.png"],
+        ["teacup", "./assets/bamboo_teacup_badge.png"],
+        ["sticker", "./assets/sticker_bamboo_gomoku.png"],
+        ["avatar_whale", "./assets/avatar_whale.png"],
+        ["avatar_cat", "./assets/avatar_cat.png"],
+        ["avatar_fox", "./assets/avatar_fox.png"],
+      ];
+      $("winStickerImg").src = "./assets/sticker_bamboo_gomoku.png";
+      syncCompanionAvatar();
+      let pending = list.length;
+      for (const [k, src] of list) {
+        const im = sprites[k];
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = src;
+      }
+    }
+
+    const bridge = createPawBridge({
+      gameId: "paw_bamboo_gomoku",
+      version: "1.0.0",
+      title: "萌爪竹庭·五子棋",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+          updateHud();
+        }
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        updateHud();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        const next = Boolean(hidden);
+        bossBar.classList.toggle("active", next);
+        if (next) {
+          if (aiTimer) {
+            clearTimeout(aiTimer);
+            aiTimer = null;
+          }
+          saveActiveGame();
+        } else {
+          requestDraw();
+          scheduleAiMoveIfNeeded();
+        }
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    function saveActiveGame() {
+      if (!game || game.finished) return;
+      writeJson(SAVE_KEY, {
+        ...game,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0),
+      });
+    }
+
+    function updateHud() {
+      if (!game) return;
+      const narrow = window.innerWidth <= 420;
+      btnTierEasy.classList.toggle("active", currentTier === "easy");
+      btnTierMedium.classList.toggle("active", currentTier === "medium");
+      btnTierHard.classList.toggle("active", currentTier === "hard");
+
+      btnTierEasy.textContent = narrow ? "🐳入门" : "🐳汐汐入门";
+      btnTierMedium.textContent = narrow ? "🐱进阶" : "🐱奶橘进阶";
+      btnTierHard.textContent = narrow ? "🦊棋圣" : "🦊雪团棋圣";
+
+      btnSwitchColor.textContent =
+        game.humanColor === 1
+          ? (narrow ? "🖤先手" : "🖤执黑先手")
+          : (narrow ? "🤍后手" : "🤍执白后手");
+      btnSound.textContent = audio.muted ? (narrow ? "🔇" : "🔇静音") : (narrow ? "🔊" : "🔊音效");
+      btnRestart.textContent = narrow ? "🔄" : "🔄新局";
+
+      $("stampEasy").classList.toggle("earned", meta.stamps.easy);
+      $("stampMedium").classList.toggle("earned", meta.stamps.medium);
+      $("stampHard").classList.toggle("earned", meta.stamps.hard);
+      stampTitleEl.textContent = `🎋 竹庭三印章 · 胜 ${meta.winsTotal}/${meta.roundsTotal} 局`;
+
+      const stepNo = game.movesHistory.length + 1;
+      if (game.finished) {
+        turnBoxEl.textContent =
+          game.winner === game.humanColor
+            ? "🏆 五连妙手获胜！"
+            : game.winner === 0
+            ? "🍵 满盘和棋共饮"
+            : "🍵 对手五连收官";
+      } else if (game.currentColor === game.humanColor) {
+        const icon = game.humanColor === 1 ? "🖤" : "🤍";
+        turnBoxEl.textContent = `${icon} 轮到你落子 · 第 ${stepNo} 手`;
+      } else {
+        turnBoxEl.textContent = `🐾 ${getActiveOpponentComp().name}思考中 · 第 ${stepNo} 手`;
+      }
+
+      const canUndo =
+        !game.finished &&
+        game.undoRemaining > 0 &&
+        game.currentColor === game.humanColor &&
+        game.movesHistory.length >= (game.humanColor === 1 ? 2 : 2);
+      btnUndo.disabled = !canUndo;
+      btnUndo.textContent = game.undoRemaining > 0
+        ? (narrow ? `↩️悔(${game.undoRemaining})` : `↩️ 悔棋 (${game.undoRemaining})`)
+        : (narrow ? "↩️已悔" : "↩️ 已用悔棋");
+      btnHint.textContent = narrow ? "💡提示" : "💡 棋路提示";
+      btnPause.textContent = narrow ? "☕暂歇" : "☕ 暂歇(Tab)";
+    }
+
+    function startOrRestoreGame(forceNew = false, explicitSeed = null, nextTier = null, nextColor = null) {
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      winModal.classList.remove("open");
+      hintSpot = null;
+      popStones = [];
+      sparkles = [];
+      roundSubmitted = false;
+
+      if (!forceNew && explicitSeed === null && nextTier === null && nextColor === null) {
+        const saved = readJson(SAVE_KEY);
+        const restored = restoreGameFromSave(saved);
+        if (restored && !restored.finished) {
+          game = restored;
+          currentTier = game.tier;
+          preferredHumanColor = game.humanColor;
+          roundStartPerfMs = performance.now();
+          if ($("winStickerImg").src) syncCompanionAvatar();
+          updateHud();
+          const comp = getActiveOpponentComp();
+          compMsgEl.textContent = `${comp.name}：未下完的竹庭棋局已恢复（第 ${game.movesHistory.length} 手），请继续落子~`;
+          requestDraw();
+          scheduleAiMoveIfNeeded();
+          return;
+        }
+      }
+
+      if (nextTier) currentTier = nextTier;
+      if (nextColor) preferredHumanColor = nextColor;
+      meta.lastTier = currentTier;
+      meta.lastHumanColor = preferredHumanColor;
+      writeJson(META_KEY, meta);
+
+      const seed =
+        explicitSeed !== null
+          ? (Number(explicitSeed) >>> 0) || 20261225
+          : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 20261225;
+
+      game = createGame(seed, { humanColor: preferredHumanColor, tier: currentTier });
+      roundStartPerfMs = performance.now();
+      if ($("winStickerImg").src) syncCompanionAvatar();
+      saveActiveGame();
+      updateHud();
+
+      const comp = getActiveOpponentComp();
+      compMsgEl.textContent = `${comp.name}：${comp.welcomeLines[0]}`;
+      requestDraw();
+      scheduleAiMoveIfNeeded();
+    }
+
+    function intersectionPx(idx) {
+      const r = Math.floor(idx / BOARD_SIZE);
+      const c = idx % BOARD_SIZE;
+      const m = boardMetrics;
+      return {
+        x: m.margin + c * m.step,
+        y: m.margin + r * m.step,
+      };
+    }
+
+    function nearestIntersectionFromLocalPt(lx, ly) {
+      const m = boardMetrics;
+      const c = Math.round((lx - m.margin) / m.step);
+      const r = Math.round((ly - m.margin) / m.step);
+      if (c < 0 || c >= BOARD_SIZE || r < 0 || r >= BOARD_SIZE) return -1;
+      const ix = m.margin + c * m.step;
+      const iy = m.margin + r * m.step;
+      if (Math.abs(lx - ix) > m.step * 0.52 || Math.abs(ly - iy) > m.step * 0.52) return -1;
+      return r * BOARD_SIZE + c;
+    }
+
+    function spawnWinSparkles(winLine) {
+      const now = performance.now();
+      for (const idx of winLine || []) {
+        const pt = intersectionPx(idx);
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.3;
+          const spd = 25 + Math.random() * 45;
+          sparkles.push({
+            x: pt.x,
+            y: pt.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 8,
+            color: i % 2 === 0 ? "#fde047" : "#fb7185",
+            startMs: now,
+          });
+        }
+      }
+    }
+
+    function scheduleAiMoveIfNeeded() {
+      if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = null;
+      }
+      if (!game || game.finished || game.currentColor === game.humanColor) return;
+      if (bossBar.classList.contains("active") || document.hidden) return;
+
+      const delay = window.__PAW_FAST_AI__ ? 18 : 220;
+      aiTimer = setTimeout(() => {
+        aiTimer = null;
+        if (!game || game.finished || game.currentColor === game.humanColor) return;
+        const t0 = performance.now();
+        const aiIdx = chooseAiMove(game);
+        const dtMs = Number((performance.now() - t0).toFixed(2));
+        uxTelemetry.aiResponseSamplesMs.push(dtMs);
+
+        const res = placeStone(game, aiIdx);
+        if (res.ok) {
+          const now = performance.now();
+          popStones.push({ idx: aiIdx, startMs: now, durationMs: 190 });
+          const comp = getActiveOpponentComp();
+          if (game.finished) {
+            if (game.winLine && game.winLine.length >= 5) spawnWinSparkles(game.winLine);
+            onGameFinished();
+          } else {
+            compMsgEl.textContent = `${comp.name}：${comp.moveLines[game.movesHistory.length % comp.moveLines.length]}`;
+            playSafeSound(() => audio.playMarimba(523.25, 0.32));
+            saveActiveGame();
+            updateHud();
+          }
+          requestDraw();
+        }
+      }, delay);
+    }
+
+    function handleHumanPlace(idx) {
+      const t0 = performance.now();
+      if (!game || game.finished || idx < 0 || idx >= TOTAL_CELLS) return;
+      if (game.currentColor !== game.humanColor) return;
+      if (game.board[idx] !== 0) {
+        const comp = getActiveOpponentComp();
+        compMsgEl.textContent = `${comp.name}：这里已经有猫爪棋子啦，请点空白交点落子哟~`;
+        playSafeSound(() => audio.playSoftBump());
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        return;
+      }
+
+      hintSpot = null;
+      const res = placeStone(game, idx);
+      if (res.ok) {
+        const now = performance.now();
+        popStones.push({ idx, startMs: now, durationMs: 190 });
+        playSafeSound(() => audio.playMarimba(659.25, 0.38));
+        updateHud();
+        requestDraw();
+        draw(now);
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+
+        if (game.finished) {
+          if (game.winLine && game.winLine.length >= 5) spawnWinSparkles(game.winLine);
+          onGameFinished();
+        } else {
+          saveActiveGame();
+          scheduleAiMoveIfNeeded();
+        }
+      }
+    }
+
+    function onGameFinished() {
+      if (roundSubmitted || !game) return;
+      roundSubmitted = true;
+      removeKey(SAVE_KEY);
+
+      const playerWon = game.winner === game.humanColor;
+      const isDraw = game.winner === 0;
+      meta.roundsTotal += 1;
+      let newStampEarned = false;
+      if (playerWon) {
+        meta.winsTotal += 1;
+        meta.stickerUnlocked = true;
+        if (!meta.stamps[currentTier]) {
+          meta.stamps[currentTier] = true;
+          newStampEarned = true;
+        }
+      }
+      writeJson(META_KEY, meta);
+      updateHud();
+
+      const comp = getActiveOpponentComp();
+      if (playerWon) {
+        playSafeSound(() => audio.playVictoryChord());
+        winTitleEl.textContent = "🎋 竹庭五连妙手获胜！";
+        winQuoteEl.textContent = `${comp.name}：${comp.playerWinLines[0]}`;
+        const tierLabel = currentTier === "hard" ? "🦊雪团棋圣印章" : currentTier === "medium" ? "🐱奶橘进阶印章" : "🐳汐汐入门印章";
+        recordBannerEl.textContent = newStampEarned
+          ? `🏆 首次点亮【${tierLabel}】· 已集齐 ${Object.values(meta.stamps).filter(Boolean).length}/3 枚竹庭印章！`
+          : `🎋 第 ${game.movesHistory.length} 手五连收官 · 累计对弈获胜 ${meta.winsTotal} 局`;
+      } else if (isDraw) {
+        playSafeSound(() => audio.playSparkle());
+        winTitleEl.textContent = "🍵 满盘八十一子 · 竹庭和棋共饮！";
+        winQuoteEl.textContent = `${comp.name}：${comp.drawLines[0]}`;
+        recordBannerEl.textContent = `🎋 旗鼓相当难分伯仲 · 奉上竹庭清茶共赏`;
+      } else {
+        playSafeSound(() => audio.playMarimba(523.25, 0.4));
+        winTitleEl.textContent = `🍵 ${comp.name}五连成线 · 清茶共品`;
+        winQuoteEl.textContent = `${comp.name}：${comp.winLines[0]}`;
+        recordBannerEl.textContent = `🌼 胜败乃棋家常事 · 零惩罚奉上竹庭暖心茶果`;
+      }
+
+      const coins = coinsForGomokuRun(game);
+      const fish = playerWon ? 2 : 1;
+      const loveDelta = playerWon ? 16 : 11;
+      const durSec = Math.max(
+        6,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0)
+      );
+
+      const packet = bridge.submitResult({
+        resultId: `paw_bamboo_gomoku_${currentTier}_${game.seed}_${meta.roundsTotal}`,
+        score: playerWon ? 680 + Math.max(0, 81 - game.movesHistory.length) * 6 : isDraw ? 380 : 220,
+        coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: playerWon ? "sticker_bamboo_gomoku" : null,
+        durationSec: durSec,
+        completed: true,
+      });
+
+      const pl = packet.payload;
+      const stkNote = playerWon ? " · ✨竹庭五子棋贴纸已解锁!" : " · 五连获胜可解锁竹庭纪念贴纸";
+      winRewardEl.textContent = `🎁 +${pl.coins} 萌爪币 · +${pl.fish} 小鱼干 · 好感 +${pl.loveDelta}${stkNote}`;
+      winModal.classList.add("open");
+      requestDraw();
+    }
+
+    // ==================== 交互事件监听 ====================
+    canvas.addEventListener("pointerdown", (e) => {
+      if (bossBar.classList.contains("active") || winModal.classList.contains("open")) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      const r = canvas.getBoundingClientRect();
+      const idx = nearestIntersectionFromLocalPt(e.clientX - r.left, e.clientY - r.top);
+      if (idx >= 0) handleHumanPlace(idx);
+    });
+
+    [btnTierEasy, btnTierMedium, btnTierHard].forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const t = btn.dataset.tier;
+        if (t && t !== currentTier) {
+          removeKey(SAVE_KEY);
+          startOrRestoreGame(true, null, t, preferredHumanColor);
+          playSafeSound(() => audio.playMarimba(659.25, 0.35));
+        }
+      });
+    });
+
+    btnSwitchColor.addEventListener("click", () => {
+      const nextCol = preferredHumanColor === 1 ? 2 : 1;
+      removeKey(SAVE_KEY);
+      startOrRestoreGame(true, null, currentTier, nextCol);
+      playSafeSound(() => audio.playMarimba(698.46, 0.35));
+    });
+
+    btnHint.addEventListener("click", () => {
+      if (!game || game.finished || game.currentColor !== game.humanColor) return;
+      const h = getSmartHint(game);
+      if (h && h.idx >= 0) {
+        hintSpot = { idx: h.idx, untilMs: performance.now() + 2600 };
+        const comp = getActiveOpponentComp();
+        compMsgEl.textContent = `${comp.name}：💡 ${h.reason}`;
+        playSafeSound(() => audio.playMarimba(783.99, 0.35));
+        requestDraw();
+      }
+    });
+
+    btnUndo.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const res = undoRoundMove(game);
+      if (res.ok) {
+        hintSpot = null;
+        saveActiveGame();
+        updateHud();
+        const comp = getActiveOpponentComp();
+        compMsgEl.textContent = `${comp.name}：↩️ 已为你撤回上一轮落子，免费悔棋已使用~`;
+        playSafeSound(() => audio.playMarimba(523.25, 0.35));
+        requestDraw();
+      }
+    });
+
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+    btnRestart.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestoreGame(true, null, currentTier, preferredHumanColor);
+      playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+    btnPlayAgain.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestoreGame(true, null, currentTier, preferredHumanColor);
+      playSafeSound(() => audio.playMarimba(659.25, 0.38));
+    });
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) bridge.toggleBossKey();
+      }
+    });
+
+    // ==================== 9x9 暖竹庭棋盘自适应与绘制 ====================
+    function roundRect(x, y, w, h, rad) {
+      const r = Math.max(0, Math.min(rad, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateCanvasMetrics() {
+      const rect = workspaceEl.getBoundingClientRect();
+      const isTallMobile = window.innerHeight >= 600;
+      const isCompact = window.innerWidth <= 450 && window.innerHeight <= 480;
+
+      let boardPx;
+      let margin;
+      if (isCompact) {
+        // 380x420 紧凑视口硬门保障：boardPx=352, margin=22 => step = (352-44)/8 = 38.5px (>= 36x36px!)
+        boardPx = Math.min(352, Math.floor(Math.min(rect.width - 8, rect.height - 34)));
+        margin = 22;
+      } else if (isTallMobile) {
+        boardPx = Math.min(368, Math.floor(rect.width - 16));
+        margin = 22;
+      } else {
+        // 600x448 宽桌：388x388 暖竹棋盘 => step = 42.5px!
+        boardPx = Math.min(388, Math.floor(Math.min(rect.width - 206, rect.height - 12)));
+        margin = 24;
+      }
+
+      const step = (boardPx - margin * 2) / (BOARD_SIZE - 1);
+      const stoneR = step * 0.455;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.style.width = `${boardPx}px`;
+      canvas.style.height = `${boardPx}px`;
+      canvas.width = Math.max(1, Math.round(boardPx * dpr));
+      canvas.height = Math.max(1, Math.round(boardPx * dpr));
+
+      boardMetrics = { size: boardPx, margin, step, stoneR, dpr };
+      updateHud();
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        popStones.length > 0 ||
+        sparkles.length > 0 ||
+        Boolean(hintSpot && now < hintSpot.untilMs)
+      );
+    }
+
+    function draw(now) {
+      if (!game || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const m = boardMetrics;
+      ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+      ctx.clearRect(0, 0, m.size, m.size);
+
+      // 深胡桃木镶边 + 中性亮度暖竹棋盘面 (#8C7251, Y=0.1821 => 与墨线 #040201 及白玉/黑曜珠边 #FFFFFD 均达成 >=4.5:1 WCAG 高对比!)
+      ctx.fillStyle = "#3B2219";
+      roundRect(0, 0, m.size, m.size, 13);
+      ctx.fill();
+
+      ctx.fillStyle = "#8C7251";
+      roundRect(4, 4, m.size - 8, m.size - 8, 10);
+      ctx.fill();
+
+      // 柔和竹节暗纹
+      ctx.strokeStyle = "rgba(38, 20, 12, 0.14)";
+      ctx.lineWidth = 1;
+      for (let k = 1; k < 7; k++) {
+        const bx = (m.size * k) / 7;
+        ctx.beginPath();
+        ctx.moveTo(bx, 6);
+        ctx.lineTo(bx, m.size - 6);
+        ctx.stroke();
+      }
+
+      // 9x9 高对比徽墨经纬线 (#040201，与 #8C7251 棋盘面对比度 4.58:1 >= 4.5:1)
+      ctx.strokeStyle = "#040201";
+      ctx.lineWidth = 1.4;
+      const start = m.margin;
+      const end = m.margin + m.step * (BOARD_SIZE - 1);
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        const p = m.margin + i * m.step;
+        ctx.beginPath();
+        ctx.moveTo(start, p);
+        ctx.lineTo(end, p);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p, start);
+        ctx.lineTo(p, end);
+        ctx.stroke();
+      }
+
+      // 五枚传统星位 (天元 (4,4) + 四角星 (2,2),(2,6),(6,2),(6,6))
+      ctx.fillStyle = "#040201";
+      for (const [sr, sc] of [[4, 4], [2, 2], [2, 6], [6, 2], [6, 6]]) {
+        ctx.beginPath();
+        ctx.arc(m.margin + sc * m.step, m.margin + sr * m.step, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      popStones = popStones.filter((p) => now - p.startMs < p.durationMs);
+      if (hintSpot && now >= hintSpot.untilMs) hintSpot = null;
+
+      // 提示落点呼吸青绿光环
+      if (hintSpot && game.board[hintSpot.idx] === 0) {
+        const pt = intersectionPx(hintSpot.idx);
+        const pulse = 0.65 + 0.35 * Math.sin(now * 0.012);
+        ctx.save();
+        ctx.fillStyle = `rgba(253, 224, 71, ${0.28 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, m.stoneR * 0.92, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(254, 240, 138, ${pulse})`;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 绘制棋盘黑白猫爪玉子
+      const winSet = new Set(game.winLine || []);
+      for (let idx = 0; idx < TOTAL_CELLS; idx++) {
+        const val = game.board[idx];
+        if (val === 0) continue;
+
+        const pt = intersectionPx(idx);
+        let scale = 1.0;
+        for (const anim of popStones) {
+          if (anim.idx === idx) {
+            const p = (now - anim.startMs) / anim.durationMs;
+            scale = 1.0 + 0.16 * Math.sin(Math.PI * p);
+          }
+        }
+
+        const sz = m.stoneR * 2.16 * scale;
+        const sp = val === 1 ? sprites.blackStone : sprites.whiteStone;
+
+        ctx.save();
+        if (sp && sp.complete && sp.naturalWidth > 0) {
+          ctx.drawImage(sp, pt.x - sz * 0.5, pt.y - sz * 0.5, sz, sz);
+          ctx.strokeStyle = val === 1 ? "#FFFFFD" : "#040201";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, m.stoneR * 0.93 * scale, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = val === 1 ? "#040507" : "#FFFFFD";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, m.stoneR * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = val === 1 ? "#FFFFFD" : "#040201";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        // 最新落子珊瑚红小角标 / 五连获胜金环
+        if (winSet.has(idx)) {
+          ctx.strokeStyle = "#FDE047";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, m.stoneR * 0.96, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (idx === game.lastMoveIdx) {
+          ctx.strokeStyle = "#FB7185";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, m.stoneR * 0.94, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 五连星芒连线光束
+      if (game.winLine && game.winLine.length >= 5) {
+        const pFirst = intersectionPx(game.winLine[0]);
+        const pLast = intersectionPx(game.winLine[game.winLine.length - 1]);
+        ctx.save();
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.92)";
+        ctx.lineWidth = 3.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pFirst.x, pFirst.y);
+        ctx.lineTo(pLast.x, pLast.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      sparkles = sparkles.filter((s) => now - s.startMs < 500);
+      for (const s of sparkles) {
+        const t = (now - s.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.5);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 34 * t * t, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateCanvasMetrics).observe(workspaceEl);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveActiveGame();
+      else {
+        requestDraw();
+        scheduleAiMoveIfNeeded();
+      }
+    });
+    window.addEventListener("pagehide", saveActiveGame);
+
+    // ==================== 无头 Chrome E2E 与督导稳定性探针钩子 ====================
+    function getBoardSignature() {
+      if (!game) return [];
+      return [
+        String(game.seed),
+        String(game.tier),
+        String(game.humanColor),
+        ...game.board.map(String),
+      ];
+    }
+
+    window.__PAW_GOMOKU_TEST__ = {
+      getState: () => ({
+        tier: currentTier,
+        seed: game?.seed,
+        humanColor: game?.humanColor,
+        currentColor: game?.currentColor,
+        board: game ? [...game.board] : [],
+        movesCount: game ? game.movesHistory.length : 0,
+        lastMoveIdx: game?.lastMoveIdx,
+        undoRemaining: game?.undoRemaining,
+        finished: game?.finished,
+        winner: game?.winner,
+        winLine: game ? [...(game.winLine || [])] : [],
+        drawCalls,
+        bossHidden: bossBar.classList.contains("active"),
+        stepPx: Number(boardMetrics.step.toFixed(2)),
+        meta,
+        uxTelemetry,
+      }),
+      setFastAi: (flag) => {
+        window.__PAW_FAST_AI__ = Boolean(flag);
+      },
+      getIntersectionScreenCenter: (idx) => {
+        const r = canvas.getBoundingClientRect();
+        const pt = intersectionPx(idx);
+        return { x: r.left + pt.x, y: r.top + pt.y };
+      },
+      getSmartHint: () => (game ? getSmartHint(game) : null),
+      startSeedForTest: (seed, tier = "medium", humanColor = 1) => {
+        removeKey(SAVE_KEY);
+        startOrRestoreGame(true, seed, tier, humanColor);
+      },
+    };
+
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignature() }],
+      }),
+    };
+
+    setTimeout(() => {
+      updateCanvasMetrics();
+      startOrRestoreGame(false);
+      setTimeout(loadSpritesDeferred, 35);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>

@@ -359,7 +359,7 @@ namespace PawCompanionWin
     const st = typeof window.__PAW_W05_MINI_STATUS === 'function' ? window.__PAW_W05_MINI_STATUS() : {};
     let hasExpandedOverlay = Boolean(st.popoverOpen || st.capsuleOpen);
     for (let i = 0; i < rects.length; i++) {
-      if (rects[i] && (rects[i].id === 'desk-mini-popover' || rects[i].id === 'desk-mini-capsule')) {
+      if (rects[i] && (rects[i].id === 'desk-mini-popover' || rects[i].id === 'desk-mini-capsule' || rects[i].id === 'desk-focus-microbar' || rects[i].id === 'desk-focus-drawer' || rects[i].id === 'desk-care-drawer' || rects[i].id === 'desk-care-bubble' || rects[i].id === 'desk-garden-helper-drawer' || rects[i].id === 'desk-garden-harvest-card' || rects[i].id === 'desk-todo-drawer' || rects[i].id === 'desk-visitor-arrival-card' || rects[i].id === 'desk-quiet-workstation-drawer' || rects[i].id === 'desk-memory-book-drawer' || rects[i].id === 'desk-patchwork-drawer')) {
         hasExpandedOverlay = true;
       }
     }
@@ -1333,6 +1333,9 @@ namespace PawCompanionWin
             }
         }
 
+        private int _dragOffsetX = 0;
+        private int _dragOffsetY = 0;
+
         private void ReanchorBottomRight(PopoverWindowTier tier)
         {
             _currentTier = tier;
@@ -1346,6 +1349,16 @@ namespace PawCompanionWin
                 dpi,
                 tier
             );
+            if (_dragOffsetX != 0 || _dragOffsetY != 0)
+            {
+                int minX = wa.Left - target.Width + (int)Math.Round(180 * scale);
+                int maxX = wa.Right - (int)Math.Round(48 * scale);
+                int minY = wa.Top - target.Height + (int)Math.Round(150 * scale);
+                int maxY = wa.Bottom - (int)Math.Round(40 * scale);
+                int nx = Math.Min(maxX, Math.Max(minX, target.X + _dragOffsetX));
+                int ny = Math.Min(maxY, Math.Max(minY, target.Y + _dragOffsetY));
+                target = new DipRect(nx, ny, target.Width, target.Height);
+            }
 
             Rectangle oldBounds = Bounds;
             if (oldBounds.Width > 0 && oldBounds.Height > 0 && (oldBounds.Width != target.Width || oldBounds.Height != target.Height))
@@ -1681,6 +1694,26 @@ namespace PawCompanionWin
                     {
                         ReanchorBottomRight(wantTier);
                     }
+                }
+                else if (type == "quitApp")
+                {
+                    Application.Exit();
+                }
+                else if (type == "moveWindowBy")
+                {
+                    int dpi = CurrentDpi();
+                    double sc = dpi > 0 ? (dpi / 96.0) : 1.0;
+                    double dx = msg.ContainsKey("dx") && msg["dx"] != null ? Convert.ToDouble(msg["dx"]) : 0.0;
+                    double dy = msg.ContainsKey("dy") && msg["dy"] != null ? Convert.ToDouble(msg["dy"]) : 0.0;
+                    _dragOffsetX += (int)Math.Round(dx * sc);
+                    _dragOffsetY += (int)Math.Round(dy * sc);
+                    ReanchorBottomRight(_currentTier);
+                }
+                else if (type == "resetWindowCorner")
+                {
+                    _dragOffsetX = 0;
+                    _dragOffsetY = 0;
+                    ReanchorBottomRight(_currentTier);
                 }
                 else if (type == "openFullNest")
                 {

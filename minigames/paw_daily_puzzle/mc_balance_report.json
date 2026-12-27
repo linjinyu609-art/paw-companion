@@ -1,0 +1,13 @@
+{
+  "game_id": "paw_daily_puzzle",
+  "seed": 20261225,
+  "n_runs": 10000,
+  "min_coins": 10,
+  "max_coins": 34,
+  "random_mean_score": 52.08,
+  "skilled_mean_score": 134.27,
+  "strategy_score_ratio": 2.578,
+  "random_first_try_solve_rate_pct": 21.27,
+  "skilled_first_try_solve_rate_pct": 90.91,
+  "median_duration_sec": 40
+}

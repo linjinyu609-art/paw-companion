@@ -1,9 +1,12 @@
 <view class="safe-page">
   <view class="card" style="padding:16rpx 20rpx;">
     <view class="row-between">
-      <text style="font-size:25rpx;font-weight:800;color:#fde68a;">🐾 全部 9 款单机游戏 · 0内购 · 离线畅玩</text>
+      <text style="font-size:25rpx;font-weight:800;color:#fde68a;">🐾 小程序原生可玩 {{nativeCount}} 款单机游戏 · 0内购 · 离线畅玩</text>
       <view class="pill">🪙 {{coins}}</view>
     </view>
+  </view>
+  <view class="card" style="padding:14rpx 20rpx;border-color:rgba(203,213,225,0.38);">
+    <view style="font-size:21rpx;color:#cbd5e1;line-height:1.5;">📱 更多 {{h5OnlyCount}} 款（共 {{registryTotal}} 款，含萌爪画室·像素数织等）请打开手机 H5 / 电脑版畅玩。</view>
   </view>
   <view wx:for="{{games}}" wx:key="gameId" class="card game-row {{item.gameId === 'paw_northeast_hongshi' ? 'hongshi' : ''}}" data-url="{{item.wxRoute}}" bindtap="onOpenGame">
     <image class="g-cover" src="{{item.cover}}" mode="aspectFit" />

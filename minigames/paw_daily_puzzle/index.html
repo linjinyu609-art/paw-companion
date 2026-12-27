@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>每日一分钟·萌爪残局</title>
+  <link rel="icon" type="image/png" href="./assets/cover_daily_puzzle.png" />
+  <link rel="modulepreload" href="../shared/paw_bridge_sdk.mjs" />
+  <link rel="modulepreload" href="../shared/paw_audio_juice.mjs" />
+  <link rel="modulepreload" href="../shared/mahjong/tiles.mjs" />
+  <link rel="modulepreload" href="../shared/mahjong/solver.mjs" />
+  <link rel="modulepreload" href="../shared/mahjong/tile_renderer.mjs" />
+  <link rel="modulepreload" href="../paw_northeast_hongshi/game_core.mjs" />
+  <link rel="modulepreload" href="./puzzles_bank.mjs" />
+  <link rel="modulepreload" href="./game_core.mjs" />
+  <style>
+    :root {
+      --bg-deep: #2b1620;
+      --cream: #fffaf3;
+      --gold: #fbbf24;
+      --berry: #e11d48;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--cream);
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #633747 0%, #482533 65%, #2d1620 100%);
+    }
+    /* 单层极简轻奢流光顶栏 (常驻操作入口 <= 4 个，零拥挤) */
+    .topbar {
+      height: 34px;
+      min-height: 34px;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      background: linear-gradient(180deg, rgba(72, 34, 46, 0.94) 0%, rgba(50, 23, 32, 0.90) 100%);
+      border-bottom: 1px solid rgba(255, 214, 198, 0.30);
+      z-index: 15;
+    }
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .tab-pill {
+      border: 1px solid rgba(254, 243, 199, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .tab-pill.active {
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      border-color: rgba(255, 241, 242, 0.72);
+      color: #fffdf9;
+      box-shadow: 0 1px 6px rgba(225, 29, 72, 0.42);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .progress-chip {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fef3c7;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      border: 1px solid rgba(254, 243, 199, 0.28);
+      background: rgba(255, 255, 255, 0.10);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2.5px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .icon-btn:hover {
+      background: rgba(251, 191, 36, 0.24);
+    }
+    @media (max-width: 430px) {
+      .topbar {
+        height: 32px;
+        min-height: 32px;
+        padding: 0 4px;
+        gap: 3px;
+      }
+      .tab-pill {
+        font-size: 10px;
+        padding: 2.5px 7px;
+      }
+      .progress-chip {
+        font-size: 9.5px;
+        padding: 2px 5px;
+      }
+      .icon-btn {
+        font-size: 10px;
+        padding: 2px 6px;
+      }
+    }
+    #stageWrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+    #puzzleCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* 30 关自由刷题抽屉 */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 10, 15, 0.80);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      z-index: 30;
+    }
+    .drawer-backdrop.open {
+      display: flex;
+    }
+    .drawer-card {
+      width: min(548px, 97%);
+      max-height: 93%;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e9d6 100%);
+      color: #292524;
+      border: 2px solid #e11d48;
+      border-radius: 15px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px dashed rgba(225, 29, 72, 0.3);
+      padding-bottom: 6px;
+      margin-bottom: 7px;
+    }
+    .drawer-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #9f1239;
+    }
+    .close-btn {
+      border: none;
+      background: #ffe4e6;
+      color: #9f1239;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .cat-filter-row {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .cat-chip {
+      border: 1px solid rgba(190, 18, 60, 0.3);
+      background: #fff5f5;
+      color: #881337;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .cat-chip.active {
+      background: #e11d48;
+      color: #ffffff;
+      border-color: #e11d48;
+    }
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+    @media (max-width: 420px) {
+      .puzzle-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .pz-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      border: 1px solid rgba(180, 83, 9, 0.26);
+      background: rgba(255, 255, 255, 0.86);
+      border-radius: 10px;
+      padding: 6px 8px;
+      cursor: pointer;
+      font-size: 11.5px;
+      color: #292524;
+    }
+    .pz-item:hover {
+      border-color: #e11d48;
+      background: #fff1f2;
+    }
+    .pz-item.solved {
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+    .pz-left {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 800;
+    }
+    .pz-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .pz-item.solved .pz-tag {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #94a3b8;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="nav-tabs">
+        <button id="btnModeDaily" class="tab-pill active" type="button">📅 今日残局</button>
+        <button id="btnOpenBank" class="tab-pill" type="button">🧩 30关题库</button>
+      </div>
+      <div class="top-right">
+        <span id="progressChip" class="progress-chip">🏅 已破 0/30 · 贴纸 0/3</span>
+        <button id="btnMute" class="icon-btn" type="button">🔊 音效</button>
+      </div>
+    </header>
+
+    <div id="stageWrap">
+      <canvas id="puzzleCanvas"></canvas>
+
+      <!-- 30 关题库自由选关面板 -->
+      <div id="bankDrawer" class="drawer-backdrop">
+        <div class="drawer-card">
+          <div class="drawer-head">
+            <span class="drawer-title">🧩 萌爪残局手账 · 30关原创题库</span>
+            <button id="btnCloseBank" class="close-btn" type="button">收起</button>
+          </div>
+          <div class="cat-filter-row">
+            <button class="cat-chip active" data-cat="all" type="button">全部 (30)</button>
+            <button class="cat-chip" data-cat="mahjong" type="button">🀄 软萌川麻 (10)</button>
+            <button class="cat-chip" data-cat="hongshi" type="button">🍓 东北红十 (10)</button>
+            <button class="cat-chip" data-cat="reversi" type="button">🐾 森林翻转 (10)</button>
+          </div>
+          <div id="puzzleGrid" class="puzzle-grid"></div>
+        </div>
+      </div>
+
+      <div id="bossBar">🐾 摸鱼小憩中 · 按 Tab 或 Esc 键恢复残局茶席</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio, SpringValue, ParticlePool, FloatingTextPool } from "../shared/paw_audio_juice.mjs";
+    import { drawTileFace, roundRectPath } from "../shared/mahjong/tile_renderer.mjs";
+    import { SUIT_META, typeToSuit, tileName } from "../shared/mahjong/tiles.mjs";
+    import { CARD_CLASS, getCard, classifyPlay, canBeatPlay } from "../paw_northeast_hongshi/game_core.mjs";
+    import { PUZZLES_BANK } from "./puzzles_bank.mjs";
+    import {
+      PUZZLE_CATEGORIES,
+      COMPANION_GUIDES,
+      formatLocalDateKey,
+      getDailyPuzzleForDate,
+      createEmptyRewardLedger,
+      sanitizeRewardLedger,
+      claimPuzzleReward,
+      analyzeMahjongPuzzle,
+      createHongshiPuzzleState,
+      solveHongshiEndgame,
+      stepHongshiEndgame,
+      generateLegalHongshiActions,
+      parseReversiBoard6x6,
+      solveReversiEndgame,
+      getLegalReversiMoves,
+      applyReversiMove,
+      countReversiDiscs,
+    } from "./game_core.mjs";
+
+    const STORAGE_KEY = "paw_daily_puzzle_ledger_v1";
+    const PUZZLE_MAP = new Map(PUZZLES_BANK.map((p) => [p.id, p]));
+
+    const canvas = document.getElementById("puzzleCanvas");
+    const ctx = canvas.getContext("2d");
+    const stageWrap = document.getElementById("stageWrap");
+    const btnModeDaily = document.getElementById("btnModeDaily");
+    const btnOpenBank = document.getElementById("btnOpenBank");
+    const btnCloseBank = document.getElementById("btnCloseBank");
+    const bankDrawer = document.getElementById("bankDrawer");
+    const puzzleGrid = document.getElementById("puzzleGrid");
+    const progressChip = document.getElementById("progressChip");
+    const btnMute = document.getElementById("btnMute");
+    const bossBar = document.getElementById("bossBar");
+
+    const audio = new PawSynthAudio();
+    const particles = new ParticlePool(44);
+    const floatTexts = new FloatingTextPool(14);
+    const stampSpring = new SpringValue(0, 260, 17);
+
+    // 加载自包含吉卜力水彩精灵 (在 Bridge 握手监听器注册后异步并流加载，绝不抢占首帧模块带宽)
+    const sprites = {};
+    function loadAllSprites() {
+      const manifest = [
+        ["avatar_whale", "./assets/avatar_whale.png"],
+        ["avatar_cat", "./assets/avatar_cat.png"],
+        ["avatar_fox", "./assets/avatar_fox.png"],
+        ["birdChubby", "./assets/bird_chubby_sparrow.png"],
+        ["tongOnePaw", "./assets/tong_one_sakura_paw.png"],
+        ["redTenCrown", "./assets/red_ten_ruby_crown.png"],
+        ["jokerCat", "./assets/joker_cat_king.png"],
+        ["jokerFox", "./assets/joker_fox_moon.png"],
+        ["pieceCream", "./assets/piece_paw_cream.png"],
+        ["pieceStar", "./assets/piece_drop_star.png"],
+        ["stampGenius", "./assets/stamp_genius_paw.png"],
+        ["stickerDaily", "./assets/sticker_daily_puzzle.png"],
+      ];
+      for (const [key, url] of manifest) {
+        const im = new Image();
+        im.onload = () => renderScene(0);
+        im.src = url;
+        sprites[key] = im;
+      }
+    }
+
+    function loadLedger() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createEmptyRewardLedger();
+        return sanitizeRewardLedger(JSON.parse(raw));
+      } catch (_e) {
+        return createEmptyRewardLedger();
+      }
+    }
+
+    function saveLedger(nextLedger) {
+      rewardLedger = sanitizeRewardLedger(nextLedger);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rewardLedger));
+      } catch (_e) {
+        // 隐私沙盒无痕模式忽略写异常
+      }
+      refreshTopProgressUI();
+    }
+
+    let rewardLedger = loadLedger();
+    let currentDateKey = formatLocalDateKey(new Date());
+    let dailyBundle = getDailyPuzzleForDate(currentDateKey, PUZZLES_BANK);
+    let playMode = "daily"; // "daily" | "free"
+    let activeFilterCat = "all";
+    let hostCharId = null;
+
+    // 当前关卡运行态
+    let currentPuzzle = dailyBundle.puzzle;
+    let puzzleStartMs = performance.now();
+    let wrongAttemptsThisRun = 0;
+    let hintActive = false;
+    let runToken = 0;
+
+    // 各题型专属状态
+    let mjAnalysis = null;
+    let mjSelectedUid = -1;
+    let hsState = null;
+    let hsSolvedRoot = null;
+    let hsSelectedIds = new Set();
+    let isDraggingCards = false;
+    let dragSelectMode = true;
+    let dragTouchedIds = new Set();
+    let rvBoard = null;
+    let rvTurn = 1;
+    let rvSolvedRoot = null;
+    let rvLastMoveIdx = -1;
+    let rvFlipHighlightSet = new Set();
+
+    // 结果态: "PLAYING" | "WON" | "TRY_AGAIN"
+    let stageStatus = "PLAYING";
+    let feedbackHeadline = "";
+    let feedbackDetail = "";
+    let lastRewardSummary = "";
+    let mjWonOption = null;
+
+    // 供 UX 评审与无头探针核验的客观响应延迟遥测
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      frameDtSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      audioPlayCountWhileMuted: 0,
+    };
+
+    const hitRegions = {
+      items: [],   // 麻将砖 / 扑克牌 / 翻转棋格
+      buttons: [], // 画布内操作胶囊与切题胶囊
+    };
+
+    let canvasCssW = 600;
+    let canvasCssH = 414;
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      canvasCssW = Math.max(300, Math.round(rect.width || window.innerWidth));
+      canvasCssH = Math.max(280, Math.round(rect.height || window.innerHeight - 34));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(canvasCssW * dpr);
+      canvas.height = Math.round(canvasCssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    new ResizeObserver(() => {
+      resizeCanvas();
+      renderScene(0);
+    }).observe(stageWrap);
+
+    let hostInitApplied = false;
+    const bridge = createPawBridge({
+      gameId: "paw_daily_puzzle",
+      version: "1.0.0",
+      title: "每日一分钟·萌爪残局",
+      onInit(state) {
+        if (state.charId && COMPANION_GUIDES[state.charId]) {
+          hostCharId = state.charId;
+        }
+        audio.setMuted(state.muted);
+        syncMuteBtn();
+        if (!hostInitApplied) {
+          hostInitApplied = true;
+          renderScene(0);
+        }
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        syncMuteBtn();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        bossBar.classList.toggle("active", hidden);
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    // 补充 Esc 键同步一键极速收起（满足办公无干扰 Esc/Tab 秒收规范）
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        if (bankDrawer.classList.contains("open")) {
+          bankDrawer.classList.remove("open");
+          return;
+        }
+        const t0 = performance.now();
+        const nextHidden = !bossBar.classList.contains("active");
+        bossBar.classList.toggle("active", nextHidden);
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      }
+    });
+
+    function safePlaySound(fn) {
+      if (audio.muted) return;
+      fn();
+    }
+
+    function syncMuteBtn() {
+      btnMute.textContent = audio.muted ? "🔇 静音" : "🔊 音效";
+    }
+    btnMute.addEventListener("click", () => bridge.setMuted(!audio.muted));
+
+    function getActiveGuide() {
+      const id = currentPuzzle?.companionId || hostCharId || "whale";
+      return COMPANION_GUIDES[id] || COMPANION_GUIDES.whale;
+    }
+
+    function refreshTopProgressUI() {
+      const solvedCount = Object.keys(rewardLedger.everSolvedIds).length;
+      const dailyDone = Boolean(rewardLedger.claimedDailyDates[currentDateKey]);
+      btnModeDaily.textContent = dailyDone ? "📅 今日已打卡 ✓" : "📅 今日残局";
+      const stkText = rewardLedger.stickerUnlocked
+        ? "✨纪念贴纸已得"
+        : `贴纸 ${Math.min(3, solvedCount)}/3`;
+      progressChip.textContent = `🏅 已破 ${solvedCount}/${PUZZLES_BANK.length} · ${stkText}`;
+    }
+
+    function clearTransientFx() {
+      for (const p of particles.items) p.active = false;
+      for (const f of floatTexts.items) f.active = false;
+    }
+
+    function loadPuzzleById(puzzleId, mode = playMode) {
+      const pz = PUZZLE_MAP.get(puzzleId) || dailyBundle.puzzle;
+      runToken++;
+      clearTransientFx();
+      playMode = mode;
+      currentPuzzle = pz;
+      puzzleStartMs = performance.now();
+      wrongAttemptsThisRun = 0;
+      hintActive = false;
+      stageStatus = "PLAYING";
+      feedbackHeadline = "";
+      feedbackDetail = "";
+      lastRewardSummary = "";
+      mjWonOption = null;
+      mjSelectedUid = -1;
+      hsSelectedIds.clear();
+      rvLastMoveIdx = -1;
+      rvFlipHighlightSet.clear();
+      stampSpring.value = 0;
+      stampSpring.target = 0;
+      stampSpring.vel = 0;
+
+      btnModeDaily.classList.toggle("active", playMode === "daily");
+      btnOpenBank.classList.toggle("active", playMode === "free");
+
+      if (pz.category === PUZZLE_CATEGORIES.MAHJONG) {
+        mjAnalysis = analyzeMahjongPuzzle(pz);
+      } else if (pz.category === PUZZLE_CATEGORIES.HONGSHI) {
+        hsState = createHongshiPuzzleState(pz);
+        hsSolvedRoot = solveHongshiEndgame(hsState);
+      } else if (pz.category === PUZZLE_CATEGORIES.REVERSI) {
+        rvBoard = parseReversiBoard6x6(pz.boardRows);
+        rvTurn = 1;
+        rvSolvedRoot = solveReversiEndgame(rvBoard, 1, pz.maxPlies || 8);
+      }
+
+      refreshTopProgressUI();
+      renderScene(0);
+    }
+
+    function retryCurrentPuzzle() {
+      runToken++;
+      clearTransientFx();
+      hintActive = false;
+      stageStatus = "PLAYING";
+      feedbackHeadline = "";
+      feedbackDetail = "";
+      mjWonOption = null;
+      mjSelectedUid = -1;
+      hsSelectedIds.clear();
+      rvLastMoveIdx = -1;
+      rvFlipHighlightSet.clear();
+      stampSpring.value = 0;
+      stampSpring.target = 0;
+      stampSpring.vel = 0;
+
+      if (currentPuzzle.category === PUZZLE_CATEGORIES.MAHJONG) {
+        mjAnalysis = analyzeMahjongPuzzle(currentPuzzle);
+      } else if (currentPuzzle.category === PUZZLE_CATEGORIES.HONGSHI) {
+        hsState = createHongshiPuzzleState(currentPuzzle);
+      } else if (currentPuzzle.category === PUZZLE_CATEGORIES.REVERSI) {
+        rvBoard = parseReversiBoard6x6(currentPuzzle.boardRows);
+        rvTurn = 1;
+      }
+      safePlaySound(() => audio.playMarimba(587.33, 0.38));
+      renderScene(0);
+    }
+
+    function goNextPuzzle() {
+      if (playMode === "daily") {
+        const idx = dailyBundle.trioIds.indexOf(currentPuzzle.id);
+        if (idx >= 0 && idx < dailyBundle.trioIds.length - 1) {
+          loadPuzzleById(dailyBundle.trioIds[idx + 1], "daily");
+          return;
+        }
+      }
+      const curIdx = PUZZLES_BANK.findIndex((p) => p.id === currentPuzzle.id);
+      const nextPz = PUZZLES_BANK[(curIdx + 1) % PUZZLES_BANK.length];
+      loadPuzzleById(nextPz.id, "free");
+    }
+
+    btnModeDaily.addEventListener("click", () => {
+      bankDrawer.classList.remove("open");
+      loadPuzzleById(dailyBundle.puzzle.id, "daily");
+      safePlaySound(() => audio.playMarimba(659.25, 0.35));
+    });
+
+    btnOpenBank.addEventListener("click", () => {
+      renderBankDrawerList();
+      bankDrawer.classList.add("open");
+      safePlaySound(() => audio.playMarimba(587.33, 0.32));
+    });
+    btnCloseBank.addEventListener("click", () => bankDrawer.classList.remove("open"));
+    bankDrawer.addEventListener("click", (e) => {
+      if (e.target === bankDrawer) bankDrawer.classList.remove("open");
+    });
+
+    document.querySelectorAll(".cat-chip").forEach((el) => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".cat-chip").forEach((c) => c.classList.remove("active"));
+        el.classList.add("active");
+        activeFilterCat = el.dataset.cat || "all";
+        renderBankDrawerList();
+      });
+    });
+
+    function renderBankDrawerList() {
+      const catNames = { mahjong: "🀄川麻", hongshi: "🍓红十", reversi: "🐾翻转" };
+      const list = PUZZLES_BANK.filter((p) => activeFilterCat === "all" || p.category === activeFilterCat);
+      puzzleGrid.innerHTML = "";
+      for (const p of list) {
+        const solved = Boolean(rewardLedger.everSolvedIds[p.id]);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pz-item${solved ? " solved" : ""}`;
+        btn.innerHTML = `
+          <span class="pz-left">${catNames[p.category]} [${p.id}] ${p.title}</span>
+          <span class="pz-tag">${solved ? "✓ 已破局" : p.difficulty}</span>
+        `;
+        btn.addEventListener("click", () => {
+          bankDrawer.classList.remove("open");
+          loadPuzzleById(p.id, p.id === dailyBundle.puzzle.id ? "daily" : "free");
+          safePlaySound(() => audio.playMarimba(698.46, 0.36));
+        });
+        puzzleGrid.appendChild(btn);
+      }
+    }
+
+    // ==================== 破局成功与温柔失败闭环 ====================
+    function onPuzzleSolved(headline, detail) {
+      stageStatus = "WON";
+      feedbackHeadline = headline;
+      feedbackDetail = detail;
+      stampSpring.value = 0.65;
+      stampSpring.target = 1.0;
+      stampSpring.vel = 0;
+      stampSpring.impulse(5.5);
+
+      const stars = wrongAttemptsThisRun === 0 && !hintActive ? 3 : wrongAttemptsThisRun <= 1 ? 2 : 1;
+      const isDailyFeatured = currentPuzzle.id === dailyBundle.puzzle.id;
+      const claim = claimPuzzleReward(rewardLedger, {
+        puzzleId: currentPuzzle.id,
+        dateKey: currentDateKey,
+        isDailyFeatured,
+        stars,
+      });
+      saveLedger(claim.ledger);
+
+      if (claim.granted) {
+        const durSec = Math.max(5, Math.round((performance.now() - puzzleStartMs) / 1000));
+        bridge.submitResult({
+          resultId: `paw_daily_puzzle_${currentDateKey}_${currentPuzzle.id}`,
+          score: stars * 40 + (isDailyFeatured ? 20 : 0),
+          coins: claim.coins,
+          fish: claim.fish,
+          loveDelta: claim.loveDelta,
+          unlockedStickerId: claim.unlockedStickerId,
+          durationSec: durSec,
+          completed: true,
+        });
+        const stkMsg = claim.unlockedStickerId && claim.totalUniqueSolved === 3
+          ? " · 🎉解锁每日残局贴纸!"
+          : "";
+        lastRewardSummary = `🎁 +${claim.coins} 萌爪币 · +${claim.fish} 小鱼干 · 好感 +${claim.loveDelta}${stkMsg}`;
+      } else {
+        lastRewardSummary = "🍵 本题今日已领过茶点，自由复盘享受妙手快感~";
+      }
+
+      safePlaySound(() => audio.playVictoryChord());
+      particles.burst(canvasCssW * 0.5, canvasCssH * 0.44, "#fbbf24", 24, Math.random);
+      floatTexts.spawn(canvasCssW * 0.5, canvasCssH * 0.36, "✨神之一手!", "#fde047");
+      renderScene(0);
+    }
+
+    function onPuzzleSoftMiss(specificReason) {
+      wrongAttemptsThisRun++;
+      stageStatus = "TRY_AGAIN";
+      const guide = getActiveGuide();
+      const quote = guide.encourageWrong[(wrongAttemptsThisRun - 1) % guide.encourageWrong.length];
+      feedbackHeadline = `${guide.name}：${quote}`;
+      feedbackDetail = specificReason;
+      safePlaySound(() => audio.playSoftBump());
+      renderScene(0);
+    }
+
+    // ==================== 三大题型交互执行 ====================
+    function handleMahjongTileTap(uid) {
+      if (stageStatus !== "PLAYING" || !mjAnalysis) return;
+      mjSelectedUid = uid;
+      const discardType = uid >> 2;
+      const opt = mjAnalysis.optionsByDiscard.find((o) => o.discardType === discardType);
+
+      if (mjAnalysis.optimalDiscards.includes(discardType) && opt) {
+        mjWonOption = opt;
+        const waitNames = opt.waitDetails.map((w) => w.tileName).join(" / ");
+        onPuzzleSolved(
+          `✨ ${currentPuzzle.winStampTitle} 听 ${opt.waitTypesCount} 门 (${opt.waitCopiesTotal} 张) · ${opt.bestFan} 番`,
+          `胡牌张：${waitNames}（${opt.bestTagsText}）`
+        );
+      } else {
+        const best = mjAnalysis.bestOption;
+        let reason = "";
+        if (!opt || !opt.isTenpai) {
+          reason = opt?.isMissingSuitTile === false && mjAnalysis.uids14.some((u) => typeToSuit(u >> 2) === currentPuzzle.missingSuit)
+            ? `打出【${tileName(discardType)}】后手里还留着定缺【${mjAnalysis.missingSuitName}】，尚未听牌哦~`
+            : `打出【${tileName(discardType)}】后变成未听牌啦（最优解可听 ${best.waitTypesCount} 门 ${best.waitCopiesTotal} 张 · ${best.bestFan} 番）~`;
+        } else {
+          reason = `打出【${tileName(discardType)}】仅听 ${opt.waitTypesCount} 门(${opt.waitCopiesTotal}张)·${opt.bestFan}番；还有听 ${best.waitTypesCount} 门(${best.waitCopiesTotal}张)·${best.bestFan}番的神之一打哦！`;
+        }
+        onPuzzleSoftMiss(reason);
+      }
+    }
+
+    function checkCurrentHongshiSelection() {
+      if (!hsState || stageStatus !== "PLAYING" || hsState.turn !== "player") return null;
+      if (hsSelectedIds.size === 0) return null;
+      const picked = hsState.playerHand.filter((id) => hsSelectedIds.has(id));
+      if (picked.length === 0) return null;
+      const pl = classifyPlay(picked);
+      if (!pl) return null;
+      if (hsState.trickLead && !canBeatPlay(pl, hsState.trickLead.play)) return null;
+      return pl;
+    }
+
+    function executePlayerHongshiAction(action) {
+      if (!hsState || stageStatus !== "PLAYING" || hsState.turn !== "player") return;
+      const nxt = stepHongshiEndgame(hsState, action);
+      if (!nxt) {
+        safePlaySound(() => audio.playSoftBump());
+        return;
+      }
+      hsState = nxt;
+      hsSelectedIds.clear();
+      if (action.type === "PLAY") {
+        safePlaySound(() =>
+          action.play.bombLevel > 0 ? audio.playSparkle() : audio.playMarimba(659.25, 0.45)
+        );
+      } else {
+        safePlaySound(() => audio.playSoftBump());
+      }
+
+      if (hsState.playerHand.length === 0) {
+        onPuzzleSolved(
+          `✨ ${currentPuzzle.winStampTitle}`,
+          `漂亮！仅用 ${Math.ceil(hsState.ply / 2)} 手控牌率先跑光获胜！`
+        );
+        return;
+      }
+
+      // 对手按精确 Minimax 最优防守/反制应答
+      const token = runToken;
+      const delay = window.__PAW_FAST_AI__ ? 12 : 240;
+      setTimeout(() => {
+        if (token !== runToken || !hsState || stageStatus !== "PLAYING") return;
+        const sub = solveHongshiEndgame(hsState, hsSolvedRoot.memo);
+        const legal = generateLegalHongshiActions(
+          hsState.oppHand,
+          hsState.trickLead ? hsState.trickLead.play : null
+        );
+        const oppAct = sub.bestAction || legal[0];
+        hsState = stepHongshiEndgame(hsState, oppAct);
+
+        if (hsState.oppHand.length === 0) {
+          onPuzzleSoftMiss(`对手抓住破绽打出【${oppAct.label}】先跑完啦，零惩罚点重试换个次序吧~`);
+          return;
+        }
+        if (hsState.ply >= hsState.maxPlies) {
+          onPuzzleSoftMiss("超出残局步数上限啦，点 1 秒重试试试更干脆的控牌次序~");
+          return;
+        }
+        // 若此分支已失去必胜性且对手刚刚压死玩家且玩家已无牌能管、对手下一手即跑完，让玩家继续走完见证或直接可点重试
+        safePlaySound(() => audio.playMarimba(523.25, 0.34));
+        renderScene(0);
+      }, delay);
+    }
+
+    function handleReversiCellTap(r, c) {
+      if (stageStatus !== "PLAYING" || !rvBoard || rvTurn !== 1) return;
+      const legal = getLegalReversiMoves(rvBoard, 1);
+      const mv = legal.find((m) => m.r === r && m.c === c);
+      if (!mv) return;
+
+      const nxt = applyReversiMove(rvBoard, mv, 1);
+      rvBoard = nxt.board;
+      rvTurn = nxt.turn;
+      rvLastMoveIdx = mv.idx;
+      rvFlipHighlightSet = new Set(mv.flips);
+      safePlaySound(() => audio.playComboNote(Math.min(7, mv.flips.length)));
+      particles.burst(canvasCssW * 0.42, canvasCssH * 0.52, "#fda4af", 10, Math.random);
+
+      if (nxt.terminal) {
+        finishReversiCheck();
+        return;
+      }
+      if (nxt.passed && rvTurn === 1) {
+        floatTexts.spawn(canvasCssW * 0.45, canvasCssH * 0.42, "✨对手无子可下·连走!", "#fde047");
+        renderScene(0);
+        return;
+      }
+
+      // 对手 Minimax 应手
+      const token = runToken;
+      const delay = window.__PAW_FAST_AI__ ? 12 : 260;
+      setTimeout(() => {
+        if (token !== runToken || stageStatus !== "PLAYING") return;
+        stepReversiOpponent();
+      }, delay);
+    }
+
+    function stepReversiOpponent() {
+      if (!rvBoard || rvTurn !== 2) return;
+      const sub = solveReversiEndgame(rvBoard, 2, 8);
+      const legal = getLegalReversiMoves(rvBoard, 2);
+      const mv = sub.bestMove || legal[0];
+      if (!mv) {
+        rvTurn = 1;
+        renderScene(0);
+        return;
+      }
+      const nxt = applyReversiMove(rvBoard, mv, 2);
+      rvBoard = nxt.board;
+      rvTurn = nxt.turn;
+      rvLastMoveIdx = mv.idx;
+      rvFlipHighlightSet = new Set(mv.flips);
+      safePlaySound(() => audio.playMarimba(440, 0.3));
+
+      if (nxt.terminal) {
+        finishReversiCheck();
+        return;
+      }
+      if (rvTurn === 2) {
+        // 玩家被迫停手，对手继续走完
+        const token = runToken;
+        setTimeout(() => {
+          if (token !== runToken || stageStatus !== "PLAYING") return;
+          stepReversiOpponent();
+        }, window.__PAW_FAST_AI__ ? 12 : 220);
+      } else {
+        renderScene(0);
+      }
+    }
+
+    function finishReversiCheck() {
+      const c = countReversiDiscs(rvBoard);
+      if (c.margin > 0) {
+        onPuzzleSolved(
+          `✨ ${currentPuzzle.winStampTitle} (${c.player} : ${c.opp} 逆转净胜 ${c.margin} 子)`,
+          "从大幅落后到收官翻盘，完美掌控金角与先后手！"
+        );
+      } else {
+        const diffMsg = c.margin === 0
+          ? `终局 ${c.player} : ${c.opp} 战成平手，这关藏着能净胜 ${rvSolvedRoot.bestFinalMargin} 子的绝杀落点哦~`
+          : `终局 ${c.player} : ${c.opp} 惜败 ${-c.margin} 子，刚才那格是诱饵陷阱，点 1 秒重试拿下真胜手吧~`;
+        onPuzzleSoftMiss(diffMsg);
+      }
+    }
+
+    function activateSmartHint() {
+      hintActive = true;
+      safePlaySound(() => audio.playSparkle());
+      if (stageStatus === "TRY_AGAIN") {
+        // 若正处于失败态点提示，贴心一键恢复初始局面并高亮最优首手！
+        const savedHint = true;
+        retryCurrentPuzzle();
+        hintActive = savedHint;
+      }
+      if (currentPuzzle.category === PUZZLE_CATEGORIES.HONGSHI && hsState && hsState.turn === "player") {
+        const sub = solveHongshiEndgame(hsState, hsSolvedRoot.memo);
+        hsSelectedIds.clear();
+        if (sub.bestAction && sub.bestAction.type === "PLAY") {
+          for (const id of sub.bestAction.cardIds) hsSelectedIds.add(id);
+        }
+      }
+      renderScene(0);
+    }
+
+    // ==================== 指针输入与零延迟同步响应 ====================
+    function getPt(ev) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    }
+
+    function findItemAt(pt) {
+      for (let i = hitRegions.items.length - 1; i >= 0; i--) {
+        const it = hitRegions.items[i];
+        if (pt.x >= it.x && pt.x <= it.x + it.w && pt.y >= it.y && pt.y <= it.y + it.h) {
+          return it;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener("pointerdown", (ev) => {
+      const tInput0 = performance.now();
+      const pt = getPt(ev);
+
+      // 1. 画布功能按钮优先
+      for (const b of [...hitRegions.buttons]) {
+        if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) {
+          if (!b.enabled) {
+            safePlaySound(() => audio.playSoftBump());
+          } else if (b.id === "RETRY") {
+            retryCurrentPuzzle();
+          } else if (b.id === "HINT") {
+            activateSmartHint();
+          } else if (b.id === "NEXT_PUZZLE") {
+            goNextPuzzle();
+          } else if (b.id.startsWith("TRIO_")) {
+            const pid = b.id.slice(5);
+            loadPuzzleById(pid, "daily");
+            safePlaySound(() => audio.playMarimba(659.25, 0.35));
+          } else if (b.id === "HS_CLEAR") {
+            hsSelectedIds.clear();
+            safePlaySound(() => audio.playMarimba(493.88, 0.3));
+          } else if (b.id === "HS_PASS") {
+            executePlayerHongshiAction({ type: "PASS", cardIds: [], play: null, label: "不出" });
+          } else if (b.id === "HS_PLAY") {
+            const pl = checkCurrentHongshiSelection();
+            if (pl) {
+              executePlayerHongshiAction({
+                type: "PLAY",
+                cardIds: pl.cards.map((c) => c.id),
+                play: pl,
+                label: pl.label,
+              });
+            }
+          }
+          renderScene(0);
+          uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - tInput0).toFixed(2)));
+          return;
+        }
+      }
+
+      // 2. 棋牌元素点击
+      const item = findItemAt(pt);
+      if (!item) return;
+
+      if (item.kind === "MJ_TILE") {
+        handleMahjongTileTap(item.uid);
+      } else if (item.kind === "HS_CARD" && stageStatus === "PLAYING" && hsState?.turn === "player") {
+        isDraggingCards = true;
+        dragTouchedIds.clear();
+        dragTouchedIds.add(item.cardId);
+        dragSelectMode = !hsSelectedIds.has(item.cardId);
+        if (dragSelectMode) hsSelectedIds.add(item.cardId);
+        else hsSelectedIds.delete(item.cardId);
+        safePlaySound(() => audio.playMarimba(659.25, 0.3));
+      } else if (item.kind === "RV_CELL") {
+        handleReversiCellTap(item.r, item.c);
+      }
+      renderScene(0);
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - tInput0).toFixed(2)));
+    });
+
+    canvas.addEventListener("pointermove", (ev) => {
+      if (!isDraggingCards || currentPuzzle.category !== PUZZLE_CATEGORIES.HONGSHI) return;
+      const pt = getPt(ev);
+      const item = findItemAt(pt);
+      if (item && item.kind === "HS_CARD" && !dragTouchedIds.has(item.cardId)) {
+        dragTouchedIds.add(item.cardId);
+        if (dragSelectMode) hsSelectedIds.add(item.cardId);
+        else hsSelectedIds.delete(item.cardId);
+        safePlaySound(() => audio.playMarimba(698.46, 0.24));
+        renderScene(0);
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      isDraggingCards = false;
+      dragTouchedIds.clear();
+    });
+
+    // ==================== 软萌茶席视觉绘制系统 ====================
+    function drawTeaTableMat(W, H) {
+      ctx.save();
+      const wood = ctx.createLinearGradient(0, 0, 0, H);
+      wood.addColorStop(0, "#7A4347");
+      wood.addColorStop(1, "#4A252A");
+      ctx.fillStyle = wood;
+      ctx.fillRect(0, 0, W, H);
+
+      // 低明度暖山楂豆沙茶绒桌面 (Y ~ 0.052，与高明度奶油果冻牌面 Y ~ 0.94 实测对比度 >= 9.6:1)
+      const pad = 5;
+      const felt = ctx.createRadialGradient(W * 0.5, H * 0.45, 16, W * 0.5, H * 0.48, Math.max(W, H) * 0.70);
+      felt.addColorStop(0, "#5D3442");
+      felt.addColorStop(0.65, "#462430");
+      felt.addColorStop(1, "#301720");
+      ctx.fillStyle = felt;
+      roundRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 13);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 218, 204, 0.28)";
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, pad + 1.5, pad + 1.5, W - (pad + 1.5) * 2, H - (pad + 1.5) * 2, 11.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawActionPill(x, y, w, h, label, bg, enabled = true, strokeCol = "#fff1f2", fontSize = 11.5) {
+      ctx.save();
+      ctx.globalAlpha = enabled ? 1.0 : 0.46;
+      ctx.fillStyle = bg;
+      roundRectPath(ctx, x, y, w, h, h * 0.5);
+      ctx.fill();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x + w * 0.5, y + h * 0.52);
+      ctx.restore();
+    }
+
+    function drawTopGuideAndGoalBanner(W, H, isCompact) {
+      const guide = getActiveGuide();
+      const av = sprites[`avatar_${guide.id}`];
+      const padX = isCompact ? 9 : 13;
+      const topY = 9;
+
+      // 1. 顶部关卡铭牌 + 今日三联一键切题胶囊
+      ctx.save();
+      const catBadges = {
+        mahjong: { tag: "🀄川麻选听", bg: "#be123c" },
+        hongshi: { tag: "🍓东北红十", bg: "#c2410c" },
+        reversi: { tag: "🐾翻转绝杀", bg: "#0f766e" },
+      };
+      const cb = catBadges[currentPuzzle.category] || catBadges.mahjong;
+      ctx.fillStyle = cb.bg;
+      const tagW = isCompact ? 68 : 76;
+      roundRectPath(ctx, padX, topY, tagW, 20, 10);
+      ctx.fill();
+      ctx.fillStyle = "#fffdf8";
+      ctx.font = `800 ${isCompact ? 9.8 : 10.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(cb.tag, padX + tagW * 0.5, topY + 10.5);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#fff8f1";
+      ctx.font = `900 ${isCompact ? 11.5 : 13}px -apple-system, "PingFang SC", sans-serif`;
+      const titleStr = `[${currentPuzzle.id}] ${currentPuzzle.title}`;
+      ctx.fillText(titleStr, padX + tagW + 6, topY + 10.5);
+
+      // 右侧：今日三联快捷切换胶囊 (始终按 ①主推 / ②次题 / ③三题 顺序显示)
+      if (playMode === "daily") {
+        const catShort = { mahjong: "川麻", hongshi: "红十", reversi: "翻转" };
+        const nums = ["①", "②", "③"];
+        const pillW = isCompact ? 44 : 52;
+        const gap = 4;
+        let rx = W - padX - (pillW * 3 + gap * 2);
+        for (let i = 0; i < dailyBundle.trioIds.length; i++) {
+          const tid = dailyBundle.trioIds[i];
+          const tpz = PUZZLE_MAP.get(tid);
+          const isCur = tid === currentPuzzle.id;
+          const isDone = Boolean(rewardLedger.everSolvedIds[tid]);
+          ctx.fillStyle = isCur ? "#f59e0b" : isDone ? "rgba(16, 185, 129, 0.35)" : "rgba(255, 255, 255, 0.12)";
+          roundRectPath(ctx, rx, topY, pillW, 20, 10);
+          ctx.fill();
+          ctx.strokeStyle = isCur ? "#fffbeb" : "rgba(254, 243, 199, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = isCur ? "#292524" : "#fef3c7";
+          ctx.font = `800 ${isCompact ? 9.2 : 10}px -apple-system, "PingFang SC", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(`${nums[i]}${catShort[tpz.category]}${isDone ? "✓" : ""}`, rx + pillW * 0.5, topY + 10.5);
+          hitRegions.buttons.push({ id: `TRIO_${tid}`, category: tpz.category, x: rx, y: topY, w: pillW, h: 20, enabled: true });
+          rx += pillW + gap;
+        }
+      }
+      ctx.restore();
+
+      // 2. 萌娘头像 + 高对比暖奶霜目标/提示横幅
+      const bannerY = 34;
+      const bannerH = isCompact ? 38 : 40;
+      ctx.save();
+      ctx.fillStyle = hintActive
+        ? "rgba(254, 243, 199, 0.97)"
+        : stageStatus === "TRY_AGAIN"
+        ? "rgba(255, 241, 242, 0.96)"
+        : "rgba(255, 250, 242, 0.95)";
+      roundRectPath(ctx, padX, bannerY, W - padX * 2, bannerH, 11);
+      ctx.fill();
+      ctx.strokeStyle = hintActive ? "#d97706" : stageStatus === "TRY_AGAIN" ? "#e11d48" : "#e5a999";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      const avSize = isCompact ? 30 : 32;
+      if (av && av.complete && av.naturalWidth > 0) {
+        ctx.drawImage(av, padX + 5, bannerY + (bannerH - avSize) * 0.5, avSize, avSize);
+      }
+
+      const tx = padX + avSize + 10;
+      const maxTextW = W - padX - tx - 8;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      if (stageStatus === "TRY_AGAIN") {
+        ctx.fillStyle = "#9f1239";
+        ctx.font = `900 ${isCompact ? 10.2 : 11.2}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(feedbackHeadline, tx, bannerY + 12, maxTextW);
+        ctx.fillStyle = "#44403c";
+        ctx.font = `700 ${isCompact ? 9.6 : 10.4}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(feedbackDetail, tx, bannerY + 27, maxTextW);
+      } else if (hintActive) {
+        ctx.fillStyle = "#92400e";
+        ctx.font = `800 ${isCompact ? 10.0 : 11.0}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(`💡 ${currentPuzzle.hintText}`, tx, bannerY + bannerH * 0.52, maxTextW);
+      } else {
+        ctx.fillStyle = "#881337";
+        ctx.font = `900 ${isCompact ? 10.6 : 11.8}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(`🎯 ${currentPuzzle.goalBanner}`, tx, bannerY + 13, maxTextW);
+        ctx.fillStyle = "#57534e";
+        ctx.font = `700 ${isCompact ? 9.5 : 10.3}px -apple-system, "PingFang SC", sans-serif`;
+        const opGuide =
+          currentPuzzle.category === "mahjong"
+            ? `${guide.name}陪练：直接点击 1 张麻将牌打出，走错零扣分可 1 秒重试~`
+            : currentPuzzle.category === "hongshi"
+            ? `${guide.name}陪练：双方明牌无运气，点击/滑动选牌后点【出牌】绝杀~`
+            : `${guide.name}陪练：点击棋盘发光猫爪格落子，少吃抢角往往能惊天翻盘~`;
+        ctx.fillText(opGuide, tx, bannerY + 28, maxTextW);
+      }
+      ctx.restore();
+    }
+
+    // ==================== A. 软萌川麻选听残局画布 ====================
+    function renderMahjongPuzzle(W, H, isCompact) {
+      if (!mjAnalysis) return;
+      const uids = mjAnalysis.uids14;
+      const missSuit = currentPuzzle.missingSuit;
+      const missMeta = SUIT_META[missSuit];
+
+      // 中央定缺徽章与听牌知识卡 / 破局神之一打展示框
+      const midY = isCompact ? 82 : 88;
+      ctx.save();
+      ctx.fillStyle = "rgba(38, 17, 26, 0.72)";
+      const boxW = Math.min(W - 22, isCompact ? 356 : 540);
+      const boxH = isCompact ? 96 : 136;
+      const boxX = (W - boxW) * 0.5;
+      roundRectPath(ctx, boxX, midY, boxW, boxH, 13);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.30)";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      if (stageStatus === "WON" && mjWonOption) {
+        // 展示胡牌听口果冻小麻将砖 + 神之一打火漆章
+        ctx.fillStyle = "#fde047";
+        ctx.font = `900 ${isCompact ? 11.5 : 13.5}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(feedbackHeadline, boxX + 12, midY + 18, boxW - 96);
+
+        ctx.fillStyle = "#fecdd3";
+        ctx.font = `700 ${isCompact ? 10 : 11}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(lastRewardSummary, boxX + 12, midY + (isCompact ? 35 : 38), boxW - 96);
+
+        // 绘制所有可胡牌种果冻牌面预览
+        const waits = mjWonOption.waitDetails;
+        const tw = isCompact ? 26 : 33;
+        const th = isCompact ? 37 : 46;
+        const gap = isCompact ? 4 : 6;
+        let wx = boxX + 12;
+        const wy = midY + (isCompact ? 49 : 56);
+        ctx.fillStyle = "#fff8f1";
+        ctx.font = `800 ${isCompact ? 10 : 11}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText("可胡：", wx, wy + th * 0.5);
+        wx += isCompact ? 34 : 40;
+
+        for (let i = 0; i < Math.min(9, waits.length); i++) {
+          drawTileFace(ctx, wx, wy, tw, th, waits[i].tileType, sprites, {
+            highlightWin: true,
+            pointsBadge: { text: `${waits[i].availCopies}张`, bg: "#be123c" },
+          });
+          wx += tw + gap;
+        }
+      } else {
+        // 常态提示定缺花色与手牌结构
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fde68a";
+        ctx.font = `900 ${isCompact ? 12 : 14}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(`🚫 本局定缺：【${missMeta.name}】 · 请从下方 14 张手牌点选 1 张打出`, W * 0.5, midY + (isCompact ? 32 : 46));
+
+        ctx.fillStyle = "#fbcfe8";
+        ctx.font = `700 ${isCompact ? 10.2 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+        const subLine = currentPuzzle.goalType === "MAX_WAITS"
+          ? "💡 评判标准：优先选【剩余可胡总张数最多】的最宽多面听口"
+          : "💡 评判标准：兼顾【高番牌型(清一色/龙七对/对对胡)】与【活张宽度】最大化收益";
+        ctx.fillText(subLine, W * 0.5, midY + (isCompact ? 62 : 84));
+      }
+      ctx.restore();
+
+      // 操作工具栏 (重试 / 萌娘小提示 / 下一题)
+      const barY = isCompact ? 188 : 242;
+      drawCommonUtilityButtons(W, barY, isCompact);
+
+      // 底部 14 张软萌果冻玉麻将手牌 (宽屏 600x448 单排 39x55 LOD-A；紧凑 380x420 自动 7+7 双排 45x61 LOD-A!)
+      if (!isCompact) {
+        const tw = 39;
+        const th = 56;
+        const gap = 2.5;
+        const totalW = uids.length * tw + (uids.length - 1) * gap;
+        let sx = (W - totalW) * 0.5;
+        const by = H - th - 18;
+
+        for (let i = 0; i < uids.length; i++) {
+          const u = uids[i];
+          const t = u >> 2;
+          const isMiss = typeToSuit(t) === missSuit;
+          const isOptHint = hintActive && mjAnalysis.optimalDiscards.includes(t);
+          const isPicked = u === mjSelectedUid;
+          const lift = isOptHint ? 9 : isPicked ? 6 : 0;
+
+          drawTileFace(ctx, sx, by - lift, tw, th, t, sprites, {
+            isMissingSuit: isMiss,
+            highlightWin: isOptHint,
+            selected: isPicked,
+          });
+          hitRegions.items.push({ kind: "MJ_TILE", uid: u, x: sx, y: by - lift, w: tw, h: th + lift });
+          sx += tw + gap;
+        }
+      } else {
+        const rows = [uids.slice(0, 7), uids.slice(7, 14)];
+        const tw = 45;
+        const th = 61;
+        const gap = 4;
+        const row2Y = H - th - 7;
+        const row1Y = row2Y - th - 7;
+        const ys = [row1Y, row2Y];
+
+        for (let r = 0; r < 2; r++) {
+          const arr = rows[r];
+          const rw = arr.length * tw + (arr.length - 1) * gap;
+          let sx = (W - rw) * 0.5;
+          const by = ys[r];
+          for (let i = 0; i < arr.length; i++) {
+            const u = arr[i];
+            const t = u >> 2;
+            const isMiss = typeToSuit(t) === missSuit;
+            const isOptHint = hintActive && mjAnalysis.optimalDiscards.includes(t);
+            const isPicked = u === mjSelectedUid;
+            const lift = isOptHint ? 6 : isPicked ? 4 : 0;
+
+            drawTileFace(ctx, sx, by - lift, tw, th, t, sprites, {
+              isMissingSuit: isMiss,
+              highlightWin: isOptHint,
+              selected: isPicked,
+            });
+            hitRegions.items.push({ kind: "MJ_TILE", uid: u, x: sx, y: by - lift, w: tw, h: th + lift });
+            sx += tw + gap;
+          }
+        }
+      }
+    }
+
+    // ==================== B. 东北红十控牌绝杀残局画布 ====================
+    function drawKawaiiPokerCard(x, y, w, h, cardId, opts = {}) {
+      const card = getCard(cardId);
+      if (!card) return;
+      const selected = Boolean(opts.selected);
+      const hinted = Boolean(opts.hinted);
+      const r = Math.min(9.5, w * 0.19);
+      const baseH = Math.max(2.6, h * 0.065);
+      const faceH = h - baseH * 0.65;
+
+      ctx.save();
+      if (selected || hinted) {
+        ctx.fillStyle = hinted ? "rgba(251, 191, 36, 0.45)" : "rgba(244, 63, 94, 0.36)";
+        roundRectPath(ctx, x - 2, y - 2, w + 4, h + 3.5, r + 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(38, 14, 23, 0.30)";
+        roundRectPath(ctx, x + 0.8, y + 2, w, h - 0.5, r);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = card.isRedTen ? "#F59E0B" : "#E88693";
+      roundRectPath(ctx, x, y + baseH * 0.35, w, h - baseH * 0.35, r);
+      ctx.fill();
+
+      const grad = ctx.createLinearGradient(x, y, x, y + faceH);
+      if (card.isRedTen) {
+        grad.addColorStop(0, "#FFFDF6");
+        grad.addColorStop(1, "#FDE4CE");
+      } else {
+        grad.addColorStop(0, "#FFFDF9");
+        grad.addColorStop(1, "#F7EBDD");
+      }
+      ctx.fillStyle = grad;
+      roundRectPath(ctx, x, y, w, faceH, r);
+      ctx.fill();
+
+      ctx.strokeStyle = selected ? "#E11D48" : hinted ? "#D97706" : card.isRedTen ? "#EA580C" : "#BC8A85";
+      ctx.lineWidth = selected || hinted ? 2.0 : 1.15;
+      roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, faceH - 1, r);
+      ctx.stroke();
+
+      const isRedSuit = card.suit === "H" || card.suit === "D" || card.id === "RJ";
+      const inkCol = card.isRedTen ? "#BE123C" : isRedSuit ? "#DC2626" : "#1E293B";
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      if (card.cardClass === CARD_CLASS.JOKER) {
+        ctx.fillStyle = card.id === "RJ" ? "#DC2626" : "#3730A3";
+        const fz = Math.max(9.5, Math.round(w * 0.22));
+        ctx.font = `900 ${fz}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(card.id === "RJ" ? "大" : "小", x + 3.5, y + 3);
+        ctx.fillText("王", x + 3.5, y + 3 + fz + 1);
+      } else {
+        const fz = Math.max(11, Math.round(w * 0.27));
+        ctx.fillStyle = inkCol;
+        ctx.font = `900 ${fz}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(card.rankLabel, x + 3.5, y + 2.5);
+        ctx.font = `800 ${Math.max(10, Math.round(w * 0.23))}px sans-serif`;
+        ctx.fillText(card.suitSymbol, x + 4, y + 3 + fz);
+      }
+
+      const cx = x + w * 0.56;
+      const cy = y + faceH * 0.58;
+      if (card.isRedTen && sprites.redTenCrown?.complete && sprites.redTenCrown.naturalWidth > 0) {
+        const s = Math.min(w * 0.66, faceH * 0.56);
+        ctx.drawImage(sprites.redTenCrown, cx - s * 0.5, cy - s * 0.5, s, s);
+      } else if (card.id === "RJ" && sprites.jokerCat?.complete && sprites.jokerCat.naturalWidth > 0) {
+        const s = Math.min(w * 0.68, faceH * 0.58);
+        ctx.drawImage(sprites.jokerCat, cx - s * 0.5, cy - s * 0.5, s, s);
+      } else if (card.id === "BJ" && sprites.jokerFox?.complete && sprites.jokerFox.naturalWidth > 0) {
+        const s = Math.min(w * 0.68, faceH * 0.58);
+        ctx.drawImage(sprites.jokerFox, cx - s * 0.5, cy - s * 0.5, s, s);
+      } else {
+        ctx.fillStyle = isRedSuit ? "rgba(225, 29, 72, 0.22)" : "rgba(30, 41, 59, 0.16)";
+        ctx.font = `900 ${Math.round(w * 0.44)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(card.suitSymbol, cx + 1, cy + 2);
+      }
+      ctx.restore();
+    }
+
+    function renderHongshiPuzzle(W, H, isCompact) {
+      if (!hsState) return;
+
+      // 1. 顶部对手剩余明牌区
+      const oppY = isCompact ? 80 : 84;
+      const oppCw = isCompact ? 34 : 40;
+      const oppCh = isCompact ? 48 : 56;
+      ctx.save();
+      ctx.fillStyle = "#fde68a";
+      ctx.font = `800 ${isCompact ? 10.5 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`👀 对手明牌 (${hsState.oppHand.length}张):`, 14, oppY + oppCh * 0.5);
+
+      let ox = isCompact ? 118 : 138;
+      for (let i = 0; i < hsState.oppHand.length; i++) {
+        drawKawaiiPokerCard(ox + i * (oppCw - 8), oppY, oppCw, oppCh, hsState.oppHand[i]);
+      }
+      ctx.restore();
+
+      // 2. 牌桌中央本轮基准牌型或破局战报
+      const centerY = isCompact ? 140 : 156;
+      const centerH = isCompact ? 68 : 82;
+      ctx.save();
+      ctx.fillStyle = "rgba(36, 16, 25, 0.68)";
+      roundRectPath(ctx, 16, centerY, W - 32, centerH, 12);
+      ctx.fill();
+
+      if (stageStatus === "WON") {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fde047";
+        ctx.font = `900 ${isCompact ? 12 : 14}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(feedbackHeadline, W * 0.5, centerY + centerH * 0.34);
+        ctx.fillStyle = "#fecdd3";
+        ctx.font = `800 ${isCompact ? 10.2 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(lastRewardSummary, W * 0.5, centerY + centerH * 0.70);
+      } else if (hsState.trickLead) {
+        const whoStr = hsState.trickLead.by === "opp" ? "🔥 对手出牌：" : "🐾 你刚打出：";
+        ctx.fillStyle = "#fbcfe8";
+        ctx.font = `800 ${isCompact ? 10.5 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${whoStr}${hsState.trickLead.play.label}`, 28, centerY + centerH * 0.5);
+
+        const lCards = hsState.trickLead.cardIds;
+        const lCw = isCompact ? 34 : 40;
+        const lCh = isCompact ? 48 : 56;
+        const lStep = isCompact ? 20 : 24;
+        const totalLW = lCw + (lCards.length - 1) * lStep;
+        let lx = W * 0.56 - totalLW * 0.5;
+        const ly = centerY + (centerH - lCh) * 0.5;
+        for (let i = 0; i < lCards.length; i++) {
+          drawKawaiiPokerCard(lx + i * lStep, ly, lCw, lCh, lCards[i]);
+        }
+      } else {
+        ctx.fillStyle = "#fde68a";
+        ctx.font = `900 ${isCompact ? 11.5 : 13}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✨ 你拥有自由先手出牌权！请选择最优牌型领出", W * 0.5, centerY + centerH * 0.5);
+      }
+      ctx.restore();
+
+      // 3. 操作按钮栏
+      const barY = isCompact ? 218 : 250;
+      if (stageStatus === "PLAYING" && hsState.turn === "player") {
+        const validPl = checkCurrentHongshiSelection();
+        const btns = [
+          { id: "HINT", label: "💡提示", bg: "#d97706", enabled: true },
+          { id: "RETRY", label: "🔄重试", bg: "#64748b", enabled: true },
+        ];
+        if (hsState.trickLead) {
+          btns.push({ id: "HS_PASS", label: "不出", bg: "#475569", enabled: true });
+        }
+        btns.push({
+          id: "HS_PLAY",
+          label: validPl ? `🐾出牌(${validPl.label})` : "🐾出牌",
+          bg: validPl ? "#e11d48" : "#7f1d1d",
+          enabled: Boolean(validPl),
+        });
+        layoutButtonRow(W, barY, btns, isCompact);
+      } else {
+        drawCommonUtilityButtons(W, barY, isCompact);
+      }
+
+      // 4. 玩家底部大字果冻扑克手牌
+      const hand = hsState.playerHand;
+      if (hand.length === 0) return;
+      const cw = isCompact ? 48 : 56;
+      const ch = isCompact ? 68 : 78;
+      const step = hand.length > 1 ? Math.min(cw + 5, Math.floor((W - 28 - cw) / (hand.length - 1))) : 0;
+      const totalW = cw + (hand.length - 1) * step;
+      let sx = (W - totalW) * 0.5;
+      const by = H - ch - (isCompact ? 10 : 14);
+
+      for (let i = 0; i < hand.length; i++) {
+        const cid = hand[i];
+        const isSel = hsSelectedIds.has(cid);
+        const lift = isSel ? 10 : 0;
+        drawKawaiiPokerCard(sx, by - lift, cw, ch, cid, { selected: isSel, hinted: hintActive && isSel });
+        const hitW = i === hand.length - 1 ? cw : step;
+        hitRegions.items.push({ kind: "HS_CARD", cardId: cid, x: sx, y: by - lift, w: hitW, h: ch + lift });
+        sx += step;
+      }
+    }
+
+    // ==================== C. 森林翻转棋 6x6 一步逆转画布 ====================
+    function renderReversiPuzzle(W, H, isCompact) {
+      if (!rvBoard) return;
+      const counts = countReversiDiscs(rvBoard);
+      const legalMoves = stageStatus === "PLAYING" && rvTurn === 1 ? getLegalReversiMoves(rvBoard, 1) : [];
+      const legalMap = new Map(legalMoves.map((m) => [m.idx, m]));
+      const bestHintIdx = hintActive && rvSolvedRoot?.bestMove ? rvSolvedRoot.bestMove.idx : -1;
+
+      const boardTop = isCompact ? 78 : 82;
+      const boardSize = isCompact ? 204 : 234;
+      const cell = boardSize / 6;
+      const boardX = isCompact ? 12 : 28;
+
+      // 1. 6x6 暖森林青玉木框棋盘
+      ctx.save();
+      ctx.fillStyle = "#3E232C";
+      roundRectPath(ctx, boardX - 5, boardTop - 5, boardSize + 10, boardSize + 10, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.36)";
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 6; c++) {
+          const idx = r * 6 + c;
+          const cx = boardX + c * cell;
+          const cy = boardTop + r * cell;
+          const even = (r + c) % 2 === 0;
+          const isHintCell = idx === bestHintIdx;
+          const isFlipped = rvFlipHighlightSet.has(idx);
+
+          ctx.fillStyle = isHintCell
+            ? "#854d0e"
+            : isFlipped
+            ? "#2f6f5e"
+            : even
+            ? "#275349"
+            : "#20463d";
+          ctx.fillRect(cx + 0.8, cy + 0.8, cell - 1.6, cell - 1.6);
+
+          const v = rvBoard[idx];
+          if (v === 1 || v === 2) {
+            const sp = v === 1 ? sprites.pieceCream : sprites.pieceStar;
+            const pad = cell * 0.10;
+            if (sp && sp.complete && sp.naturalWidth > 0) {
+              ctx.drawImage(sp, cx + pad, cy + pad, cell - pad * 2, cell - pad * 2);
+            } else {
+              ctx.fillStyle = v === 1 ? "#fff5eb" : "#312e81";
+              ctx.beginPath();
+              ctx.arc(cx + cell * 0.5, cy + cell * 0.5, cell * 0.38, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (idx === rvLastMoveIdx) {
+              ctx.strokeStyle = "#fde047";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(cx + cell * 0.5, cy + cell * 0.5, cell * 0.41, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          } else if (legalMap.has(idx)) {
+            // 发光可落子猫爪光环
+            ctx.strokeStyle = isHintCell ? "#fde047" : "rgba(253, 224, 71, 0.82)";
+            ctx.lineWidth = isHintCell ? 2.6 : 1.8;
+            ctx.beginPath();
+            ctx.arc(cx + cell * 0.5, cy + cell * 0.5, cell * 0.27, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = isHintCell ? "rgba(253, 224, 71, 0.42)" : "rgba(253, 224, 71, 0.20)";
+            ctx.fill();
+            hitRegions.items.push({ kind: "RV_CELL", r, c, x: cx, y: cy, w: cell, h: cell });
+          }
+        }
+      }
+      ctx.restore();
+
+      // 2. 右侧实时比分牌与操作区
+      const sideX = boardX + boardSize + (isCompact ? 10 : 18);
+      const sideW = W - sideX - (isCompact ? 8 : 16);
+      ctx.save();
+      ctx.fillStyle = "rgba(38, 17, 26, 0.78)";
+      roundRectPath(ctx, sideX, boardTop, sideW, isCompact ? 132 : 152, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 214, 198, 0.26)";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#fde68a";
+      ctx.font = `900 ${isCompact ? 10.8 : 12.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillText("📊 实时棋盘比分", sideX + 10, boardTop + 18);
+
+      ctx.fillStyle = "#fff8f1";
+      ctx.font = `900 ${isCompact ? 12 : 14}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillText(`🐾 你(粉爪): ${counts.player}`, sideX + 10, boardTop + (isCompact ? 46 : 52));
+
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText(`⭐ 对手(星子): ${counts.opp}`, sideX + 10, boardTop + (isCompact ? 72 : 82));
+
+      const diff = counts.margin;
+      ctx.fillStyle = diff > 0 ? "#4ade80" : diff === 0 ? "#fde047" : "#fda4af";
+      ctx.font = `800 ${isCompact ? 10.2 : 11.5}px -apple-system, "PingFang SC", sans-serif`;
+      const diffLabel = diff > 0 ? `领先 +${diff} 子 ✨` : diff === 0 ? "当前平局" : `落后 ${Math.abs(diff)} 子 (待翻盘)`;
+      ctx.fillText(diffLabel, sideX + 10, boardTop + (isCompact ? 98 : 112), sideW - 16);
+
+      if (stageStatus === "WON") {
+        ctx.fillStyle = "#fde047";
+        ctx.font = `800 ${isCompact ? 9.5 : 10.8}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(lastRewardSummary, sideX + 10, boardTop + (isCompact ? 118 : 136), sideW - 16);
+      } else {
+        ctx.fillStyle = "#fbcfe8";
+        ctx.font = `700 ${isCompact ? 9.5 : 10.5}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.fillText(`发光格: ${legalMoves.length} 处可下`, sideX + 10, boardTop + (isCompact ? 118 : 136), sideW - 16);
+      }
+      ctx.restore();
+
+      // 右下或底部操作按钮列
+      const btnColY = boardTop + (isCompact ? 142 : 166);
+      const btnH = isCompact ? 28 : 31;
+      const btns =
+        stageStatus === "WON"
+          ? [
+              { id: "NEXT_PUZZLE", label: "➡️ 下一关", bg: "#e11d48", enabled: true },
+              { id: "RETRY", label: "🔄 再玩一遍", bg: "#475569", enabled: true },
+            ]
+          : [
+              { id: "RETRY", label: "🔄 1秒重试", bg: stageStatus === "TRY_AGAIN" ? "#e11d48" : "#64748b", enabled: true },
+              { id: "HINT", label: "💡 萌娘提示", bg: "#d97706", enabled: true },
+            ];
+
+      let cy = btnColY;
+      for (const b of btns) {
+        drawActionPill(sideX, cy, sideW, btnH, b.label, b.bg, b.enabled, "#fff1f2", isCompact ? 10.8 : 11.8);
+        hitRegions.buttons.push({ ...b, x: sideX, y: cy, w: sideW, h: btnH });
+        cy += btnH + 7;
+      }
+
+      // 底部一句话战报条 (紧凑清晰)
+      if (stageStatus === "WON") {
+        ctx.save();
+        ctx.fillStyle = "rgba(254, 243, 199, 0.96)";
+        roundRectPath(ctx, 12, H - 38, W - 24, 29, 10);
+        ctx.fill();
+        ctx.fillStyle = "#9f1239";
+        ctx.font = `900 ${isCompact ? 10.5 : 11.8}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(feedbackHeadline, W * 0.5, H - 23, W - 36);
+        ctx.restore();
+      }
+    }
+
+    function layoutButtonRow(W, y, btns, isCompact) {
+      const btnH = isCompact ? 28 : 31;
+      const gap = isCompact ? 6 : 9;
+      const widths = btns.map((b) =>
+        Math.min(isCompact ? 136 : 172, Math.max(58, b.label.length * (isCompact ? 10.4 : 11.4) + 18))
+      );
+      const totalW = widths.reduce((a, b) => a + b, 0) + gap * (btns.length - 1);
+      let sx = (W - totalW) * 0.5;
+      for (let i = 0; i < btns.length; i++) {
+        const b = btns[i];
+        const bw = widths[i];
+        drawActionPill(sx, y, bw, btnH, b.label, b.bg, b.enabled, "#fff1f2", isCompact ? 10.6 : 11.6);
+        hitRegions.buttons.push({ ...b, x: sx, y, w: bw, h: btnH });
+        sx += bw + gap;
+      }
+    }
+
+    function drawCommonUtilityButtons(W, y, isCompact) {
+      const btns =
+        stageStatus === "WON"
+          ? [
+              { id: "NEXT_PUZZLE", label: "➡️ 下一关残局", bg: "#e11d48", enabled: true },
+              { id: "RETRY", label: "🔄 再刷一次", bg: "#475569", enabled: true },
+            ]
+          : [
+              {
+                id: "RETRY",
+                label: "🔄 1秒重试",
+                bg: stageStatus === "TRY_AGAIN" ? "#e11d48" : "#64748b",
+                enabled: true,
+              },
+              { id: "HINT", label: "💡 萌娘小提示", bg: "#d97706", enabled: true },
+            ];
+      layoutButtonRow(W, y, btns, isCompact);
+    }
+
+    function drawVictoryWaxStamp(W, H, isCompact) {
+      if (stageStatus !== "WON") return;
+      const sp = sprites.stampGenius;
+      if (!sp || !sp.complete || sp.naturalWidth === 0) return;
+      const scale = Math.max(0.1, stampSpring.value);
+      const baseSize = isCompact ? 56 : 68;
+      const s = baseSize * scale;
+      const cx = currentPuzzle.category === "reversi" ? (isCompact ? 196 : 236) : W - (isCompact ? 42 : 56);
+      const cy = currentPuzzle.category === "reversi" ? (isCompact ? 104 : 112) : (isCompact ? 118 : 132);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(0.14);
+      ctx.drawImage(sp, -s * 0.5, -s * 0.5, s, s);
+      ctx.restore();
+    }
+
+    function renderScene(dt) {
+      if (dt > 0 && uxTelemetry.frameDtSamplesMs.length < 240) {
+        uxTelemetry.frameDtSamplesMs.push(Number((dt * 1000).toFixed(2)));
+      }
+      stampSpring.update(dt || 0.016);
+
+      const W = canvasCssW;
+      const H = canvasCssH;
+      const isCompact = W < 500;
+
+      drawTeaTableMat(W, H);
+      hitRegions.items.length = 0;
+      hitRegions.buttons.length = 0;
+
+      drawTopGuideAndGoalBanner(W, H, isCompact);
+
+      if (currentPuzzle.category === PUZZLE_CATEGORIES.MAHJONG) {
+        renderMahjongPuzzle(W, H, isCompact);
+      } else if (currentPuzzle.category === PUZZLE_CATEGORIES.HONGSHI) {
+        renderHongshiPuzzle(W, H, isCompact);
+      } else {
+        renderReversiPuzzle(W, H, isCompact);
+      }
+
+      drawVictoryWaxStamp(W, H, isCompact);
+      particles.updateAndDraw(ctx, dt);
+      floatTexts.updateAndDraw(ctx, dt);
+    }
+
+    // ==================== 只读自动化测试与督导稳定性探针钩子 ====================
+    function getCanonicalActiveSignature() {
+      if (!currentPuzzle) return [];
+      if (currentPuzzle.category === PUZZLE_CATEGORIES.MAHJONG && mjAnalysis) {
+        return [currentPuzzle.id, ...mjAnalysis.uids14.map(String)];
+      }
+      if (currentPuzzle.category === PUZZLE_CATEGORIES.HONGSHI && hsState) {
+        return [currentPuzzle.id, ...hsState.playerHand];
+      }
+      if (currentPuzzle.category === PUZZLE_CATEGORIES.REVERSI && rvBoard) {
+        return [currentPuzzle.id, rvBoard.join("")];
+      }
+      return [currentPuzzle.id];
+    }
+
+    const testApi = {
+      getPuzzleState: () => ({
+        dateKey: currentDateKey,
+        playMode,
+        puzzleId: currentPuzzle?.id,
+        category: currentPuzzle?.category,
+        stageStatus,
+        hintActive,
+        wrongAttemptsThisRun,
+        feedbackHeadline,
+        feedbackDetail,
+        lastRewardSummary,
+        ledger: rewardLedger,
+        mjAnalysis,
+        hsState,
+        hsSolvedRoot,
+        rvBoard: rvBoard ? Array.from(rvBoard) : null,
+        rvSolvedRoot,
+        uxTelemetry,
+      }),
+      solveReversiNow: () => (rvBoard ? solveReversiEndgame(rvBoard, 1, 8) : null),
+      getHitRegions: () => hitRegions,
+      loadPuzzleById: (id, mode = "free") => loadPuzzleById(id, mode),
+      setDateForTest: (dateStr) => {
+        currentDateKey = dateStr;
+        dailyBundle = getDailyPuzzleForDate(currentDateKey, PUZZLES_BANK);
+        loadPuzzleById(dailyBundle.puzzle.id, "daily");
+      },
+      resetLedgerForTest: () => {
+        saveLedger(createEmptyRewardLedger());
+        renderScene(0);
+      },
+      setFastAi: (flag) => {
+        window.__PAW_FAST_AI__ = Boolean(flag);
+      },
+    };
+    window.__PAW_DAILY_PUZZLE_TEST__ = testApi;
+    // 同步兼容 paw_cdp_probe.mjs 重复 PAW_HOST_INIT 手牌/局面稳定性断言
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getCanonicalActiveSignature() }],
+      }),
+    };
+
+    // 开局直达今日主推残局 (0 步弹窗阻挡，<= 1 步直接落子破局!)
+    loadPuzzleById(dailyBundle.puzzle.id, "daily");
+    loadAllSprites();
+    bridge.startLoop((dt) => {
+      renderScene(dt);
+    });
+  </script>
+</body>
+</html>

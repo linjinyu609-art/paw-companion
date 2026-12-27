@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#29151C" />
+  <title>萌爪点心铺·午后连连看</title>
+  <link rel="modulepreload" href="../shared/paw_bridge_sdk.mjs" />
+  <link rel="modulepreload" href="../shared/paw_audio_juice.mjs" />
+  <link rel="modulepreload" href="./game_core.mjs" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #fff8ee;
+      --cream-card: #fffaf1;
+      --gold: #fde047;
+      --berry: #e11d48;
+      --cell-h: 50px;
+      --gap-x: 3px;
+      --gap-y: 3px;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #29151c;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:focus-visible, canvas:focus-visible {
+      outline: 2px solid #fde047;
+      outline-offset: 2px;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 34px 44px minmax(0, 1fr) 44px;
+      background: radial-gradient(circle at 50% 38%, #5b3341 0%, #3d202b 58%, #28141c 100%);
+      overflow: hidden;
+    }
+    /* 单层极简高对比顶栏 (所有辅助文本对比度 >= 5.2:1) */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 10px;
+      background: linear-gradient(180deg, rgba(64, 30, 41, 0.96) 0%, rgba(44, 20, 29, 0.94) 100%);
+      border-bottom: 1px solid rgba(255, 218, 202, 0.30);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #e11d48 0%, #d97706 100%);
+      color: #fffdf9;
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 1px 6px rgba(225, 29, 72, 0.4);
+    }
+    .dex-chip {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fef3c7;
+      background: rgba(34, 16, 23, 0.88);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .top-tools {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sound-btn {
+      min-height: 28px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(254, 243, 199, 0.42);
+      background: #361c26;
+      color: #fff8eb;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    /* 萌娘店长暖奶霜高对比陪伴横幅 (深红棕字配暖奶白底，对比度 > 8.5:1) */
+    .companion-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 4px 10px 0;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fffdf8 0%, #f9ecd9 100%);
+      border: 1.5px solid #e29d8e;
+      color: #3b1822;
+      min-width: 0;
+    }
+    .comp-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .comp-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+    .comp-msg {
+      font-size: 12px;
+      font-weight: 800;
+      color: #5c192b;
+      line-height: 1.22;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .stat-badge {
+      background: #421f2b;
+      color: #fff8eb;
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stat-badge b {
+      color: #fde047;
+    }
+    /* 8x6 和菓子茶席主画布 */
+    .arena {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #boardSizer {
+      pointer-events: none;
+      width: min(calc(100% - 20px), 492px);
+      height: calc(6 * var(--cell-h) + 5 * var(--gap-y));
+      flex-shrink: 0;
+    }
+    #board {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* 底部大尺寸触控操作栏 */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 3px 10px 6px;
+    }
+    .pill-btn {
+      min-height: 34px;
+      border-radius: 999px;
+      border: 1.5px solid #fff1f2;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+    }
+    .pill-btn.primary:disabled {
+      background: #4b343c;
+      border-color: #9f828c;
+      color: #f1e4e8;
+      cursor: default;
+    }
+    .pill-btn.rose {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #ffffff;
+    }
+    .pill-btn.slate {
+      background: #3f2430;
+      border-color: #d6b4be;
+      color: #fff8ee;
+    }
+    .pill-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    /* 380x420 紧凑浮窗精准适配：单格 >= 43x42px (>=36x36px!)，字号 >= 12px，0 溢出 */
+    @media (max-width: 430px) and (max-height: 480px) {
+      :root {
+        --cell-h: 42px;
+        --gap-x: 2.5px;
+        --gap-y: 3px;
+      }
+      #app {
+        grid-template-rows: 32px 38px minmax(0, 1fr) 40px;
+      }
+      .topbar {
+        padding: 0 7px;
+      }
+      .brand-pill {
+        font-size: 12px;
+        padding: 2.5px 8px;
+      }
+      .dex-chip {
+        font-size: 11.5px;
+        padding: 2px 6px;
+      }
+      .companion-bar {
+        margin: 3px 7px 0;
+        padding: 3px 7px;
+        gap: 5px;
+      }
+      .comp-avatar {
+        width: 26px;
+        height: 26px;
+      }
+      .comp-msg {
+        font-size: 12px;
+      }
+      .stat-badge {
+        font-size: 11.5px;
+        padding: 2.5px 6px;
+      }
+      #boardSizer {
+        width: calc(100% - 14px);
+      }
+      .action-bar {
+        gap: 6px;
+        padding: 2px 7px 5px;
+      }
+      .pill-btn {
+        min-height: 32px;
+        padding: 4px 11px;
+        font-size: 12px;
+      }
+    }
+
+    /* 390x844 手机竖屏 H5 宽松触控布局：单格 >= 44x52px，按钮高度 >= 44px */
+    @media (min-height: 600px) {
+      :root {
+        --cell-h: 54px;
+        --gap-x: 3px;
+        --gap-y: 5px;
+      }
+      #app {
+        grid-template-rows: 44px 56px minmax(0, 1fr) 64px;
+      }
+      #boardSizer {
+        width: min(calc(100% - 16px), 480px);
+      }
+      .pill-btn {
+        min-height: 44px;
+        padding: 8px 16px;
+        font-size: 14px;
+      }
+    }
+
+    /* 清盘胜利结算浮层 (不使用 backdrop-filter 以免触发无头 SwiftShader 合成器首屏阻塞) */
+    .win-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 12, 18, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 30;
+    }
+    .win-modal.open {
+      display: flex;
+    }
+    .win-card {
+      width: min(440px, 95%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e8d4 100%);
+      color: #29181e;
+      border: 2px solid #e11d48;
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+    }
+    .win-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #9f1239;
+      text-align: left;
+    }
+    .win-sub {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #573a32;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .reward-box {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-radius: 11px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #78350f;
+      margin-bottom: 10px;
+    }
+    .win-cta {
+      width: 100%;
+      min-height: 40px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.35);
+    }
+
+    /* Tab / Esc 极速摸鱼老板键遮罩 (0 绘制微休眠) */
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    #srLive {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-pill">🍡 萌爪点心铺</span>
+        <span id="dexChip" class="dex-chip">图鉴 0/12</span>
+      </div>
+      <div class="top-tools">
+        <button id="btnSound" class="sound-btn" type="button">🔇 静音</button>
+      </div>
+    </header>
+
+    <section class="companion-bar">
+      <div class="comp-left">
+        <img id="compAvatar" class="comp-avatar" alt="萌娘店长" />
+        <div id="compMsg" class="comp-msg">点两枚同款和菓子最多2折连线~</div>
+      </div>
+      <div class="stats-group">
+        <span class="stat-badge">配对 <b id="pairStat">0/24</b></span>
+        <span class="stat-badge">积分 <b id="scoreStat">0</b></span>
+      </div>
+    </section>
+
+    <main id="arena" class="arena">
+      <div id="boardSizer"></div>
+      <canvas id="board" tabindex="0"></canvas>
+    </main>
+
+    <nav class="action-bar">
+      <button id="btnHint" class="pill-btn primary" type="button">💡提示 (1)</button>
+      <button id="btnRestart" class="pill-btn rose" type="button">🔄重开新盘</button>
+      <button id="btnPause" class="pill-btn slate" type="button">☕暂歇(Tab)</button>
+    </nav>
+
+    <!-- 清盘圆满结算卡 -->
+    <div id="winModal" class="win-modal">
+      <div class="win-card">
+        <div class="win-header">
+          <img id="winStickerImg" class="win-sticker" alt="萌爪和菓子食盒贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🎉 午后和菓子清盘大圆满！</div>
+            <div id="winQuote" class="win-sub">整盘点心都找到好朋友啦~</div>
+          </div>
+        </div>
+        <div id="winReward" class="reward-box">🎁 +36 萌爪币 · +2 小鱼干 · 好感 +14 · 解锁和菓子食盒贴纸!</div>
+        <button id="btnPlayAgain" class="win-cta" type="button">🍡 再摆一盘新鲜和菓子</button>
+      </div>
+    </div>
+
+    <!-- Tab / Esc 极速收起遮罩 -->
+    <div id="bossBar">
+      <div>🍵 点心铺小憩保温中（进度已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回点心茶席 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      ROWS,
+      COLS,
+      EMPTY,
+      TOTAL_TILES,
+      TOTAL_PAIRS,
+      PASTRY_CATALOG,
+      PASTRY_COMPANIONS,
+      mulberry32,
+      validateGrid,
+      createGame,
+      playMatch,
+      chooseHeuristicPair,
+      findAllLegalPairs,
+      reshuffleRemaining,
+    } from "./game_core.mjs";
+
+    const SAVE_KEY = "paw_pastry_link_active_v1";
+    const META_KEY = "paw_pastry_link_meta_v1";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("board");
+    const ctx = canvas.getContext("2d");
+    const arena = $("arena");
+    const boardSizer = $("boardSizer");
+    const compAvatarEl = $("compAvatar");
+    const compMsgEl = $("compMsg");
+    const pairStatEl = $("pairStat");
+    const scoreStatEl = $("scoreStat");
+    const dexChipEl = $("dexChip");
+    const btnSound = $("btnSound");
+    const btnHint = $("btnHint");
+    const btnRestart = $("btnRestart");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const bossBar = $("bossBar");
+    const winModal = $("winModal");
+    const winQuoteEl = $("winQuote");
+    const winRewardEl = $("winReward");
+    const btnPlayAgain = $("btnPlayAgain");
+
+    // 默认静音安全：仅在宿主显式传 muted:false 或玩家主动点击声音按钮后发声
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let activeCharId = "whale";
+    let game = null;
+    let selectedCell = null; // [r, c] in 1..6, 1..8
+    let keyboardIdx = 0;
+    let hintedPair = null;   // { a: [r,c], b: [r,c] }
+    let hintUntilMs = 0;
+    let shakeCell = null;
+    let shakeUntilMs = 0;
+    let pathFx = null;       // { path: [[r,c],...], startMs, durationMs }
+    let particles = [];
+    let floatTexts = [];
+    let missLineCursor = -1;
+    let comboLineCursor = -1;
+    let shuffleLineCursor = -1;
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+
+    // 按需脏标记渲染 + bridge.startLoop 托管 (静止期 0 次 Canvas 重绘，失焦/老板键 0 rAF 休眠)
+    let needsRedraw = true;
+    let drawCalls = 0;
+    let metrics = null;
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      soundTriggersExecuted: 0,
+      soundBlockedWhileMuted: 0,
+      hostInitCallbacks: 0,
+    };
+
+    // 在首帧就绪后批量加载 12 枚水彩和菓子精灵，合并为单次重绘（杜绝 12 次连续重绘阻塞主线程）
+    const pastrySprites = new Array(PASTRY_CATALOG.length).fill(null);
+    function loadAllArtworkDeferred() {
+      $("winStickerImg").src = "./assets/sticker_pastry_link.png";
+      syncCompanionVisual();
+      let pending = PASTRY_CATALOG.length;
+      PASTRY_CATALOG.forEach((item, idx) => {
+        const im = new Image();
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = item.spriteFile;
+        pastrySprites[idx] = im;
+      });
+    }
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    let collectionMeta = (() => {
+      const raw = readJson(META_KEY) || {};
+      const dex = Array.isArray(raw.dex)
+        ? [...new Set(raw.dex.filter((n) => Number.isInteger(n) && n >= 0 && n < 12))]
+        : [];
+      return {
+        totalPairsCleared: Math.max(0, Number(raw.totalPairsCleared) || 0),
+        boardsCleared: Math.max(0, Number(raw.boardsCleared) || 0),
+        dex,
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+      };
+    })();
+
+    function getCompanion() {
+      return PASTRY_COMPANIONS[activeCharId] || PASTRY_COMPANIONS.whale;
+    }
+
+    function syncCompanionVisual() {
+      const comp = getCompanion();
+      compAvatarEl.src = comp.avatarFile;
+      compAvatarEl.alt = comp.name;
+    }
+
+    function syncSoundBtn() {
+      btnSound.textContent = audio.muted ? "🔇 静音" : "🔊 音效";
+    }
+
+    function playSafeAudio(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) {
+        uxTelemetry.soundBlockedWhileMuted++;
+        return;
+      }
+      uxTelemetry.soundTriggersExecuted++;
+      fn();
+    }
+
+    function setCompanionMessage(text) {
+      compMsgEl.textContent = text;
+    }
+
+    function saveActiveBoard() {
+      if (!game || game.won) return;
+      writeJson(SAVE_KEY, {
+        seed: game.seed,
+        grid: game.grid,
+        remainingTiles: game.remainingTiles,
+        reshuffles: game.reshuffles,
+        score: game.score,
+        combo: game.combo,
+        matches: game.matches,
+        misses: game.misses,
+        hintRemaining: game.hintRemaining,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0),
+      });
+    }
+
+    function tryRestoreSavedBoard() {
+      const saved = readJson(SAVE_KEY);
+      if (!saved || !Array.isArray(saved.grid)) return false;
+      try {
+        validateGrid(saved.grid);
+        const counts = Array(12).fill(0);
+        let occupied = 0;
+        for (let r = 1; r <= ROWS; r++) {
+          for (let c = 1; c <= COLS; c++) {
+            const v = saved.grid[r][c];
+            if (v >= 0) {
+              counts[v]++;
+              occupied++;
+            }
+          }
+        }
+        if (occupied === 0 || occupied % 2 !== 0 || counts.some((n) => n % 2 !== 0)) {
+          return false;
+        }
+        const seed = (Number(saved.seed) >>> 0) || 20261225;
+        game = {
+          seed,
+          rng: mulberry32(seed ^ (occupied * 2654435761)),
+          grid: saved.grid.map((row) => row.slice()),
+          remainingTiles: occupied,
+          reshuffles: Math.max(0, Number(saved.reshuffles) || 0),
+          score: Math.max(0, Number(saved.score) || 0),
+          combo: Math.max(0, Number(saved.combo) || 0),
+          matches: (TOTAL_TILES - occupied) / 2,
+          misses: Math.max(0, Number(saved.misses) || 0),
+          hintRemaining: saved.hintRemaining === 0 ? 0 : 1,
+          elapsedSec: Math.max(0, Number(saved.elapsedSec) || 0),
+          coins: 0,
+          won: false,
+        };
+        if (findAllLegalPairs(game.grid).length === 0) {
+          reshuffleRemaining(game.grid, game.rng);
+        }
+        roundStartPerfMs = performance.now();
+        roundSubmitted = false;
+        return true;
+      } catch (_e) {
+        return false;
+      }
+    }
+
+    function startFreshBoard(explicitSeed = null) {
+      const nextSeed =
+        explicitSeed !== null
+          ? (Number(explicitSeed) >>> 0) || 20261225
+          : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 20261225;
+      game = createGame(nextSeed);
+      selectedCell = null;
+      hintedPair = null;
+      hintUntilMs = 0;
+      shakeCell = null;
+      pathFx = null;
+      particles = [];
+      floatTexts = [];
+      roundSubmitted = false;
+      roundStartPerfMs = performance.now();
+      winModal.classList.remove("open");
+      saveActiveBoard();
+      updateHud();
+      const comp = getCompanion();
+      setCompanionMessage(`${comp.name}：点两枚同款和菓子最多2折连线~`);
+      requestDraw();
+    }
+
+    function updateHud() {
+      if (!game) return;
+      pairStatEl.textContent = `${game.matches}/${TOTAL_PAIRS}`;
+      scoreStatEl.textContent = String(game.score);
+      btnHint.textContent = game.hintRemaining > 0 ? `💡提示 (${game.hintRemaining})` : "💡已用完";
+      btnHint.disabled = game.hintRemaining <= 0 || game.won;
+      const stkBadge = collectionMeta.stickerUnlocked ? " · ✨贴纸" : "";
+      dexChipEl.textContent = `图鉴 ${collectionMeta.dex.length}/12${stkBadge}`;
+    }
+
+    // 初始化官方 PawMiniGameBridge/v1 (内置单次握手幂等锁 hostInitApplied)
+    const bridge = createPawBridge({
+      gameId: "paw_pastry_link",
+      version: "1.0.0",
+      title: "萌爪点心铺·午后连连看",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (state.charId && PASTRY_COMPANIONS[state.charId]) {
+          activeCharId = state.charId;
+          syncCompanionVisual();
+        }
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+          syncSoundBtn();
+        }
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        syncSoundBtn();
+      },
+      onBossToggle(hidden) {
+        applyBossHiddenDom(hidden);
+      },
+    });
+
+    function applyBossHiddenDom(hidden) {
+      const t0 = performance.now();
+      const next = Boolean(hidden);
+      bossBar.classList.toggle("active", next);
+      if (next) {
+        saveActiveBoard();
+      } else {
+        requestDraw();
+      }
+      uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    }
+
+    // ==================== 核心点击配对交互 ====================
+    function cellCenter(r, c) {
+      if (!metrics) return { x: 0, y: 0 };
+      const m = metrics;
+      let x = m.x + (c - 1) * (m.cw + m.gx) + m.cw * 0.5;
+      let y = m.y + (r - 1) * (m.ch + m.gy) + m.ch * 0.5;
+      if (c === 0) x = Math.max(4, m.x - 6);
+      if (c === COLS + 1) x = Math.min(m.w - 4, m.x + COLS * m.cw + (COLS - 1) * m.gx + 6);
+      if (r === 0) y = Math.max(4, m.y - 6);
+      if (r === ROWS + 1) y = Math.min(m.h - 4, m.y + ROWS * m.ch + (ROWS - 1) * m.gy + 6);
+      return { x, y };
+    }
+
+    function spawnSparklesAt(r, c) {
+      const pt = cellCenter(r, c);
+      const now = performance.now();
+      for (let i = 0; i < 10; i++) {
+        const ang = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+        const spd = 28 + Math.random() * 58;
+        particles.push({
+          x: pt.x,
+          y: pt.y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 12,
+          color: i % 2 === 0 ? "#fde047" : "#fda4af",
+          startMs: now,
+        });
+      }
+    }
+
+    function handleCellTap(r, c) {
+      if (!game || game.won || bossBar.classList.contains("active") || document.hidden) return;
+      if (r < 1 || r > ROWS || c < 1 || c > COLS) return;
+      const val = game.grid[r][c];
+      if (val === EMPTY) return;
+
+      keyboardIdx = (r - 1) * COLS + (c - 1);
+      const now = performance.now();
+
+      // 再次点击已选中格：温柔取消选中
+      if (selectedCell && selectedCell[0] === r && selectedCell[1] === c) {
+        selectedCell = null;
+        playSafeAudio(() => audio.playMarimba(493.88, 0.25));
+        requestDraw();
+        return;
+      }
+
+      // 尚未选中首枚点心：选中并高亮
+      if (!selectedCell) {
+        selectedCell = [r, c];
+        playSafeAudio(() => audio.playMarimba(659.25, 0.34));
+        const pInfo = PASTRY_CATALOG[val];
+        setCompanionMessage(`已选【${pInfo.name}】· ${pInfo.flavorNote}，再点另一枚连线吧~`);
+        requestDraw();
+        return;
+      }
+
+      // 点击不同款点心：顺滑切换焦点到新点心（零挫败免多余取消步）
+      const prevVal = game.grid[selectedCell[0]][selectedCell[1]];
+      if (prevVal !== val) {
+        selectedCell = [r, c];
+        playSafeAudio(() => audio.playMarimba(698.46, 0.30));
+        const pInfo = PASTRY_CATALOG[val];
+        setCompanionMessage(`换选【${pInfo.name}】啦~ 找找盘中同款和菓子吧！`);
+        requestDraw();
+        return;
+      }
+
+      // 同款点心：调用 game_core.mjs 校验最多两折外围走廊连线
+      const firstCell = selectedCell;
+      const res = playMatch(game, firstCell, [r, c]);
+      const comp = getCompanion();
+
+      if (!res.accepted) {
+        // 超过两折被阻挡：零扣分、清空旧选中方便直接重选下一对、微摇晃、轮换不重复萌娘安慰语
+        selectedCell = null;
+        shakeCell = [r, c];
+        shakeUntilMs = now + 320;
+        missLineCursor = (missLineCursor + 1) % comp.missLines.length;
+        setCompanionMessage(`${comp.name}：${comp.missLines[missLineCursor]}`);
+        playSafeAudio(() => audio.playSoftBump());
+        requestDraw();
+        return;
+      }
+
+      // 配对成功！绘制金色樱花两折轨迹 + 五声音阶递进音效 + 图鉴收录
+      selectedCell = null;
+      hintedPair = null;
+      pathFx = { path: res.path, startMs: now, durationMs: 250 };
+      spawnSparklesAt(firstCell[0], firstCell[1]);
+      spawnSparklesAt(r, c);
+
+      const endPt = cellCenter(r, c);
+      floatTexts.push({
+        x: endPt.x,
+        y: endPt.y,
+        text: res.combo > 1 ? `连击×${res.combo} +${res.points}` : `+${res.points}`,
+        startMs: now,
+      });
+
+      collectionMeta.totalPairsCleared++;
+      if (!collectionMeta.dex.includes(res.pastryType)) {
+        collectionMeta.dex.push(res.pastryType);
+      }
+      writeJson(META_KEY, collectionMeta);
+      playSafeAudio(() => audio.playComboNote(Math.min(7, res.combo - 1)));
+
+      if (res.won) {
+        onBoardCleared();
+      } else {
+        if (res.autoReshuffled) {
+          shuffleLineCursor = (shuffleLineCursor + 1) % comp.shuffleLines.length;
+          setCompanionMessage(comp.shuffleLines[shuffleLineCursor]);
+          playSafeAudio(() => audio.playSparkle());
+        } else {
+          comboLineCursor = (comboLineCursor + 1) % comp.comboLines.length;
+          const prefix = res.combo > 1 ? `甜蜜连击 ×${res.combo}！` : "";
+          setCompanionMessage(`${comp.name}：${prefix}${comp.comboLines[comboLineCursor]}`);
+        }
+        saveActiveBoard();
+        updateHud();
+      }
+      requestDraw();
+    }
+
+    function onBoardCleared() {
+      if (roundSubmitted || !game) return;
+      roundSubmitted = true;
+      removeKey(SAVE_KEY);
+
+      collectionMeta.boardsCleared++;
+      collectionMeta.stickerUnlocked = true;
+      writeJson(META_KEY, collectionMeta);
+      updateHud();
+
+      const comp = getCompanion();
+      const winLine = comp.winLines[collectionMeta.boardsCleared % comp.winLines.length];
+      setCompanionMessage(`${comp.name}：${winLine}`);
+      playSafeAudio(() => audio.playVictoryChord());
+
+      const totalSec = Math.max(
+        5,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0)
+      );
+      const fish = game.reshuffles === 0 ? 2 : 1;
+      const loveDelta = game.reshuffles === 0 ? 16 : 12;
+
+      const packet = bridge.submitResult({
+        resultId: `paw_pastry_link_${game.seed}_${collectionMeta.boardsCleared}`,
+        score: game.score,
+        coins: game.coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: "sticker_pastry_link",
+        durationSec: totalSec,
+        completed: true,
+      });
+
+      const p = packet.payload;
+      winQuoteEl.textContent = `${comp.name}：${winLine}`;
+      winRewardEl.textContent = `🎁 +${p.coins} 萌爪币 · +${p.fish} 小鱼干 · 好感 +${p.loveDelta} · 🌸和菓子食盒贴纸已解锁!`;
+      winModal.classList.add("open");
+    }
+
+    // ==================== 按钮与键盘无障碍绑定 ====================
+    btnHint.addEventListener("click", () => {
+      const t0 = performance.now();
+      if (!game || game.won || game.hintRemaining <= 0) return;
+      const best = chooseHeuristicPair(game.grid);
+      if (!best) return;
+      game.hintRemaining = 0;
+      hintedPair = best;
+      hintUntilMs = performance.now() + 5500;
+      selectedCell = null;
+      const pName = PASTRY_CATALOG[game.grid[best.a[0]][best.a[1]]].name;
+      setCompanionMessage(`💡 已为你点亮一对最优开路【${pName}】，快把它们连起来吧~`);
+      playSafeAudio(() => audio.playSparkle());
+      saveActiveBoard();
+      updateHud();
+      requestDraw();
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    });
+
+    btnRestart.addEventListener("click", () => {
+      const t0 = performance.now();
+      startFreshBoard(null);
+      playSafeAudio(() => audio.playMarimba(587.33, 0.35));
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    });
+
+    btnPlayAgain.addEventListener("click", () => {
+      startFreshBoard(null);
+      playSafeAudio(() => audio.playMarimba(659.25, 0.38));
+    });
+
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) {
+        playSafeAudio(() => audio.playMarimba(659.25, 0.35));
+      }
+    });
+
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) bridge.toggleBossKey();
+        return;
+      }
+      if (bossBar.classList.contains("active") || document.activeElement !== canvas) return;
+      const deltas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS };
+      if (e.key in deltas) {
+        e.preventDefault();
+        keyboardIdx = (keyboardIdx + deltas[e.key] + TOTAL_TILES) % TOTAL_TILES;
+        requestDraw();
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const r = Math.floor(keyboardIdx / COLS) + 1;
+        const c = (keyboardIdx % COLS) + 1;
+        handleCellTap(r, c);
+      }
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const t0 = performance.now();
+      if (!metrics || !game) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const col0 = Math.floor((px - metrics.x) / (metrics.cw + metrics.gx));
+      const row0 = Math.floor((py - metrics.y) / (metrics.ch + metrics.gy));
+      if (col0 >= 0 && col0 < COLS && row0 >= 0 && row0 < ROWS) {
+        const dx = px - metrics.x - col0 * (metrics.cw + metrics.gx);
+        const dy = py - metrics.y - row0 * (metrics.ch + metrics.gy);
+        if (dx >= -1 && dx <= metrics.cw + 1 && dy >= -1 && dy <= metrics.ch + 1) {
+          handleCellTap(row0 + 1, col0 + 1);
+          draw(performance.now());
+          uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        }
+      }
+    });
+
+    // ==================== Canvas 自适应布局与按需微休眠绘制 ====================
+    function roundRect(x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function drawFourStar(x, y, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.34;
+        const px = x + Math.cos(ang) * rad;
+        const py = y + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function updateMetrics() {
+      const ar = arena.getBoundingClientRect();
+      const bs = boardSizer.getBoundingClientRect();
+      const corridorPad = 8;
+      const cwCss = Math.max(1, Math.min(Math.round(ar.width || 600), Math.round(bs.width + corridorPad * 2)));
+      const chCss = Math.max(1, Math.min(Math.round(ar.height || 400), Math.round(bs.height + corridorPad * 2)));
+      const padX = Math.max(2, (cwCss - bs.width) * 0.5);
+      const padY = Math.max(2, (chCss - bs.height) * 0.5);
+      canvas.style.width = `${cwCss}px`;
+      canvas.style.height = `${chCss}px`;
+      canvas.style.position = "relative";
+      canvas.style.inset = "auto";
+      boardSizer.style.position = "absolute";
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isCompact = window.innerWidth <= 430 && window.innerHeight <= 480;
+      const gx = isCompact ? 2.5 : 3.5;
+      const gy = window.innerHeight >= 600 ? 5 : 3;
+
+      metrics = {
+        w: cwCss,
+        h: chCss,
+        x: padX,
+        y: padY,
+        cw: (bs.width - (COLS - 1) * gx) / COLS,
+        ch: (bs.height - (ROWS - 1) * gy) / ROWS,
+        gx,
+        gy,
+        dpr,
+      };
+      canvas.width = Math.max(1, Math.round(metrics.w * dpr));
+      canvas.height = Math.max(1, Math.round(metrics.h * dpr));
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        Boolean(pathFx) ||
+        particles.length > 0 ||
+        floatTexts.length > 0 ||
+        now < shakeUntilMs ||
+        Boolean(hintedPair && now < hintUntilMs)
+      );
+    }
+
+    function draw(now) {
+      if (!metrics || !game || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const m = metrics;
+      ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+      ctx.clearRect(0, 0, m.w, m.h);
+
+      // 外围走廊温润樱木浅边框提示（直观暗示外圈走廊可走线！）
+      ctx.save();
+      ctx.fillStyle = "rgba(38, 18, 26, 0.72)";
+      const trayPadX = Math.min(9, Math.max(4, m.x - 2));
+      const trayPadY = Math.min(9, Math.max(4, m.y - 2));
+      const trayW = COLS * m.cw + (COLS - 1) * m.gx + trayPadX * 2;
+      const trayH = ROWS * m.ch + (ROWS - 1) * m.gy + trayPadY * 2;
+      roundRect(m.x - trayPadX, m.y - trayPadY, trayW, trayH, 13);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 绘制 8x6 奶油果冻底托与 12 款吉卜力水彩和菓子
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          const type = game.grid[r][c];
+          if (type === EMPTY) continue;
+
+          let x = m.x + (c - 1) * (m.cw + m.gx);
+          const y = m.y + (r - 1) * (m.ch + m.gy);
+
+          if (shakeCell && shakeCell[0] === r && shakeCell[1] === c && now < shakeUntilMs) {
+            x += Math.sin((shakeUntilMs - now) * 0.07) * 2.8;
+          }
+
+          const isSel = Boolean(selectedCell && selectedCell[0] === r && selectedCell[1] === c);
+          const isHint = Boolean(
+            hintedPair &&
+              now < hintUntilMs &&
+              ((hintedPair.a[0] === r && hintedPair.a[1] === c) ||
+                (hintedPair.b[0] === r && hintedPair.b[1] === c))
+          );
+
+          const rad = Math.min(10, m.cw * 0.21);
+          const lift = isSel ? 2.2 : 0;
+
+          ctx.save();
+          // 草莓粉玉立体底边
+          ctx.fillStyle = isSel ? "#e11d48" : isHint ? "#d97706" : "#d98292";
+          roundRect(x + 0.5, y + 2 - lift, m.cw - 1, m.ch - 1.5, rad);
+          ctx.fill();
+
+          // 高明度暖奶霜果冻垫面 (Y >= 0.93，与深豆沙茶席 Y ~ 0.03 对比度 > 13:1)
+          const grad = ctx.createLinearGradient(0, y - lift, 0, y + m.ch - lift);
+          if (isSel) {
+            grad.addColorStop(0, "#fffdf5");
+            grad.addColorStop(1, "#fde6cc");
+          } else {
+            grad.addColorStop(0, "#fffdf9");
+            grad.addColorStop(1, "#f8ecde");
+          }
+          ctx.fillStyle = grad;
+          roundRect(x + 0.5, y - lift, m.cw - 1, m.ch - 2.5, rad);
+          ctx.fill();
+
+          ctx.strokeStyle = isSel ? "#e11d48" : isHint ? "#f59e0b" : "#c79790";
+          ctx.lineWidth = isSel || isHint ? 2.2 : 1.05;
+          roundRect(x + 1, y + 0.5 - lift, m.cw - 2, m.ch - 3.5, rad);
+          ctx.stroke();
+
+          // 水彩和菓子主精灵
+          const sp = pastrySprites[type];
+          const iconBox = Math.min(m.cw - 5, m.ch - 6);
+          if (sp && sp.complete && sp.naturalWidth > 0) {
+            ctx.drawImage(
+              sp,
+              x + (m.cw - iconBox) * 0.5,
+              y - lift + (m.ch - 2.5 - iconBox) * 0.5,
+              iconBox,
+              iconBox
+            );
+          }
+
+          if (isHint) {
+            ctx.fillStyle = "#d97706";
+            drawFourStar(x + m.cw - 7, y + 7 - lift, 4.5);
+          }
+          ctx.restore();
+        }
+      }
+
+      // 绘制最多两折金色樱花连线轨迹
+      if (pathFx) {
+        const age = now - pathFx.startMs;
+        if (age >= pathFx.durationMs) {
+          pathFx = null;
+        } else {
+          const pts = pathFx.path.map(([pr, pc]) => cellCenter(pr, pc));
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - age / pathFx.durationMs);
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 3.6;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.shadowColor = "#fb7185";
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.stroke();
+          ctx.fillStyle = "#fffbeb";
+          pts.forEach((p) => drawFourStar(p.x, p.y, 6.5));
+          ctx.restore();
+        }
+      }
+
+      // 粒子与连击飘字
+      particles = particles.filter((p) => now - p.startMs < 560);
+      for (const p of particles) {
+        const t = (now - p.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.56);
+        ctx.fillStyle = p.color;
+        drawFourStar(p.x + p.vx * t, p.y + p.vy * t + 38 * t * t, 3.6);
+        ctx.restore();
+      }
+
+      floatTexts = floatTexts.filter((f) => now - f.startMs < 820);
+      for (const f of floatTexts) {
+        const t = (now - f.startMs) / 1000;
+        const fx = Math.max(58, Math.min(m.w - 58, f.x));
+        const fy = Math.max(18, f.y - 16 - t * 28);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - t / 0.82) * 2.2);
+        ctx.font = "900 12.5px -apple-system, 'PingFang SC', sans-serif";
+        const tw = ctx.measureText(f.text).width + 16;
+        ctx.fillStyle = "rgba(46, 18, 28, 0.92)";
+        roundRect(fx - tw * 0.5, fy - 11, tw, 22, 11);
+        ctx.fill();
+        ctx.fillStyle = "#fde047";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(f.text, fx, fy + 0.5);
+        ctx.restore();
+      }
+
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateMetrics).observe(arena);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        saveActiveBoard();
+      } else {
+        requestDraw();
+      }
+    });
+    window.addEventListener("pagehide", saveActiveBoard);
+
+    // ==================== 只读自动化测试与督导稳定性探针钩子 ====================
+    function getBoardSignatureArray() {
+      if (!game) return [];
+      const flat = [String(game.seed)];
+      for (let r = 1; r <= ROWS; r++) {
+        for (let c = 1; c <= COLS; c++) {
+          flat.push(String(game.grid[r][c]));
+        }
+      }
+      return flat;
+    }
+
+    window.__PAW_PASTRY_TEST__ = {
+      getState: () => ({
+        seed: game?.seed,
+        remainingTiles: game?.remainingTiles,
+        matches: game?.matches,
+        misses: game?.misses,
+        reshuffles: game?.reshuffles,
+        score: game?.score,
+        combo: game?.combo,
+        hintRemaining: game?.hintRemaining,
+        won: game?.won,
+        selectedCell,
+        muted: audio.muted,
+        bossHidden: bossBar.classList.contains("active"),
+        drawCalls,
+        cellWidth: metrics ? Number(metrics.cw.toFixed(2)) : 0,
+        cellHeight: metrics ? Number(metrics.ch.toFixed(2)) : 0,
+        collectionMeta,
+        uxTelemetry,
+      }),
+      getCellScreenCenter: (r, c) => {
+        const rect = canvas.getBoundingClientRect();
+        const pt = cellCenter(r, c);
+        return { x: rect.left + pt.x, y: rect.top + pt.y };
+      },
+      findLegalPairs: () => (game ? findAllLegalPairs(game.grid) : []),
+      chooseHeuristicPair: () => (game ? chooseHeuristicPair(game.grid) : null),
+      findBlockedSameTypePair: () => {
+        if (!game) return null;
+        const legal = new Set(
+          findAllLegalPairs(game.grid).map((p) => `${p.a[0]},${p.a[1]}-${p.b[0]},${p.b[1]}`)
+        );
+        const cells = [];
+        for (let r = 1; r <= ROWS; r++) {
+          for (let c = 1; c <= COLS; c++) {
+            if (game.grid[r][c] >= 0) cells.push([r, c]);
+          }
+        }
+        for (let i = 0; i < cells.length; i++) {
+          for (let j = i + 1; j < cells.length; j++) {
+            const a = cells[i];
+            const b = cells[j];
+            if (
+              game.grid[a[0]][a[1]] === game.grid[b[0]][b[1]] &&
+              !legal.has(`${a[0]},${a[1]}-${b[0]},${b[1]}`) &&
+              !legal.has(`${b[0]},${b[1]}-${a[0]},${a[1]}`)
+            ) {
+              return { a, b };
+            }
+          }
+        }
+        return null;
+      },
+      startBoardWithSeed: (seed) => {
+        removeKey(SAVE_KEY);
+        startFreshBoard(seed);
+      },
+      getBoardSignatureArray,
+    };
+
+    // 兼容 paw_cdp_probe.mjs 重复 PAW_HOST_INIT 棋盘守恒校验
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignatureArray() }],
+      }),
+    };
+
+    syncSoundBtn();
+    setTimeout(() => {
+      if (tryRestoreSavedBoard()) {
+        updateHud();
+        const comp = getCompanion();
+        setCompanionMessage(`${comp.name}：上次未吃完的和菓子盘已为你保温续上啦~`);
+      } else {
+        startFreshBoard(20261225);
+      }
+      updateMetrics();
+      setTimeout(loadAllArtworkDeferred, 40);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>

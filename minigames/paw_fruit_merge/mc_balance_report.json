@@ -1,0 +1,97 @@
+{
+  "game_id": "paw_fruit_merge",
+  "title": "萌爪果园·六十步合果",
+  "n_runs": 10000,
+  "seed_range": [
+    20261225,
+    20271224
+  ],
+  "max_valid_moves": 60,
+  "spawn_weights": {
+    "lv1": 0.75,
+    "lv2": 0.25
+  },
+  "random_mean_score": 2853.75,
+  "skilled_mean_score": 4044.33,
+  "strategy_score_ratio": 1.4172,
+  "score_gain_pct": 41.72,
+  "random_lv7_rate": 0.0033,
+  "skilled_lv7_rate": 0.2522,
+  "lv7_rate_gain_pp": 24.89,
+  "deadlocks": 0,
+  "invalid_move_deductions": 0,
+  "invalid_attempts_audited": 440238,
+  "min_coins": 22,
+  "max_coins": 48,
+  "median_duration_sec": 69.0,
+  "cross_language_parity": {
+    "passed": true,
+    "trace_count": 5,
+    "steps_per_trace": 72
+  },
+  "random_policy": {
+    "n_runs": 10000,
+    "mean_score": 2853.75,
+    "median_score": 2952.0,
+    "lv6_or_higher_rate": 0.847,
+    "lv7_or_higher_rate": 0.0033,
+    "lv8_or_higher_rate": 0.0001,
+    "mean_moves": 60.0,
+    "deadlocks": 0,
+    "min_coins": 22,
+    "max_coins": 48,
+    "mean_coins": 33.68,
+    "invalid_attempts_checked": 238108,
+    "invalid_move_deductions": 0,
+    "max_level_distribution": {
+      "lv1": 0,
+      "lv2": 0,
+      "lv3": 0,
+      "lv4": 0,
+      "lv5": 1530,
+      "lv6": 8437,
+      "lv7": 32,
+      "lv8": 1,
+      "lv9": 0
+    }
+  },
+  "skilled_policy": {
+    "n_runs": 10000,
+    "mean_score": 4044.33,
+    "median_score": 3112.0,
+    "lv6_or_higher_rate": 0.9676,
+    "lv7_or_higher_rate": 0.2522,
+    "lv8_or_higher_rate": 0.0,
+    "mean_moves": 60.0,
+    "deadlocks": 0,
+    "min_coins": 22,
+    "max_coins": 48,
+    "mean_coins": 38.76,
+    "invalid_attempts_checked": 202130,
+    "invalid_move_deductions": 0,
+    "max_level_distribution": {
+      "lv1": 0,
+      "lv2": 0,
+      "lv3": 0,
+      "lv4": 0,
+      "lv5": 324,
+      "lv6": 7154,
+      "lv7": 2522,
+      "lv8": 0,
+      "lv9": 0
+    }
+  },
+  "checks": {
+    "cross_language_js_py_parity": true,
+    "n_runs_at_least_10000": true,
+    "deadlocks_zero": true,
+    "invalid_move_deductions_zero": true,
+    "score_gain_at_least_35_pct": true,
+    "strategy_score_ratio_at_least_1_35": true,
+    "lv7_rate_gain_at_least_15_pp": true,
+    "min_coins_healing_floor": true,
+    "max_coins_safety_cap": true
+  },
+  "all_checks_passed": true,
+  "elapsed_compute_sec": 40.35
+}

@@ -27,6 +27,7 @@
         "pages/hongshi/index",
         "pages/sichuan/index",
         "pages/shanxi/index",
+        "pages/daily_puzzle/index",
         "pages/reversi/index",
         "pages/solitaire/index",
         "pages/color_cards/index"
@@ -38,7 +39,8 @@
       "pages": [
         "pages/shell_post/index",
         "pages/cloud_hop/index",
-        "pages/garden_tea/index"
+        "pages/garden_tea/index",
+        "pages/pastry_link/index"
       ]
     }
   ],
@@ -63,7 +65,7 @@
       },
       {
         "pagePath": "pages/games/index",
-        "text": "9款棋牌",
+        "text": "11款棋牌",
         "iconPath": "assets/tabs/games.png",
         "selectedIconPath": "assets/tabs/games_on.png"
       },

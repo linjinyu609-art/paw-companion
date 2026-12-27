@@ -1,0 +1,76 @@
+{
+  "all_gates_passed": true,
+  "boards_verified": 10000,
+  "cross_language": {
+    "cases": 256,
+    "directLayouts": 256,
+    "ok": true,
+    "scenario_coverage": {
+      "preclick_flags": 256,
+      "restores": 640,
+      "shield_saves": 128,
+      "successful_chords": 1287,
+      "victories": 128,
+      "wake_endings": 128,
+      "wrong_flag_chords": 128,
+      "zero_unflags": 256
+    },
+    "steps": 8411
+  },
+  "daily_hedgehogs": 12,
+  "difficulty_runs": {
+    "12": 5000,
+    "8": 5000
+  },
+  "first_click_3x3_safe_rate": 1.0,
+  "game_id": "paw_meadow_mines",
+  "independent_solver": {
+    "deduction_rounds": 63137,
+    "guess_count": 0,
+    "implementation": "set_constraints_public_observations_only",
+    "rule_round_counts": {
+      "L1": 53247,
+      "L2": 8020,
+      "L3": 1870
+    },
+    "rules": [
+      "L1",
+      "L2",
+      "L3"
+    ],
+    "skilled_shield_saves": 0,
+    "successful_chord_inputs": 114890
+  },
+  "js_python_cross_language_parity": 1.0,
+  "max_coins": 48,
+  "median_duration_sec": 75.4,
+  "min_coins": 15,
+  "n_runs": 10000,
+  "neighbor_number_accuracy_rate": 1.0,
+  "no_guess_logic_solvable_rate": 1.0,
+  "per_difficulty": {
+    "12": {
+      "n_runs": 5000,
+      "random_mean_score": 306.78,
+      "skilled_mean_score": 900.0
+    },
+    "8": {
+      "n_runs": 5000,
+      "random_mean_score": 440.53,
+      "skilled_mean_score": 940.0
+    }
+  },
+  "random_mean_score": 373.66,
+  "random_win_rate": 0.0017,
+  "reproducibility_sample_count": 500,
+  "same_seed_reproducibility_rate": 1.0,
+  "skilled_mean_score": 920,
+  "skilled_random_score_ratio": 2.4621,
+  "skilled_win_rate": 1.0,
+  "timings": {
+    "board_verification_and_monte_carlo_sec": 9.16,
+    "cross_language_verification_sec": 1.03,
+    "total_sec": 10.22
+  },
+  "title": "萌爪草甸·扫雷寻花"
+}
