@@ -1,0 +1,80 @@
+{
+  "assignment_id": "PAW-MG-217",
+  "cross_language_checks": [
+    "library",
+    "all-step candidate masks",
+    "ordered logical hints",
+    "conflict correction",
+    "peer note cleanup",
+    "note mode",
+    "complete history undo",
+    "reset",
+    "save restoration",
+    "damaged save rejection",
+    "completion",
+    "rewards",
+    "daily selection"
+  ],
+  "cross_language_puzzles_checked": 640,
+  "daily_14day_unique_count": 14,
+  "daily_windows_checked": 387,
+  "duration_model": {
+    "initial_read_sec": 20,
+    "measured_human_timing": false,
+    "per_placement_sec": 6,
+    "scope": "completed logical-policy 6x6_easy games"
+  },
+  "exact_counter_limit": 2,
+  "exact_solution_count_histogram": {
+    "1": 640
+  },
+  "game_id": "paw_study_sudoku",
+  "js_python_cross_language_parity": 1.0,
+  "logical_single_policy": {
+    "execution": "replay independently audited deterministic single-only traces",
+    "win_rate": 1.0,
+    "wins": 10000
+  },
+  "logical_step_counts": {
+    "hidden_single_box": 325,
+    "naked_single": 19435
+  },
+  "max_coins": 48,
+  "median_duration_sec": 116.0,
+  "min_coins": 14,
+  "n_runs": 10000,
+  "no_guess_naked_hidden_single_rate": 1.0,
+  "paired_strategy_trials": 10000,
+  "passed": true,
+  "random_candidate_policy": {
+    "selection": "uniform empty cell, then uniform legal candidate; no retry",
+    "win_rate": 0.0541,
+    "wins": 541
+  },
+  "random_mean_score": 16.7697,
+  "sampled_tier_counts": {
+    "6x6_easy": 2464,
+    "6x6_standard": 2471,
+    "9x9_classic": 2528,
+    "9x9_quick": 2537
+  },
+  "score_definition": "100 for completed valid board, 5 + 20*progress partial score otherwise",
+  "size_counts": {
+    "6x6": 320,
+    "9x9": 320
+  },
+  "skilled_mean_score": 100.0,
+  "strategy_score_ratio": 5.9631,
+  "tier_counts": {
+    "6x6_easy": 160,
+    "6x6_standard": 160,
+    "9x9_classic": 160,
+    "9x9_quick": 160
+  },
+  "total_policy_rollouts": 20000,
+  "total_puzzles": 640,
+  "unique_puzzles": 640,
+  "unique_solution_rate": 1.0,
+  "valid_givens_rate": 1.0,
+  "wall_clock_sec": 6.4569
+}

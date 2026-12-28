@@ -1036,16 +1036,26 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         if currentPopoverTier == "wide" {
             return "wide"
         }
-        if popoverCurrentlyOpen || capsuleCurrentlyOpen || currentPopoverTier == "compact" || interactiveRects.contains(where: { $0.id == "desk-mini-capsule" || $0.id == "desk-mini-popover" }) {
+        if popoverCurrentlyOpen || capsuleCurrentlyOpen || currentPopoverTier == "compact" || interactiveRects.contains(where: { $0.id == "desk-mini-capsule" || $0.id == "desk-mini-popover" || $0.id == "desk-focus-microbar" || $0.id == "desk-focus-drawer" || $0.id == "desk-care-drawer" || $0.id == "desk-care-bubble" || $0.id == "desk-garden-helper-drawer" || $0.id == "desk-garden-harvest-card" || $0.id == "desk-todo-drawer" || $0.id == "desk-visitor-arrival-card" || $0.id == "desk-quiet-workstation-drawer" || $0.id == "desk-memory-book-drawer" || $0.id == "desk-patchwork-drawer" }) {
             return "compact"
         }
         return "closed"
     }
 
+    private var userDragOffset: NSPoint = .zero
+
     func reanchorToBottomRight() {
         guard let panel = panel else { return }
         let vf = NSScreen.main?.visibleFrame ?? panel.screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let target = Self.computeBottomRightFrame(visibleFrame: vf, tier: activePanelTier())
+        var target = Self.computeBottomRightFrame(visibleFrame: vf, tier: activePanelTier())
+        if abs(userDragOffset.x) > 0.5 || abs(userDragOffset.y) > 0.5 {
+            let minX = vf.minX - target.width + 180
+            let maxX = vf.maxX - 48
+            let minY = vf.minY
+            let maxY = max(vf.minY, vf.maxY - 140)
+            target.origin.x = min(max(target.origin.x + userDragOffset.x, minX), maxX)
+            target.origin.y = min(max(target.origin.y + userDragOffset.y, minY), maxY)
+        }
         let oldFrame = panel.frame
         if oldFrame != target {
             // Shift bottom-right anchored interactiveRects immediately so zero clicks drop during WebKit resize layout!
@@ -1079,7 +1089,21 @@ final class PawCompanionController: NSObject, NSApplicationDelegate, WKNavigatio
         guard message.name == "pawNativeBridge",
               let dict = message.body as? [String: Any] else { return }
         if let act = dict["action"] as? String {
-            if act == "openFullNest" {
+            if act == "quitApp" {
+                NSApplication.shared.terminate(nil)
+                return
+            } else if act == "moveWindowBy" {
+                let dx = (dict["dx"] as? NSNumber)?.doubleValue ?? 0.0
+                let dy = (dict["dy"] as? NSNumber)?.doubleValue ?? 0.0
+                userDragOffset.x += CGFloat(dx)
+                userDragOffset.y -= CGFloat(dy)
+                reanchorToBottomRight()
+                return
+            } else if act == "resetWindowCorner" {
+                userDragOffset = .zero
+                reanchorToBottomRight()
+                return
+            } else if act == "openFullNest" {
                 actionOpenFullNestInBrowser()
                 return
             } else if act == "openExternalPath", let rawRel = dict["path"] as? String {

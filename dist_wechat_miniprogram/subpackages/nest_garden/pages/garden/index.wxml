@@ -3,6 +3,22 @@
     <text style="font-size:25rpx;font-weight:800;color:#bbf7d0;">🏡 上半区点花圃种花收获 · 下半区点荷塘抛竿垂钓</text>
     <view class="pill">🪙 {{coins}}</view>
   </view>
+  <view wx:if="{{ghPending}}" class="card" style="border-color:rgba(246,223,169,0.72);">
+    <view style="font-size:25rpx;font-weight:800;color:#a7f3d0;">🌱 小帮手归来收获小报（0枯萎）</view>
+    <view style="font-size:22rpx;color:#f8fafc;margin-top:6rpx;">{{ghPending.line}} (+{{ghPending.coinsGain}}🪙)</view>
+    <view class="btn-rose" style="margin-top:10rpx;padding:10rpx 18rpx;font-size:23rpx;" bindtap="onClaimGh">🧺 一键收入花篮与手账</view>
+  </view>
+  <view class="card" style="border-color:rgba(134,239,172,0.45);">
+    <view class="row-between">
+      <text style="font-size:24rpx;font-weight:800;color:#a7f3d0;">🌱 离线花园小帮手（24h封顶·永不枯萎）</text>
+      <text wx:if="{{ghEnabled}}" class="pill" bindtap="onPauseGh">暂停</text>
+    </view>
+    <view style="display:grid;grid-template-columns:repeat(3,1fr);gap:10rpx;margin-top:10rpx;">
+      <view class="btn-soft" style="{{ghHelperId === 'whale' && ghEnabled ? 'border-color:#34d399;color:#a7f3d0;' : ''}}" data-id="whale" bindtap="onAssignGh">🐳汐汐</view>
+      <view class="btn-soft" style="{{ghHelperId === 'cat' && ghEnabled ? 'border-color:#34d399;color:#a7f3d0;' : ''}}" data-id="cat" bindtap="onAssignGh">🐱奶橘</view>
+      <view class="btn-soft" style="{{ghHelperId === 'fox' && ghEnabled ? 'border-color:#34d399;color:#a7f3d0;' : ''}}" data-id="fox" bindtap="onAssignGh">🦊雪团</view>
+    </view>
+  </view>
   <view class="card" style="padding:12rpx;">
     <canvas type="2d" id="gardenCanvas" style="width:100%;height:740rpx;display:block;border-radius:18rpx;" bindtouchstart="onCanvasTouch"></canvas>
   </view>

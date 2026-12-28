@@ -1,9 +1,81 @@
 <view class="safe-page">
+  <view class="card" style="border-color:rgba(246,223,169,0.58);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#fce7f3;">💌 老友记忆簿（{{memoryStats.totalEntries}}条 · 星标{{memoryStats.starredCount}} · 0读待办）</text>
+      <view wx:if="{{memoryStats.totalEntries > 0}}" class="pill" bindtap="onClearMemories">清空</view>
+    </view>
+    <view wx:if="{{memoryStats.todayWhisper}}" style="font-size:21rpx;color:#fdf2f8;margin-top:8rpx;">{{memoryStats.todayWhisper.text}}</view>
+    <view wx:else style="font-size:20rpx;color:#cbd5e1;margin-top:6rpx;">180日真实共同经历留存 · 14日防重 · 专注期0打扰</view>
+  </view>
+
+  <view class="card" style="border-color:rgba(253,230,138,0.62);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#fef3c7;">🧵 四季拼布共创手账（{{patchworkStats.unlockedCount}}/{{patchworkStats.swatchesTotal}}布片 · {{patchworkStats.templatesTotal}}底稿）</text>
+      <view class="pill">作品 {{patchworkStats.savedWorksCount}}</view>
+    </view>
+    <view style="font-size:20rpx;color:#cbd5e1;margin-top:6rpx;">小程序 {{nativeCount}} 款原生游戏完局即获布片 + 5 类日常陪伴共创 · 挂入小窝与永久手账溯源</view>
+  </view>
+
+  <view class="card" style="border-color:rgba(246,223,169,0.58);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#fef3c7;">💌 喵爪治愈日结卡（近 {{todoStats.archive7d.length}} 日归档）</text>
+      <view class="pill">✦ {{todoStats.liveCard.stampTitle}}</view>
+    </view>
+    <view style="font-size:21rpx;color:#e2e8f0;margin-top:8rpx;">
+      今日三件事 {{todoStats.liveCard.todosDone}}/{{todoStats.liveCard.todosTotal}} · 专注 {{todoStats.liveCard.focusMinutes}}m · 轻关怀 {{todoStats.liveCard.careTotal}}次 · 花园 {{todoStats.liveCard.gardenFlowers}}花 · 棋牌 {{todoStats.liveCard.gamesPlayed}}局
+    </view>
+    <view style="font-size:21rpx;color:#fde68a;margin-top:6rpx;">{{todoStats.liveCard.quote}}</view>
+  </view>
+
+  <view class="card" style="border-color:rgba(134,222,193,0.5);">
+    <view class="row-between">
+      <text style="font-size:26rpx;font-weight:800;color:#a7f3d0;">⏱ 今日专注记录 · {{focusStats.badge}}</text>
+      <view class="pill">本周 {{focusStats.weekMinutes}}/{{focusStats.nextTarget}}m</view>
+    </view>
+    <view style="font-size:22rpx;color:#e2e8f0;margin-top:8rpx;">
+      今日完成 {{focusStats.todaySessions}} 次 · 累计 {{focusStats.todayMinutes}} 分钟（总计 {{focusStats.totalSessions}} 次 / {{focusStats.totalMinutes}} 分钟）
+    </view>
+  </view>
+
+  <view class="card" style="border-color:rgba(125,211,252,0.45);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#bae6fd;">💧 今日喝水·护眼·舒展轻记录</text>
+      <view class="pill">{{careStats.anyEnabled ? '温和守护中' : '默认未开启'}}</view>
+    </view>
+    <view style="font-size:22rpx;color:#e2e8f0;margin-top:8rpx;">
+      💧喝水 {{careStats.todayCounts.water}} 次 · 🌿护眼 {{careStats.todayCounts.eyes}} 次 · 🧘舒展 {{careStats.todayCounts.stretch}} 次（零焦虑·0扣分）
+    </view>
+  </view>
+
+  <view class="card" style="border-color:rgba(134,239,172,0.48);">
+    <view class="row-between">
+      <text style="font-size:25rpx;font-weight:800;color:#a7f3d0;">🌱 离线花园小帮手收获记录</text>
+      <view class="pill">{{ghStats.enabled ? ghStats.helperId + '看护中' : '未指派'}}</view>
+    </view>
+    <view style="font-size:22rpx;color:#e2e8f0;margin-top:8rpx;">
+      累计收获 {{ghStats.totalFlowersHarvested}} 朵水彩鲜花 · +{{ghStats.totalCoinsHarvested}} 萌爪币（24h封顶·永不枯萎）
+    </view>
+  </view>
+
   <view class="card">
-    <view class="tab-bar-3">
-      <view class="t-btn {{tab === 'stickers' ? 'on' : ''}}" data-tab="stickers" bindtap="onTab">🏷️ 贴纸 ({{stCount}}/14)</view>
+    <view class="tab-bar-4">
+      <view class="t-btn {{tab === 'visitors' ? 'on' : ''}}" data-tab="visitors" bindtap="onTab">🐾 访客 ({{visCount}}/6)</view>
+      <view class="t-btn {{tab === 'stickers' ? 'on' : ''}}" data-tab="stickers" bindtap="onTab">🏷️ 贴纸 ({{stCount}}/{{stTotal}})</view>
       <view class="t-btn {{tab === 'flowers' ? 'on' : ''}}" data-tab="flowers" bindtap="onTab">🌸 花语 ({{flCount}}/6)</view>
       <view class="t-btn {{tab === 'fish' ? 'on' : ''}}" data-tab="fish" bindtap="onTab">🐠 鱼种 ({{fiCount}}/8)</view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'visitors'}}">
+    <view wx:for="{{visitors}}" wx:key="id" class="card" style="display:flex;gap:16rpx;align-items:center;">
+      <image src="{{item.sprite}}" mode="aspectFit" style="width:92rpx;height:92rpx;flex-shrink:0;{{item.got ? '' : 'opacity:0.35;'}}" />
+      <view style="flex:1;min-width:0;">
+        <view class="row-between">
+          <text style="font-size:25rpx;font-weight:800;color:{{item.got ? '#fef3c7' : '#cbd5e1'}};">{{item.got ? '🐾 ' + item.name : '❓ 神秘访客 · ' + item.title}}</text>
+          <text class="pill">{{item.got || '待寻访'}}</text>
+        </view>
+        <view style="font-size:21rpx;color:#bae6fd;margin-top:6rpx;">{{item.got ? item.bio : '📜 线索：' + item.clue}}</view>
+      </view>
     </view>
   </view>
 

@@ -1,0 +1,58 @@
+{
+  "game_id": "paw_pixel_nonogram",
+  "dispatch_id": "PAW-MG-218",
+  "passed": true,
+  "seed": 21820261222,
+  "generation_attempts": {
+    "5": 247,
+    "8": 246,
+    "10": 180
+  },
+  "generation_elapsed_sec": 0.062,
+  "node_elapsed_sec": 0.561,
+  "wall_clock_sec": 0.699,
+  "bank_sha256": "602c8abeb36cf96f8f4debe7317d41abc14322b2ed5a832ea502370cd637e9fc",
+  "total_puzzles": 330,
+  "tier_counts": {
+    "5x5": 110,
+    "8x8": 110,
+    "10x10": 110
+  },
+  "distinct_bitmaps": 330,
+  "clue_accuracy_rate": 1.0,
+  "unique_solution_rate": 1.0,
+  "pattern_reconstruction_rate": 1.0,
+  "no_guess_5x5_rate": 1.0,
+  "no_guess_8x8_rate": 1.0,
+  "no_guess_10x10_rate": 1.0,
+  "verification_elapsed_sec": 0.074,
+  "maximum_puzzle_verification_sec": 0.000556,
+  "js_python_cross_language_parity": 1,
+  "cross_language_assertion_cases": 5200,
+  "hint_trace_puzzles": 30,
+  "logical_plan_puzzles": 330,
+  "daily_14_days_unique": true,
+  "daily_90_days_unique": true,
+  "daily_110_days_unique": true,
+  "undo_restore_passed": true,
+  "malformed_save_tests_passed": true,
+  "n_runs": 10000,
+  "min_coins": 14,
+  "max_coins": 50,
+  "random_mean_score": 14,
+  "skilled_mean_score": 40.392,
+  "skilled_random_ratio": 2.8851,
+  "median_duration_sec": 72.92,
+  "policies": {
+    "random_policy": {
+      "runs": 5000,
+      "total": 70000,
+      "wins": 0
+    },
+    "skilled_policy": {
+      "runs": 5000,
+      "total": 201960,
+      "wins": 5000
+    }
+  }
+}

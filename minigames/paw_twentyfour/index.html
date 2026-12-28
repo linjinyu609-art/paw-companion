@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#fff3e2" />
+<title>萌爪算数屋·二十四点 — 喵爪桌伴</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --ink: #4a2f24;
+    --ink-soft: #6f4f3d;
+    --ink-faint: #75533f;
+    --paper: #fff7ea;
+    --paper-2: #ffeedd;
+    --cream: #fffdf8;
+    --card: #fffaf2;
+    --peach: #e8845c;
+    --peach-deep: #8c3f24;
+    --peach-line: #f2c4a3;
+    --matcha: #8fae6f;
+    --matcha-deep: #405f2d;
+    --matcha-line: #cfe0b8;
+    --bamboo: #5d8a76;
+    --bamboo-deep: #315f4d;
+    --bamboo-line: #c5ddd2;
+    --berry: #9a4a62;
+    --berry-line: #ecc4cf;
+    --gold: #8a6224;
+    --butter: #f6d48a;
+    --shadow-soft: 0 4px 12px rgba(150, 95, 58, 0.12);
+    --shadow-card: 0 7px 16px rgba(150, 95, 58, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+    --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-num: "Arial Rounded MT Bold", "Arial Rounded MT", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #fbefdf; color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+  }
+  button { font-family: inherit; }
+  button:focus-visible { outline: 2.5px solid var(--peach); outline-offset: 2px; }
+
+  .app {
+    position: relative; width: 100%; height: 100%; max-height: 100dvh; overflow: hidden;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 11px 16px 9px;
+    background:
+      radial-gradient(115% 85% at 88% -8%, #ffe4c8 0%, rgba(255, 228, 200, 0) 56%),
+      radial-gradient(105% 88% at -6% 106%, #e9f2da 0%, rgba(233, 242, 218, 0) 55%),
+      linear-gradient(165deg, #fffaf1 0%, #fff3e3 48%, #ffeedb 100%);
+  }
+  .app::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='%23b9795a'%3E%3Cellipse cx='42' cy='50' rx='11' ry='9'/%3E%3Ccircle cx='29' cy='37' r='4.6'/%3E%3Ccircle cx='37.5' cy='30' r='4.6'/%3E%3Ccircle cx='46.5' cy='30' r='4.6'/%3E%3Ccircle cx='55' cy='37' r='4.6'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 84px 84px; opacity: 0.055;
+  }
+  .app::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image: radial-gradient(rgba(164, 112, 74, 0.16) 0.7px, transparent 0.9px);
+    background-size: 7px 7px; opacity: 0.35;
+  }
+  .app > * { position: relative; z-index: 1; }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; min-height: 44px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .avatar-wrap {
+    width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; overflow: hidden;
+    border: 2px solid #f1c9a8; background: linear-gradient(145deg, #fff8ec, #ffe3c9);
+    box-shadow: 0 3px 8px rgba(160, 100, 60, 0.18);
+  }
+  .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .brand-text { min-width: 0; }
+  .brand-title { display: flex; align-items: center; gap: 5px; line-height: 1.08; white-space: nowrap; }
+  .brand-name { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; color: #54372a; }
+  .brand-sub {
+    font-size: 12px; font-weight: 800; color: var(--peach-deep);
+    background: #fff0e2; border: 1px solid #f4cdb0; border-radius: 999px; padding: 2px 7px;
+  }
+  .brand-tag {
+    font-size: 10.5px; font-weight: 600; color: var(--ink-soft); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px;
+  }
+  .hud { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 9px;
+    border-radius: 999px; background: rgba(255, 253, 247, 0.9); border: 1.5px solid #f3d9bf;
+    box-shadow: 0 2px 5px rgba(160, 100, 60, 0.10); color: #5a3b2c; font-weight: 700; font-size: 12.5px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .pill-ico { font-size: 12px; line-height: 1; }
+  .icon-btn {
+    width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; cursor: pointer;
+    border: 1.5px solid #f3d9bf; background: rgba(255, 253, 247, 0.92); font-size: 17px;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 5px rgba(160, 100, 60, 0.10); transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .icon-btn:hover { background: #fff3e4; }
+  .icon-btn:active { transform: scale(0.94); }
+
+  /* ---------- 档位切换 ---------- */
+  .tier-tabs {
+    flex: 0 0 auto; display: flex; gap: 6px; padding: 3px;
+    background: rgba(255, 251, 243, 0.82); border: 1.5px solid #f3dcc4; border-radius: 17px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .tier-btn {
+    flex: 1 1 0; min-height: 44px; height: 44px; border: none; border-radius: 13px; cursor: pointer;
+    background: transparent; color: #785a48; font-weight: 700; font-size: 12.5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    white-space: nowrap; padding: 0 4px; transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .tier-btn .tier-emoji { font-size: 13px; }
+  .tier-btn:hover { background: rgba(255, 244, 232, 0.8); }
+  .tier-btn.active[data-tier="starter"] {
+    background: linear-gradient(135deg, #e7f1d6, #f8fced); color: var(--matcha-deep);
+    box-shadow: inset 0 0 0 1.5px #a9c68a, 0 5px 12px rgba(120, 150, 86, 0.22);
+  }
+  .tier-btn.active[data-tier="advanced"] {
+    background: linear-gradient(135deg, #ffe6d2, #fff5e8); color: var(--peach-deep);
+    box-shadow: inset 0 0 0 1.5px #f0b48b, 0 5px 12px rgba(205, 125, 78, 0.22);
+  }
+  .tier-btn.active[data-tier="clever"] {
+    background: linear-gradient(135deg, #dcebe3, #f2f9f5); color: var(--bamboo-deep);
+    box-shadow: inset 0 0 0 1.5px #a3c8b8, 0 5px 12px rgba(84, 135, 112, 0.22);
+  }
+
+  /* ---------- 主舞台 ---------- */
+  .stage {
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px;
+  }
+  .speech {
+    align-self: stretch; width: 100%; max-width: 528px; margin: 0 auto; min-height: 44px;
+    display: flex; align-items: center; gap: 7px; padding: 6px 13px 6px 8px;
+    background: rgba(255, 253, 248, 0.94); border: 1.5px solid #f3ddc8; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(160, 105, 66, 0.10); transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .speech[data-tone="hint"] { background: #fff8e8; border-color: #f0d18f; box-shadow: 0 4px 14px rgba(190, 150, 60, 0.16); }
+  .speech[data-tone="warn"] { background: #fff2ec; border-color: #f2c0a8; }
+  .speech[data-tone="win"] { background: #fff7e4; border-color: #efc98c; }
+  .speech-avatar {
+    width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; overflow: hidden;
+    border: 1.5px solid #f0cdb0; background: #fff2e0;
+  }
+  .speech-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .speech-text { font-size: 12.5px; font-weight: 600; line-height: 1.36; color: #573a2b; }
+  .speech-tail { display: none; }
+
+  .board-row {
+    flex: 0 0 auto; width: 100%; display: flex; align-items: center; justify-content: center;
+    gap: 8px; min-height: 96px;
+  }
+  .cards { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .card {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-radius: 20px; border: 2px solid #f0d2b8; cursor: pointer; padding: 4px 3px 2px;
+    background: linear-gradient(165deg, #fffefd 0%, #fff8ee 100%);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    min-width: 44px; min-height: 44px; overflow: visible; color: var(--ink);
+  }
+  .card::before {
+    content: ""; position: absolute; top: 0; left: 16%; right: 16%; height: 4px; border-radius: 0 0 6px 6px;
+    background: #f4b78f; opacity: 0.9;
+  }
+  .card[data-slot="0"]::before { background: #f2b58c; }
+  .card[data-slot="1"]::before { background: #b9d29b; }
+  .card[data-slot="2"]::before { background: #f3d48d; }
+  .card[data-slot="3"]::before { background: #a9cdbd; }
+  .card[data-slot="merged"]::before { background: linear-gradient(90deg, #f3c07a, #efd28a); }
+  .card::after {
+    content: "🐾"; position: absolute; right: 7px; bottom: 5px; font-size: 10px; opacity: 0.18; pointer-events: none;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(150, 95, 58, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.92); }
+  .card:active { transform: translateY(0) scale(0.975); }
+  .cards[data-count="4"] .card { width: 74px; height: 96px; }
+  .cards[data-count="3"] .card { width: 88px; height: 96px; }
+  .cards[data-count="2"] .card { width: 108px; height: 100px; }
+  .cards[data-count="1"] .card { width: 132px; height: 106px; }
+  .card-value {
+    font-family: var(--font-num); font-weight: 900; font-size: 36px; line-height: 1; color: #492d21;
+    letter-spacing: -0.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card-value.fraction { font-size: 25px; letter-spacing: -0.8px; }
+  .cards[data-count="1"] .card-value { font-size: 42px; }
+  .cards[data-count="2"] .card-value { font-size: 38px; }
+  .card-formula {
+    margin-top: 5px; font-size: 9px; font-weight: 700; color: var(--ink-faint);
+    max-width: 94%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2;
+  }
+  .card.selected {
+    transform: translateY(-5px); border-color: var(--peach);
+    box-shadow: 0 0 0 3px rgba(232, 132, 92, 0.24), 0 12px 22px rgba(160, 95, 58, 0.24);
+  }
+  .card.selected:hover { transform: translateY(-5px); }
+  .card-order {
+    position: absolute; top: -8px; left: -6px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fffdf8; border: 1.6px solid #eaa27a; color: #a34524; font-size: 11px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(160, 100, 60, 0.22);
+    z-index: 2;
+  }
+  .card.hint-left, .card.hint-right {
+    border-color: #e8b25f; box-shadow: 0 0 0 3px rgba(246, 212, 138, 0.55), 0 9px 18px rgba(190, 140, 60, 0.22);
+    animation: hintPulse 1.15s ease-in-out infinite;
+  }
+  .hint-tag {
+    position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+    background: #fff3d6; border: 1.6px solid #e8b25f; color: #7a561f; font-size: 10px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; z-index: 2;
+    box-shadow: 0 2px 5px rgba(160, 120, 50, 0.2);
+  }
+  .card.merge-new { animation: cardPop 0.34s cubic-bezier(0.2, 1.4, 0.4, 1); }
+  .card.card-win {
+    border-color: #e7ae58;
+    box-shadow: 0 0 0 4px rgba(246, 212, 138, 0.45), 0 14px 28px rgba(190, 130, 60, 0.26);
+    animation: winBreath 1.5s ease-in-out infinite;
+  }
+  .equals {
+    flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 46px; height: 56px; border-radius: 14px; border: 1.8px dashed #e0b590;
+    background: rgba(255, 247, 236, 0.86); line-height: 1.02; margin-left: 2px;
+  }
+  .equals-sign { font-size: 15px; font-weight: 800; color: #94705a; }
+  .equals-target { font-family: var(--font-num); font-size: 22px; font-weight: 900; color: #a34524; }
+
+  .ops { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .op-btn {
+    width: 72px; height: 52px; border-radius: 16px; cursor: pointer; font-size: 27px; font-weight: 800;
+    border: 2px solid #f0d2b8; background: linear-gradient(165deg, #fffefc, #fff6ea); color: #5a3a2a;
+    box-shadow: 0 5px 12px rgba(150, 95, 58, 0.13), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+    display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-num);
+    transition: transform 0.12s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    min-width: 44px; min-height: 44px; line-height: 1;
+  }
+  .op-btn[data-op="+"] { color: var(--matcha-deep); border-color: var(--matcha-line); }
+  .op-btn[data-op="-"] { color: #8f4423; border-color: #f2c9aa; }
+  .op-btn[data-op="*"] { color: var(--bamboo-deep); border-color: var(--bamboo-line); }
+  .op-btn[data-op="/"] { color: var(--berry); border-color: var(--berry-line); }
+  .op-btn:hover { transform: translateY(-2px); box-shadow: 0 9px 16px rgba(150, 95, 58, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.92); }
+  .op-btn:active { transform: translateY(1px) scale(0.97); }
+  .op-btn.ready {
+    border-color: #e9a276; box-shadow: 0 0 0 3px rgba(232, 132, 92, 0.18), 0 7px 15px rgba(150, 95, 58, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  }
+  .op-btn.hint-op { animation: hintPulse 1.15s ease-in-out infinite; border-color: #e8b25f; box-shadow: 0 0 0 3px rgba(246, 212, 138, 0.5), 0 7px 15px rgba(170, 120, 50, 0.2); }
+  .ops.shake { animation: softShake 0.28s ease; }
+
+  .actions { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: nowrap; }
+  .act-btn {
+    min-width: 56px; min-height: 44px; height: 44px; padding: 0 10px; border-radius: 14px; cursor: pointer;
+    border: 1.8px solid #efd5bd; background: rgba(255, 253, 248, 0.94); color: #5a3d2d;
+    font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    white-space: nowrap; box-shadow: 0 3px 8px rgba(150, 95, 58, 0.10);
+    transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  }
+  .act-btn:hover:not(:disabled) { background: #fff8ee; transform: translateY(-1px); box-shadow: 0 5px 11px rgba(150, 95, 58, 0.14); }
+  .act-btn:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+  .act-btn:disabled { opacity: 0.42; cursor: default; box-shadow: none; }
+  .act-btn.primary {
+    background: linear-gradient(135deg, #ffe2cb, #ffd0ae); border-color: #eda77d; color: #8a3a1d;
+    box-shadow: 0 4px 10px rgba(210, 125, 76, 0.24);
+  }
+  .act-btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #ffe9d6, #ffd8ba); }
+  .act-btn.hint-pulse { animation: hintBtnPulse 1.1s ease-in-out infinite; }
+
+  .footnote {
+    flex: 0 0 auto; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--ink-faint);
+    letter-spacing: 0.2px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mobile-hero { display: none; }
+
+  /* ---------- 装饰（宽视口显示，窄视口隐藏） ---------- */
+  .decor { position: absolute; z-index: 0; pointer-events: none; opacity: 0.72; filter: drop-shadow(0 4px 6px rgba(140, 90, 50, 0.14)); }
+  .decor img { width: 100%; height: auto; display: block; }
+  .decor-left { left: -2px; bottom: 42px; width: 58px; transform: rotate(-8deg); }
+  .decor-right { right: -4px; bottom: 40px; width: 62px; transform: rotate(7deg); }
+
+  /* ---------- 胜利弹窗 ---------- */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+    padding: 12px; background: rgba(70, 44, 30, 0.36); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+  }
+  .modal-mask.show { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    position: relative; width: min(372px, 94vw); max-height: calc(100dvh - 18px); overflow: auto;
+    padding: 14px 18px 13px; text-align: center; border-radius: 24px; border: 2px solid #f3cba9;
+    background: linear-gradient(172deg, #fffdf8 0%, #fff5e6 62%, #ffeedb 100%);
+    box-shadow: 0 22px 52px rgba(80, 45, 25, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    transform: translateY(14px) scale(0.94); transition: transform 0.26s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  .modal-mask.show .modal-card { transform: none; }
+  .modal-paw {
+    position: absolute; top: 10px; right: 14px; font-size: 16px; opacity: 0.35; transform: rotate(14deg);
+  }
+  .modal-sticker {
+    width: 62px; height: 62px; margin: 0 auto 4px; border-radius: 50%; overflow: hidden;
+    border: 2px solid #f4d2b4; background: #fff6e9; box-shadow: 0 6px 14px rgba(160, 100, 60, 0.2);
+  }
+  .modal-sticker img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-title { margin: 2px 0 3px; font-size: 21px; font-weight: 800; color: #6f3520; letter-spacing: 0.5px; }
+  .modal-sub { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.4; }
+  .modal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 8px; }
+  .stat {
+    background: rgba(255, 252, 245, 0.92); border: 1.5px solid #f5deca; border-radius: 13px;
+    padding: 6px 4px; display: flex; flex-direction: column; gap: 2px; align-items: center;
+  }
+  .stat-k { font-size: 10px; font-weight: 700; color: var(--ink-faint); }
+  .stat-v { font-size: 12.5px; font-weight: 800; color: #5a3828; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .modal-reward { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 7px; }
+  .reward-chip {
+    display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; border: 1.5px solid transparent;
+  }
+  .reward-chip.coin { background: #fff3d8; border-color: #f0d28e; color: #7a561f; }
+  .reward-chip.fish { background: #eaf3f0; border-color: #bcd9ce; color: #2f5f4f; }
+  .reward-chip.love { background: #fff0ee; border-color: #f3c3bd; color: #9a3f45; }
+  .modal-solution {
+    font-size: 11px; font-weight: 600; color: var(--ink-soft); background: rgba(255, 250, 240, 0.9);
+    border: 1px dashed #e8cbb0; border-radius: 11px; padding: 5px 8px; margin-bottom: 9px;
+    word-break: break-all; line-height: 1.4;
+  }
+  .modal-actions { display: flex; gap: 8px; justify-content: center; }
+  .btn {
+    min-height: 44px; padding: 0 16px; border-radius: 14px; cursor: pointer; font-size: 13px; font-weight: 800;
+    border: 1.8px solid #efd5bd; background: #fffdf8; color: #5a3d2d; display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 0.12s ease, box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 11px rgba(150, 95, 58, 0.14); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: linear-gradient(135deg, #ffd9bd, #ffbd94); border-color: #e89a6b; color: #7e3216; box-shadow: 0 5px 12px rgba(210, 125, 76, 0.28); }
+
+  /* ---------- 彩屑与老板键 ---------- */
+  #confetti-layer { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
+  .confetti {
+    position: absolute; top: -12px; width: 8px; height: 11px; border-radius: 3px; opacity: 0.92;
+    animation: confettiFall 1.45s cubic-bezier(0.25, 0.7, 0.4, 1) forwards;
+  }
+  #boss-overlay {
+    display: none; position: fixed; inset: 0; z-index: 90; background: rgba(48, 32, 23, 0.95); color: #ffe9d2;
+    align-items: flex-end; justify-content: space-between; padding: 14px 20px; font-size: 12.5px; letter-spacing: 0.3px;
+  }
+  #boss-overlay.active { display: flex; }
+  #boss-overlay b { color: #ffd79a; }
+
+  @keyframes cardPop {
+    0% { transform: scale(0.62) rotate(-3deg); opacity: 0.4; }
+    60% { transform: scale(1.08) rotate(1deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); }
+  }
+  @keyframes hintPulse {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(246, 212, 138, 0.42), 0 7px 15px rgba(170, 120, 50, 0.16); }
+    50% { box-shadow: 0 0 0 6px rgba(246, 212, 138, 0.2), 0 9px 18px rgba(170, 120, 50, 0.22); }
+  }
+  @keyframes hintBtnPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(232, 132, 92, 0.36), 0 4px 10px rgba(210, 125, 76, 0.24); }
+    50% { box-shadow: 0 0 0 6px rgba(232, 132, 92, 0.08), 0 6px 12px rgba(210, 125, 76, 0.28); }
+  }
+  @keyframes winBreath {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(246, 212, 138, 0.42), 0 14px 28px rgba(190, 130, 60, 0.24); }
+    50% { box-shadow: 0 0 0 8px rgba(246, 212, 138, 0.2), 0 16px 30px rgba(190, 130, 60, 0.28); }
+  }
+  @keyframes softShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+  @keyframes confettiFall {
+    0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+    12% { opacity: 1; }
+    100% { transform: translate3d(var(--drift, 20px), 104vh, 0) rotate(var(--spin, 420deg)); opacity: 0.9; }
+  }
+
+  /* ---------- 紧凑桌面浮窗 380×420 与窄屏 ---------- */
+  @media (max-width: 480px) {
+    .app { padding: 6px 8px 5px; gap: 5px; }
+    .topbar { gap: 4px; min-height: 44px; }
+    .brand { gap: 7px; }
+    .avatar-wrap { width: 30px; height: 30px; border-width: 1.5px; }
+    .brand-name { font-size: 14.5px; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 10px; padding: 1px 5px; }
+    .brand-tag { display: none; }
+    .hud { gap: 4px; }
+    .pill { height: 26px; padding: 0 6px; font-size: 11px; gap: 3px; border-width: 1.2px; }
+    .pill-ico { font-size: 10.5px; }
+    .icon-btn { font-size: 15px; }
+    .tier-tabs { padding: 2px; gap: 4px; border-radius: 15px; }
+    .tier-btn { height: 44px; min-height: 44px; font-size: 11.5px; border-radius: 12px; gap: 3px; }
+    .tier-btn .tier-emoji { font-size: 11.5px; }
+    .stage { gap: 5px; }
+    .speech { min-height: 40px; padding: 4px 9px 4px 6px; gap: 6px; border-radius: 14px; }
+    .speech-avatar { width: 24px; height: 24px; }
+    .speech-text { font-size: 11.5px; line-height: 1.32; }
+    .board-row { min-height: 84px; gap: 6px; }
+    .cards { gap: 6px; }
+    .card { border-radius: 16px; }
+    .card-value { font-size: 31px; }
+    .card-value.fraction { font-size: 21px; }
+    .cards[data-count="4"] .card { width: 64px; height: 84px; }
+    .cards[data-count="3"] .card { width: 76px; height: 84px; }
+    .cards[data-count="2"] .card { width: 94px; height: 88px; }
+    .cards[data-count="1"] .card { width: 116px; height: 92px; }
+    .cards[data-count="1"] .card-value { font-size: 36px; }
+    .cards[data-count="2"] .card-value { font-size: 33px; }
+    .cards[data-count="2"] .card-value.fraction { font-size: 23px; }
+    .card-formula { font-size: 8px; margin-top: 3px; }
+    .equals { width: 40px; height: 50px; border-radius: 12px; }
+    .equals-target { font-size: 19px; }
+    .equals-sign { font-size: 13px; }
+    .ops { gap: 8px; }
+    .op-btn { width: 62px; height: 48px; font-size: 24px; border-radius: 14px; }
+    .actions { gap: 5px; }
+    .act-btn { min-width: 52px; padding: 0 7px; font-size: 11.5px; border-radius: 12px; gap: 2px; }
+    .footnote { font-size: 9.5px; }
+    .decor { display: none; }
+    .modal-card { padding: 11px 14px 11px; border-radius: 20px; }
+    .modal-sticker { width: 50px; height: 50px; }
+    .modal-title { font-size: 18px; }
+    .modal-sub { font-size: 10.5px; margin-bottom: 6px; }
+    .modal-stats { gap: 5px; margin-bottom: 6px; }
+    .stat { padding: 4px 2px; border-radius: 11px; }
+    .stat-v { font-size: 11.5px; }
+    .reward-chip { font-size: 10.5px; padding: 3px 7px; }
+    .modal-solution { font-size: 10px; padding: 4px 6px; margin-bottom: 7px; }
+    .btn { min-height: 44px; padding: 0 12px; font-size: 12px; }
+  }
+  @media (max-width: 340px) {
+    .brand-sub { display: none; }
+    .act-btn { padding: 0 5px; font-size: 11px; min-width: 46px; }
+    .cards[data-count="4"] .card { width: 58px; height: 80px; }
+  }
+  /* 手机竖屏 390×844：宽度走紧凑、纵向可更舒展 */
+  @media (max-width: 480px) and (min-height: 600px) {
+    .app { padding: 14px 14px 16px; gap: 11px; justify-content: center; }
+    .mobile-hero {
+      display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 2px;
+    }
+    .mobile-hero img { width: 84px; height: 84px; object-fit: contain; display: block; filter: drop-shadow(0 6px 10px rgba(150, 95, 58, 0.18)); }
+    .hero-text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+    .hero-title { font-size: 17px; font-weight: 800; color: #5a3828; letter-spacing: 0.6px; }
+    .hero-sub { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; margin-top: 1px;
+      font-size: 9.5px; font-weight: 700; color: var(--matcha-deep); background: #eaf3db;
+      border: 1px solid #cfe0b8; border-radius: 999px; padding: 1px 7px;
+    }
+    .topbar { min-height: 48px; }
+    .avatar-wrap { width: 34px; height: 34px; }
+    .brand-name { font-size: 16.5px; }
+    .brand-sub { display: none; }
+    .pill { height: 28px; font-size: 12px; padding: 0 8px; }
+    .hud { gap: 4px; }
+    .tier-btn { height: 46px; min-height: 46px; font-size: 13px; }
+    .stage { gap: 11px; flex: 0 0 auto; }
+    .speech { min-height: 48px; padding: 7px 13px 7px 8px; }
+    .speech-avatar { width: 30px; height: 30px; }
+    .speech-text { font-size: 12.5px; }
+    .cards[data-count="4"] .card { width: 74px; height: 102px; }
+    .cards[data-count="3"] .card { width: 88px; height: 102px; }
+    .cards[data-count="2"] .card { width: 108px; height: 104px; }
+    .cards[data-count="1"] .card { width: 132px; height: 108px; }
+    .card-value { font-size: 37px; }
+    .op-btn { width: 70px; height: 54px; font-size: 26px; }
+    .act-btn { height: 46px; min-height: 46px; font-size: 12.5px; }
+    .footnote { font-size: 10.5px; margin-top: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app" data-tier="starter">
+  <div class="mobile-hero" aria-hidden="true">
+    <img src="./assets/twentyfour_cream_house_cover.png" alt="" width="84" height="84" />
+    <div class="hero-text">
+      <span class="hero-title">奶油算数屋 · 二十四点</span>
+      <span class="hero-sub">四张奶油牌，凑出 24 点就赢啦</span>
+      <span class="hero-badge">🐾 纯单机 · 离线可玩</span>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="avatar-wrap"><img id="charAvatar" src="./assets/avatar_cat.png" alt="陪伴伙伴头像" width="40" height="40" /></div>
+      <div class="brand-text">
+        <div class="brand-title">
+          <span class="brand-name">萌爪算数屋</span>
+          <span class="brand-sub">二十四点</span>
+        </div>
+        <div class="brand-tag" id="charPerk">奶橘 · 暖阳陪算，凑出 24 就呼噜~</div>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="pill timer-pill" id="timerPill" title="本局用时"><span class="pill-ico" aria-hidden="true">⏱</span><span id="timerText">00:00</span></div>
+      <div class="pill step-pill" id="stepPill" title="当前合并步数 / 需 3 步"><span class="pill-ico" aria-hidden="true">🐾</span><span id="stepText">0/3</span></div>
+      <div class="pill hint-pill" id="hintPill" title="本局已使用提示次数"><span class="pill-ico" aria-hidden="true">💡</span><span id="hintText">0</span></div>
+      <button type="button" class="icon-btn" id="btnMute" aria-label="切换音效" title="切换音效">🔊</button>
+    </div>
+  </header>
+
+  <nav class="tier-tabs" role="tablist" aria-label="难度档位">
+    <button type="button" class="tier-btn active" data-tier="starter" role="tab" aria-selected="true"><span class="tier-emoji" aria-hidden="true">🌱</span><span>入门·热身</span></button>
+    <button type="button" class="tier-btn" data-tier="advanced" role="tab" aria-selected="false"><span class="tier-emoji" aria-hidden="true">🍑</span><span>进阶·巧思</span></button>
+    <button type="button" class="tier-btn" data-tier="clever" role="tab" aria-selected="false"><span class="tier-emoji" aria-hidden="true">✨</span><span>巧思·妙解</span></button>
+  </nav>
+
+  <section class="stage" id="stage" aria-label="算数屋牌桌">
+    <div class="speech" id="speech" data-tone="idle" role="status" aria-live="polite">
+      <span class="speech-avatar"><img id="speechAvatar" src="./assets/avatar_cat.png" alt="" width="30" height="30" /></span>
+      <span class="speech-text" id="speechText">先点两张数字牌，再点运算符就能合体啦~</span>
+    </div>
+
+    <div class="board-row">
+      <div class="decor decor-left" aria-hidden="true"><img src="./assets/decor_matcha_paw.png" alt="" /></div>
+      <div class="cards" id="cards" data-count="4" role="group" aria-label="数字牌"></div>
+      <div class="equals" id="equals" aria-label="目标 24">
+        <span class="equals-sign" aria-hidden="true">=</span>
+        <span class="equals-target" aria-hidden="true">24</span>
+      </div>
+      <div class="decor decor-right" aria-hidden="true"><img src="./assets/decor_peach_bunny.png" alt="" /></div>
+    </div>
+
+    <div class="ops" id="ops" role="group" aria-label="运算符">
+      <button type="button" class="op-btn" data-op="+" aria-label="加号，第一张牌加第二张牌">＋</button>
+      <button type="button" class="op-btn" data-op="-" aria-label="减号，第一张牌减第二张牌">−</button>
+      <button type="button" class="op-btn" data-op="*" aria-label="乘号，第一张牌乘第二张牌">×</button>
+      <button type="button" class="op-btn" data-op="/" aria-label="除号，第一张牌除以第二张牌">÷</button>
+    </div>
+
+    <div class="actions" id="actions">
+      <button type="button" class="act-btn" id="btnUndo" aria-label="撤销上一步">↩ 撤销</button>
+      <button type="button" class="act-btn" id="btnRedo" aria-label="重做下一步">↪ 重做</button>
+      <button type="button" class="act-btn" id="btnClear" aria-label="清空并恢复四张牌">🧹 清空</button>
+      <button type="button" class="act-btn primary" id="btnHint" aria-label="提示下一步">💡 提示</button>
+      <button type="button" class="act-btn" id="btnNext" aria-label="换一道题">🎲 换题</button>
+    </div>
+  </section>
+
+  <footer class="footnote" id="footnote">第 1 / 36 题 · 规范解 11 种 · 入门档</footer>
+</div>
+
+<div class="modal-mask" id="winModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <span class="modal-paw" aria-hidden="true">🐾</span>
+    <div class="modal-sticker"><img src="./assets/sticker_paw_twentyfour.png" alt="奶油算数屋贴纸" width="62" height="62" /></div>
+    <h2 class="modal-title" id="winTitle">24 点达成！</h2>
+    <p class="modal-sub" id="winSub">奶橘把最暖的掌声送给你~</p>
+    <div class="modal-stats" id="modalStats"></div>
+    <div class="modal-reward" id="modalReward"></div>
+    <div class="modal-solution" id="modalSolution"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btnStay">看看牌面</button>
+      <button type="button" class="btn primary" id="btnNextWin">下一题 →</button>
+    </div>
+  </div>
+</div>
+
+<div id="confetti-layer" aria-hidden="true"></div>
+<div id="boss-overlay">
+  <span>🐾 算数屋已轻轻打烊（静默暂停中）</span>
+  <span>按 <b>Tab</b> 键回来</span>
+</div>
+
+<script type="module">
+  import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+  import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+  import * as Core from "./game_core.mjs";
+  import { PUZZLES, PUZZLES_BY_TIER, BANK_META } from "./puzzles_bank.mjs";
+
+  const STORAGE_KEY = "paw_twentyfour_v1";
+  const STICKER_NAME = "奶油算数屋·二十四点贴纸";
+  const TIER_ORDER = ["starter", "advanced", "clever"];
+
+  const COMPANIONS = {
+    whale: {
+      id: "whale",
+      name: "汐汐",
+      avatar: "./assets/avatar_whale.png",
+      perk: "汐汐 · 海盐水泡思路，慢慢想不着急~",
+      hello: [
+        "潮汐把四张数字牌送到算数屋啦，来凑 24 吧~",
+        "先点两张数字牌，再点运算符就能合体哟~",
+        "凑出 24 之前都可以自由撤销，零压力慢慢算。",
+      ],
+      selectFirst: "第一张选好啦，再点第二张牌做另一个数~",
+      selectTwo: "两张牌选好啦！点 + − × ÷ 合体吧~",
+      merge: "啵~ 合体成功！小水泡又串起一步啦。",
+      undo: "已经平稳退回上一步啦，慢慢看清再落子~",
+      redo: "前进到刚才那一步啦，继续加油~",
+      clear: "四张牌都回到原位啦，我们重新来一遍~",
+      stuck: "最后一张还不是 24 呢，点『撤销』退一步再试试~",
+      hintUndo: "这一组数字凑不到 24 啦，点『撤销』退一步，我陪你重新看~",
+      win: ["哇！水滴石穿，24 点被你算出来啦！", "谢谢你和汐汐一起完成这段安静的水泡算术航行~"],
+    },
+    cat: {
+      id: "cat",
+      name: "奶橘",
+      avatar: "./assets/avatar_cat.png",
+      perk: "奶橘 · 暖阳陪算，凑出 24 就呼噜~",
+      hello: [
+        "喵呜~ 算数屋的奶油牌已经摆好啦，来凑 24 吧！",
+        "先点两张数字牌，再点运算符就能合体啦~",
+        "卡住就按『提示』，奶橘会悄悄提醒下一步哟~",
+      ],
+      selectFirst: "第一张选好啦，再点第二张牌做另一个数~",
+      selectTwo: "两张牌选好啦！点 + − × ÷ 合体吧~",
+      merge: "啪嗒~ 合体成功！奶橘轻轻碰个爪~",
+      undo: "喵~ 小爪印已经收回来啦，不限次数随便撤！",
+      redo: "回到刚才那一步啦，奶橘陪你继续~",
+      clear: "牌面恢复成 4 张啦，我们换条路再试试~",
+      stuck: "最后一张还不是 24 呢，点『撤销』退一步再试试~",
+      hintUndo: "这一步走远啦，点『撤销』退回去，我陪你重新看~",
+      win: ["喵呜！24 点达成，奶橘把最暖的掌声送给你~", "每个数字都找到了最合适的位置，快收下热茶与谢礼吧！"],
+    },
+    fox: {
+      id: "fox",
+      name: "雪团",
+      avatar: "./assets/avatar_fox.png",
+      perk: "雪团 · 极光巧思，分数也能稳稳算~",
+      hello: [
+        "四张牌各用一次，分数中间值也完全合法哟~",
+        "先点两张牌，再点运算符合体，目标精确等于 24。",
+        "遇到硬题别急，提示会帮你找到仍可解的那一步。",
+      ],
+      selectFirst: "第一张就位，再选第二张牌吧~",
+      selectTwo: "两张牌已选好，选一个心仪的运算符~",
+      merge: "落子有据，这一步精确又利落。",
+      undo: "书签退回上一页啦，从容再审视一遍~",
+      redo: "翻回刚才那一页，继续推演~",
+      clear: "牌面已复位成四张，重新排布思路吧~",
+      stuck: "最后一张还没到 24，撤销一步再推演便好~",
+      hintUndo: "当前局面已走远，点『撤销』退回上一页~",
+      win: ["妙算成章！24 点严丝合缝归位，雪团为你喝彩~", "分数与括号都难不倒你，这份巧思值得收下纪念贴纸！"],
+    },
+  };
+
+  const $ = (sel) => document.querySelector(sel);
+  const appEl = $("#app");
+  const cardsEl = $("#cards");
+  const opsEl = $("#ops");
+  const speechEl = $("#speech");
+  const speechTextEl = $("#speechText");
+  const speechAvatarEl = $("#speechAvatar");
+  const charAvatarEl = $("#charAvatar");
+  const charPerkEl = $("#charPerk");
+  const timerTextEl = $("#timerText");
+  const stepTextEl = $("#stepText");
+  const hintTextEl = $("#hintText");
+  const footnoteEl = $("#footnote");
+  const btnMute = $("#btnMute");
+  const btnUndo = $("#btnUndo");
+  const btnRedo = $("#btnRedo");
+  const btnClear = $("#btnClear");
+  const btnHint = $("#btnHint");
+  const btnNext = $("#btnNext");
+  const winModal = $("#winModal");
+  const winSubEl = $("#winSub");
+  const modalStatsEl = $("#modalStats");
+  const modalRewardEl = $("#modalReward");
+  const modalSolutionEl = $("#modalSolution");
+  const btnStay = $("#btnStay");
+  const btnNextWin = $("#btnNextWin");
+  const bossOverlay = $("#boss-overlay");
+  const confettiLayer = $("#confetti-layer");
+
+  const audio = new PawSynthAudio(false);
+  let currentCharId = "cat";
+
+  // ---------- 进度存档（只存本游戏自己的小数据，不读取任何隐私） ----------
+  function defaultProgress() {
+    return { solvedIds: [], bestScore: 0, stickerUnlocked: false, lastTier: "starter" };
+  }
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultProgress();
+      const parsed = JSON.parse(raw);
+      return {
+        solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds.filter((x) => typeof x === "string") : [],
+        bestScore: Math.max(0, Math.round(Number(parsed.bestScore) || 0)),
+        stickerUnlocked: Boolean(parsed.stickerUnlocked),
+        lastTier: TIER_ORDER.includes(parsed.lastTier) ? parsed.lastTier : "starter",
+      };
+    } catch (_err) {
+      return defaultProgress();
+    }
+  }
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (_err) {}
+  }
+  let progress = loadProgress();
+
+  const bridge = createPawBridge({
+    gameId: "paw_twentyfour",
+    version: "1.0.0",
+    title: "萌爪算数屋·二十四点",
+    defaultCharId: "cat",
+    onInit(bridgeState, profile) {
+      applyChar(profile && profile.id);
+      audio.setMuted(Boolean(bridgeState && bridgeState.muted));
+      updateMuteButton();
+    },
+    onMuteChange(muted) {
+      audio.setMuted(Boolean(muted));
+      updateMuteButton();
+    },
+    onBossToggle(hidden) {
+      const t0 = performance.now();
+      bossOverlay.classList.toggle("active", Boolean(hidden));
+      recordSample(bossCollapseSamplesMs, performance.now() - t0);
+    },
+  });
+
+  // ---------- 运行时状态 ----------
+  let tier = TIER_ORDER.includes(progress.lastTier) ? progress.lastTier : "starter";
+  let tierIndex = { starter: 0, advanced: 0, clever: 0 };
+  let puzzle = null;
+  let state = null;
+  let selection = [];
+  let hintHighlight = null;
+  let hintBtnPulse = false;
+  let elapsedMs = 0;
+  let roundSettled = false;
+  let lastResult = null;
+  let lastError = null;
+  let winModalOpen = false;
+  let winTimer = 0;
+  let lastTimerText = "";
+  let puzzleLoads = 0;
+  let confettiTimer = 0;
+  let speech = { text: "", tone: "idle" };
+  const inputFeedbackSamplesMs = [];
+  const hintComputeSamplesMs = [];
+  const bossCollapseSamplesMs = [];
+
+  function recordSample(arr, value) {
+    arr.push(Number(Number(value).toFixed(3)));
+    if (arr.length > 400) arr.shift();
+  }
+  function comp() {
+    return COMPANIONS[currentCharId] || COMPANIONS.cat;
+  }
+  function applyChar(charId) {
+    if (!COMPANIONS[charId]) return;
+    currentCharId = charId;
+    const profile = comp();
+    charAvatarEl.src = profile.avatar;
+    speechAvatarEl.src = profile.avatar;
+    charPerkEl.textContent = profile.perk;
+  }
+  function updateMuteButton() {
+    const muted = Boolean(bridge.getState().muted);
+    btnMute.textContent = muted ? "🔇" : "🔊";
+    btnMute.setAttribute("aria-label", muted ? "已静音，点击开启音效" : "音效开启，点击静音");
+    btnMute.title = muted ? "已静音 · 点击开启" : "音效开启 · 点击静音";
+  }
+  function showMessage(text, tone = "idle") {
+    speech = { text: String(text), tone };
+    speechTextEl.textContent = speech.text;
+    speechTextEl.title = speech.text;
+    speechEl.dataset.tone = tone;
+  }
+  function firstUnsolvedIndex(tierName) {
+    const list = PUZZLES_BY_TIER[tierName];
+    const solved = new Set(progress.solvedIds);
+    for (let i = 0; i < list.length; i += 1) {
+      if (!solved.has(list[i].id)) return i;
+    }
+    return 0;
+  }
+  function nextIndexForTier(tierName, fromIndex) {
+    const list = PUZZLES_BY_TIER[tierName];
+    const solved = new Set(progress.solvedIds);
+    for (let step = 1; step <= list.length; step += 1) {
+      const idx = (fromIndex + step) % list.length;
+      if (!solved.has(list[idx].id)) return idx;
+    }
+    return (fromIndex + 1) % list.length;
+  }
+
+  // ---------- 渲染 ----------
+  function updateTimer() {
+    const txt = Core.formatElapsed(elapsedMs / 1000);
+    if (txt !== lastTimerText) {
+      lastTimerText = txt;
+      timerTextEl.textContent = txt;
+    }
+  }
+  function updateHud() {
+    if (!state) return;
+    stepTextEl.textContent = `${state.steps}/3`;
+    hintTextEl.textContent = String(state.hintsUsed);
+    timerTextEl.textContent = Core.formatElapsed(elapsedMs / 1000);
+    lastTimerText = timerTextEl.textContent;
+  }
+  function updateOpsState() {
+    const ready = selection.length === 2 && state && state.status === "playing" && !roundSettled;
+    opsEl.querySelectorAll(".op-btn").forEach((btn) => {
+      const isHintOp = Boolean(hintHighlight && hintHighlight.op === btn.dataset.op);
+      btn.classList.toggle("ready", ready && !isHintOp);
+      btn.classList.toggle("hint-op", isHintOp);
+    });
+  }
+  function updateActions() {
+    const settled = roundSettled || !state;
+    btnUndo.disabled = settled || state.history.length === 0;
+    btnRedo.disabled = settled || state.future.length === 0;
+    btnClear.disabled = settled;
+    btnHint.disabled = settled || state.status === "won";
+    btnNext.disabled = false;
+    btnHint.classList.toggle("hint-pulse", Boolean(hintBtnPulse) && !settled);
+  }
+  function renderMeta() {
+    if (!puzzle) return;
+    const list = PUZZLES_BY_TIER[puzzle.tier];
+    const tierInfo = Core.TIER_META[puzzle.tier];
+    footnoteEl.textContent = `第 ${tierIndex[puzzle.tier] + 1} / ${list.length} 题 · 规范解 ${puzzle.solutionCount} 种 · ${tierInfo.label}档（${tierInfo.desc}）`;
+  }
+  function renderCards(newCardId = null) {
+    if (!state) return;
+    cardsEl.dataset.count = String(state.cards.length);
+    cardsEl.innerHTML = "";
+    const cards = state.cards;
+    cards.forEach((card) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card";
+      btn.dataset.cardId = card.id;
+      btn.dataset.slot = card.merged ? "merged" : String(card.origin[0] % 4);
+      const valueText = Core.ratToString(card.value);
+      btn.setAttribute("aria-label", card.merged ? `合并牌 ${valueText}，点击选中` : `数字牌 ${valueText}，点击选中`);
+      if (selection.includes(card.id)) {
+        btn.classList.add("selected");
+        const order = document.createElement("span");
+        order.className = "card-order";
+        order.textContent = String(selection.indexOf(card.id) + 1);
+        btn.appendChild(order);
+      }
+      if (hintHighlight && hintHighlight.leftId === card.id) {
+        btn.classList.add("hint-left");
+        const tag = document.createElement("span");
+        tag.className = "hint-tag";
+        tag.textContent = "先";
+        btn.appendChild(tag);
+      } else if (hintHighlight && hintHighlight.rightId === card.id) {
+        btn.classList.add("hint-right");
+        const tag = document.createElement("span");
+        tag.className = "hint-tag";
+        tag.textContent = "后";
+        btn.appendChild(tag);
+      }
+      if (newCardId && card.id === newCardId) btn.classList.add("merge-new");
+      if (state.status === "won") btn.classList.add("card-win");
+      const valueEl = document.createElement("span");
+      valueEl.className = "card-value" + (card.value.d !== 1 ? " fraction" : "");
+      valueEl.textContent = valueText;
+      const labelEl = document.createElement("span");
+      labelEl.className = "card-formula";
+      if (card.merged) {
+        const pretty = Core.exprToPretty(card.expr);
+        labelEl.textContent = pretty;
+        btn.title = `${pretty} = ${valueText}`;
+      } else {
+        labelEl.textContent = "🐾 数字牌";
+        btn.title = `原始数字牌 ${valueText}，每张恰用一次`;
+      }
+      btn.append(valueEl, labelEl);
+      cardsEl.appendChild(btn);
+    });
+  }
+  function renderAll(newCardId = null) {
+    if (!state) return;
+    renderCards(newCardId);
+    updateOpsState();
+    updateActions();
+    renderMeta();
+    updateHud();
+  }
+
+  // ---------- 对局加载 ----------
+  function closeWinModal() {
+    winModalOpen = false;
+    winModal.classList.remove("show");
+    winModal.setAttribute("aria-hidden", "true");
+    updateActions();
+  }
+  function loadRound(tierName, index, opts = {}) {
+    tier = tierName;
+    const list = PUZZLES_BY_TIER[tier];
+    const safeIndex = ((index % list.length) + list.length) % list.length;
+    tierIndex[tier] = safeIndex;
+    puzzle = list[safeIndex];
+    const display = Core.deterministicDisplayOrder(puzzle.numbers, puzzle.id);
+    state = Core.createSessionState(puzzle, { displayNumbers: display });
+    selection = [];
+    hintHighlight = null;
+    hintBtnPulse = false;
+    elapsedMs = 0;
+    roundSettled = false;
+    lastResult = null;
+    lastError = null;
+    lastTimerText = "";
+    clearTimeout(winTimer);
+    closeWinModal();
+    appEl.dataset.tier = tier;
+    document.querySelectorAll(".tier-btn").forEach((btn) => {
+      const active = btn.dataset.tier === tier;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    progress.lastTier = tier;
+    saveProgress();
+    if (opts.announce !== false) {
+      const hellos = comp().hello;
+      showMessage(hellos[puzzleLoads % hellos.length], "idle");
+    }
+    puzzleLoads += 1;
+    renderAll();
+  }
+  function switchTier(tierName) {
+    if (!TIER_ORDER.includes(tierName)) return;
+    const t0 = performance.now();
+    const idx = firstUnsolvedIndex(tierName);
+    loadRound(tierName, idx);
+    audio.playMarimba(587.33, 0.5);
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+  function nextPuzzle() {
+    const idx = nextIndexForTier(tier, tierIndex[tier]);
+    loadRound(tier, idx);
+    audio.playBubble(340, 0.4);
+  }
+
+  // ---------- 交互 ----------
+  function guardAction() {
+    if (!state) return false;
+    if (roundSettled) {
+      showMessage("这一局已经结算啦，点『换题』或『下一题』继续吧~", "idle");
+      return false;
+    }
+    if (winModalOpen) return false;
+    return true;
+  }
+  function handleCardClick(cardId) {
+    if (!guardAction()) return;
+    const t0 = performance.now();
+    if (state.status !== "playing") {
+      showMessage(state.status === "stuck" ? comp().stuck : "这一局已经达成 24 啦~", "warn");
+      audio.playSoftBump();
+      recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+      return;
+    }
+    if (hintHighlight) {
+      hintHighlight = null;
+      hintBtnPulse = false;
+    }
+    const existing = selection.indexOf(cardId);
+    if (existing >= 0) {
+      selection.splice(existing, 1);
+    } else if (selection.length >= 2) {
+      selection = [selection[0], cardId];
+    } else {
+      selection.push(cardId);
+    }
+    if (selection.length === 0) {
+      showMessage(comp().hello[1], "idle");
+    } else if (selection.length === 1) {
+      showMessage(comp().selectFirst, "idle");
+      audio.playComboNote(0);
+    } else {
+      showMessage(comp().selectTwo, "idle");
+      audio.playComboNote(1);
+    }
+    renderCards();
+    updateOpsState();
+    updateActions();
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+  function shakeOps() {
+    opsEl.classList.remove("shake");
+    void opsEl.offsetWidth;
+    opsEl.classList.add("shake");
+  }
+  function handleOpClick(opId) {
+    if (!guardAction()) return;
+    const t0 = performance.now();
+    if (state.status !== "playing") {
+      showMessage(state.status === "stuck" ? comp().stuck : "这一局已经达成 24 啦~", "warn");
+      audio.playSoftBump();
+      recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+      return;
+    }
+    if (selection.length < 2) {
+      showMessage("先点两张数字牌，再点运算符就能合体啦~", "warn");
+      audio.playSoftBump();
+      shakeOps();
+      recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+      return;
+    }
+    const res = Core.mergeCards(state, selection[0], selection[1], opId, { now: Date.now() });
+    if (!res.ok) {
+      lastError = res.error;
+      showMessage(Core.describeError(res.error), "warn");
+      audio.playSoftBump();
+      shakeOps();
+      recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+      return;
+    }
+    state = res.state;
+    state.elapsedMs = Math.round(elapsedMs);
+    selection = [];
+    hintHighlight = null;
+    hintBtnPulse = false;
+    lastError = null;
+    audio.playComboNote(Math.min(6, state.attempts + 1));
+    if (res.move.result.d !== 1) audio.playBubble(480, 0.32);
+    if (state.status === "won") {
+      handleWin(res);
+    } else if (state.status === "stuck") {
+      showMessage(`最后一张是 ${res.move.resultText}，还不是 24 呢~ 点『撤销』退一步再试试！`, "warn");
+      audio.playSoftBump();
+      renderAll(res.move.card.id);
+    } else {
+      showMessage(`合体成功！${Core.ratToString(res.move.result)} 已上桌，继续凑 24 吧~`, "idle");
+      renderAll(res.move.card.id);
+    }
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+  function handleUndo() {
+    if (!guardAction()) return;
+    const t0 = performance.now();
+    const res = Core.undo(state);
+    if (!res.ok) {
+      showMessage(Core.describeError(res.error), "warn");
+      audio.playSoftBump();
+    } else {
+      state = res.state;
+      state.elapsedMs = Math.round(elapsedMs);
+      selection = [];
+      hintHighlight = null;
+      hintBtnPulse = false;
+      lastError = null;
+      showMessage(comp().undo, "idle");
+      audio.playBubble(360, 0.42);
+      renderAll();
+    }
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+  function handleRedo() {
+    if (!guardAction()) return;
+    const t0 = performance.now();
+    const res = Core.redo(state);
+    if (!res.ok) {
+      showMessage(Core.describeError(res.error), "warn");
+      audio.playSoftBump();
+    } else {
+      state = res.state;
+      state.elapsedMs = Math.round(elapsedMs);
+      selection = [];
+      hintHighlight = null;
+      hintBtnPulse = false;
+      lastError = null;
+      showMessage(comp().redo, "idle");
+      audio.playBubble(410, 0.38);
+      renderAll();
+    }
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+  function handleClear() {
+    if (!guardAction()) return;
+    const t0 = performance.now();
+    const res = Core.resetRound(state);
+    if (!res.ok) {
+      showMessage(Core.describeError(res.error), "warn");
+      audio.playSoftBump();
+    } else {
+      state = res.state;
+      state.elapsedMs = Math.round(elapsedMs);
+      selection = [];
+      hintHighlight = null;
+      hintBtnPulse = false;
+      lastError = null;
+      showMessage(comp().clear, "idle");
+      audio.playBubble(300, 0.42);
+      renderAll();
+    }
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+  function handleHint() {
+    if (!guardAction()) return;
+    const t0 = performance.now();
+    const res = Core.useHint(state);
+    const computeMs = performance.now() - t0;
+    recordSample(hintComputeSamplesMs, computeMs);
+    if (!res.ok) {
+      showMessage(res.hint && res.hint.message ? res.hint.message : "这一局已经达成 24 啦~", "idle");
+      return;
+    }
+    state = res.state;
+    state.elapsedMs = Math.round(elapsedMs);
+    const hint = res.hint;
+    if (hint.type === "move") {
+      hintHighlight = { leftId: hint.leftId, rightId: hint.rightId, op: hint.op };
+      hintBtnPulse = false;
+      audio.playSparkle();
+      showMessage(hint.message, "hint");
+    } else {
+      hintHighlight = null;
+      hintBtnPulse = true;
+      audio.playBubble(330, 0.4);
+      showMessage(hint.message, "warn");
+    }
+    renderAll();
+    recordSample(inputFeedbackSamplesMs, performance.now() - t0);
+  }
+
+  // ---------- 胜利与结算 ----------
+  function spawnConfetti() {
+    if (!confettiLayer) return;
+    clearTimeout(confettiTimer);
+    confettiLayer.innerHTML = "";
+    const colors = ["#f2b58c", "#b9d29b", "#f3d48d", "#a9cdbd", "#e8845c", "#8fae6f", "#f6d48a"];
+    for (let i = 0; i < 20; i += 1) {
+      const el = document.createElement("span");
+      el.className = "confetti";
+      const left = 6 + bridge.random() * 88;
+      el.style.left = `${left}%`;
+      el.style.background = colors[i % colors.length];
+      el.style.setProperty("--drift", `${(bridge.random() - 0.5) * 120}px`);
+      el.style.setProperty("--spin", `${300 + Math.floor(bridge.random() * 480)}deg`);
+      el.style.animationDelay = `${Math.floor(bridge.random() * 180)}ms`;
+      el.style.width = `${6 + Math.round(bridge.random() * 4)}px`;
+      el.style.height = `${8 + Math.round(bridge.random() * 6)}px`;
+      el.style.borderRadius = i % 3 === 0 ? "50%" : "3px";
+      confettiLayer.appendChild(el);
+    }
+    confettiTimer = setTimeout(() => {
+      confettiLayer.innerHTML = "";
+    }, 2000);
+  }
+  function openWinModal(reward, check) {
+    if (!state || state.status !== "won") return;
+    const payload = lastResult || reward;
+    winModalOpen = true;
+    winSubEl.textContent = comp().win[1] || comp().win[0];
+    modalStatsEl.innerHTML = [
+      `<div class="stat"><span class="stat-k">用时</span><span class="stat-v">${Core.formatElapsed(elapsedMs / 1000)}</span></div>`,
+      `<div class="stat"><span class="stat-k">步数</span><span class="stat-v">${state.steps} 步 · 尝试 ${state.attempts}</span></div>`,
+      `<div class="stat"><span class="stat-k">提示</span><span class="stat-v">${state.hintsUsed} 次</span></div>`,
+    ].join("");
+    modalRewardEl.innerHTML = [
+      `<span class="reward-chip coin">🐾 +${payload.coins} 萌爪币</span>`,
+      `<span class="reward-chip fish">🐟 +${payload.fish} 小鱼干</span>`,
+      `<span class="reward-chip love">💗 +${payload.loveDelta} 亲密度</span>`,
+      `<span class="reward-chip coin">🌟 贴纸：${STICKER_NAME}</span>`,
+    ].join("");
+    const expr = check && check.expressionPretty ? check.expressionPretty : Core.exprToPretty(state.cards[0].expr);
+    modalSolutionEl.textContent = `参考解法：${expr} = 24`;
+    winModal.classList.add("show");
+    winModal.setAttribute("aria-hidden", "false");
+    updateActions();
+  }
+  function handleWin(res) {
+    const check = Core.validateCompletedState(state);
+    const reward = Core.computeReward({
+      completed: true,
+      elapsedSec: Math.max(0, elapsedMs / 1000),
+      hintsUsed: state.hintsUsed,
+      attempts: state.attempts,
+      tier: puzzle.tier,
+    });
+    if (!roundSettled) {
+      roundSettled = true;
+      const packet = bridge.submitResult({
+        score: reward.score,
+        coins: reward.coins,
+        fish: reward.fish,
+        loveDelta: reward.loveDelta,
+        unlockedStickerId: reward.unlockedStickerId,
+        durationSec: Math.max(1, elapsedMs / 1000),
+        completed: true,
+      });
+      lastResult = packet && packet.payload ? packet.payload : reward;
+    }
+    state = { ...state, settled: true, elapsedMs: Math.round(elapsedMs) };
+    if (!progress.solvedIds.includes(puzzle.id)) progress.solvedIds.push(puzzle.id);
+    progress.bestScore = Math.max(progress.bestScore || 0, reward.score);
+    progress.stickerUnlocked = true;
+    saveProgress();
+    showMessage(comp().win[0], "win");
+    audio.playVictoryChord();
+    setTimeout(() => audio.playSparkle(), 240);
+    spawnConfetti();
+    renderAll(res.move.card.id);
+    clearTimeout(winTimer);
+    winTimer = setTimeout(() => openWinModal(reward, check), 360);
+  }
+
+  // ---------- 事件绑定 ----------
+  cardsEl.addEventListener("click", (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest(".card") : null;
+    if (!btn || !cardsEl.contains(btn)) return;
+    handleCardClick(btn.dataset.cardId);
+  });
+  opsEl.addEventListener("click", (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest(".op-btn") : null;
+    if (!btn) return;
+    handleOpClick(btn.dataset.op);
+  });
+  document.querySelectorAll(".tier-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTier(btn.dataset.tier));
+  });
+  btnUndo.addEventListener("click", handleUndo);
+  btnRedo.addEventListener("click", handleRedo);
+  btnClear.addEventListener("click", handleClear);
+  btnHint.addEventListener("click", handleHint);
+  btnNext.addEventListener("click", nextPuzzle);
+  btnMute.addEventListener("click", () => {
+    const nextMuted = !bridge.getState().muted;
+    bridge.setMuted(nextMuted);
+    if (!nextMuted) audio.playMarimba(659.25, 0.5);
+    updateMuteButton();
+  });
+  btnStay.addEventListener("click", () => {
+    closeWinModal();
+    showMessage("牌面留着给你慢慢看，随时点『换题』或『下一题』继续~", "idle");
+  });
+  btnNextWin.addEventListener("click", () => {
+    closeWinModal();
+    nextPuzzle();
+  });
+  winModal.addEventListener("click", (ev) => {
+    if (ev.target === winModal) closeWinModal();
+  });
+
+  // ---------- 主循环（bridge 托管：后台/老板键自动停 rAF，计时随之暂停） ----------
+  bridge.startLoop((dt) => {
+    if (!state || state.status !== "playing" || roundSettled || winModalOpen) return;
+    elapsedMs += Math.max(0, Math.min(0.05, dt)) * 1000;
+    updateTimer();
+  });
+
+  // ---------- 测试 / 遥测钩子（只读，不提供改状态捷径） ----------
+  function parseRgb(str) {
+    const m = String(str || "").match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const parts = m[1].split(",").map((x) => parseFloat(x));
+    return { r: parts[0] || 0, g: parts[1] || 0, b: parts[2] || 0, a: parts.length > 3 ? parts[3] : 1 };
+  }
+  function parseFirstGradientColor(bgImage) {
+    const text = String(bgImage || "");
+    if (!text || text === "none" || !/gradient\(/.test(text)) return null;
+    const matches = text.match(/rgba?\([^)]+\)/g) || [];
+    for (const raw of matches) {
+      const c = parseRgb(raw);
+      if (c && c.a > 0.35) return { r: c.r, g: c.g, b: c.b, a: 1 };
+    }
+    return null;
+  }
+  function relLuminance(rgb) {
+    const f = (v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(rgb.r) + 0.7152 * f(rgb.g) + 0.0722 * f(rgb.b);
+  }
+  function contrastRatio(fg, bg) {
+    const l1 = relLuminance(fg);
+    const l2 = relLuminance(bg);
+    return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+  }
+  function resolveBackground(el) {
+    const layers = [];
+    let cur = el;
+    while (cur && cur !== document.documentElement) {
+      const cs = getComputedStyle(cur);
+      const bg = parseRgb(cs.backgroundColor);
+      if (bg && bg.a > 0.04) {
+        layers.push(bg);
+        if (bg.a >= 0.95) break;
+      }
+      const grad = parseFirstGradientColor(cs.backgroundImage);
+      if (grad) {
+        layers.push(grad);
+        break;
+      }
+      cur = cur.parentElement;
+    }
+    let base = { r: 255, g: 247, b: 234 }; // 暖奶油纸底 #fff7ea
+    for (let i = layers.length - 1; i >= 0; i -= 1) {
+      const l = layers[i];
+      base = {
+        r: l.r * l.a + base.r * (1 - l.a),
+        g: l.g * l.a + base.g * (1 - l.a),
+        b: l.b * l.a + base.b * (1 - l.a),
+      };
+    }
+    return base;
+  }
+  function rectInfo(el) {
+    const r = el.getBoundingClientRect();
+    return { left: Number(r.left.toFixed(2)), top: Number(r.top.toFixed(2)), right: Number(r.right.toFixed(2)), bottom: Number(r.bottom.toFixed(2)), w: Number(r.width.toFixed(2)), h: Number(r.height.toFixed(2)) };
+  }
+  function visible(el) {
+    if (!el) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function intersects(a, b) {
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return w > 1 && h > 1;
+  }
+  function computeAuditMetrics() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const docEl = document.documentElement;
+    const modalActive = winModalOpen;
+    const touchSelectors = modalActive
+      ? ["#btnStay", "#btnNextWin"]
+      : ["#btnMute", "#btnUndo", "#btnRedo", "#btnClear", "#btnHint", "#btnNext", ".tier-btn", ".op-btn", ".card"];
+    const touchTargets = [];
+    const interactiveEls = [];
+    for (const sel of touchSelectors) {
+      document.querySelectorAll(sel).forEach((el) => {
+        if (!visible(el)) return;
+        const r = rectInfo(el);
+        const within = r.left >= -0.5 && r.top >= -0.5 && r.right <= vw + 0.5 && r.bottom <= vh + 0.5;
+        touchTargets.push({
+          sel,
+          id: el.id || el.dataset.op || el.dataset.cardId || el.dataset.tier || "",
+          w: r.w,
+          h: r.h,
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          withinViewport: within,
+          minDimOk: r.w >= 44 && r.h >= 44,
+        });
+        interactiveEls.push({ sel, el, r });
+      });
+    }
+    const overlaps = [];
+    for (let i = 0; i < interactiveEls.length; i += 1) {
+      for (let j = i + 1; j < interactiveEls.length; j += 1) {
+        if (intersects(interactiveEls[i].r, interactiveEls[j].r)) {
+          overlaps.push([interactiveEls[i].sel + ":" + (interactiveEls[i].el.id || interactiveEls[i].el.dataset.op || interactiveEls[i].el.dataset.cardId || ""), interactiveEls[j].sel + ":" + (interactiveEls[j].el.id || interactiveEls[j].el.dataset.op || interactiveEls[j].el.dataset.cardId || "")]);
+        }
+      }
+    }
+    const sectionSels = [".topbar", ".tier-tabs", ".speech", ".board-row", ".ops", ".actions", ".footnote"];
+    const sections = [];
+    for (const sel of sectionSels) {
+      const el = document.querySelector(sel);
+      if (!visible(el)) continue;
+      const r = rectInfo(el);
+      sections.push({ sel, ...r, withinViewport: r.left >= -0.5 && r.top >= -0.5 && r.right <= vw + 0.5 && r.bottom <= vh + 0.5 });
+    }
+    const sectionOverlaps = [];
+    for (let i = 0; i < sections.length; i += 1) {
+      for (let j = i + 1; j < sections.length; j += 1) {
+        if (intersects(sections[i], sections[j])) sectionOverlaps.push([sections[i].sel, sections[j].sel]);
+      }
+    }
+    const contrastSels = [
+      ".brand-name", ".brand-sub", ".brand-tag", ".pill", ".speech-text", ".tier-btn.active",
+      ".card .card-value", ".card .card-formula", ".equals-target", ".op-btn", ".act-btn",
+      ".act-btn.primary", ".footnote",
+    ];
+    if (modalActive) {
+      contrastSels.push(".modal-title", ".modal-sub", ".stat-k", ".stat-v", ".reward-chip.coin", ".reward-chip.fish", ".reward-chip.love", ".modal-solution", "#btnStay", "#btnNextWin");
+    }
+    const contrast = [];
+    for (const sel of contrastSels) {
+      const el = document.querySelector(sel);
+      if (!visible(el)) continue;
+      const cs = getComputedStyle(el);
+      const fg = parseRgb(cs.color) || { r: 0, g: 0, b: 0, a: 1 };
+      const bg = resolveBackground(el);
+      contrast.push({ sel, fg: cs.color, bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`, ratio: contrastRatio(fg, bg) });
+    }
+    const minContrast = contrast.length ? Math.min(...contrast.map((c) => c.ratio)) : 0;
+    const clippedTargets = touchTargets.filter((t) => !t.withinViewport);
+    const clippedSections = sections.filter((s) => !s.withinViewport);
+    const smallTargets = touchTargets.filter((t) => !t.minDimOk);
+    const brandTitleEl = document.querySelector(".brand-title");
+    const hudEl = document.querySelector(".hud");
+    const headerOverlap = Boolean(brandTitleEl && hudEl && intersects(rectInfo(brandTitleEl), rectInfo(hudEl)));
+    return {
+      viewport: { w: vw, h: vh, dpr: window.devicePixelRatio || 1 },
+      scroll: { scrollW: docEl.scrollWidth, scrollH: docEl.scrollHeight, bodyScrollW: document.body.scrollWidth, bodyScrollH: document.body.scrollHeight, innerW: vw, innerH: vh },
+      modalOpen: modalActive,
+      touchTargets,
+      touchCount: touchTargets.length,
+      minTouchW: touchTargets.length ? Math.min(...touchTargets.map((t) => t.w)) : 0,
+      minTouchH: touchTargets.length ? Math.min(...touchTargets.map((t) => t.h)) : 0,
+      smallTargets,
+      clippedTargets,
+      overlaps,
+      sections,
+      sectionOverlaps,
+      clippedSections,
+      headerOverlap,
+      brandTitle: brandTitleEl ? rectInfo(brandTitleEl) : null,
+      hud: hudEl ? rectInfo(hudEl) : null,
+      contrast,
+      minContrast,
+      cards: state ? state.cards.length : 0,
+      footText: footnoteEl.textContent,
+    };
+  }
+
+  window.__PAW_TWENTYFOUR_TEST__ = {
+    getState() {
+      const nowMs = Math.round(elapsedMs);
+      return {
+        gameId: "paw_twentyfour",
+        puzzle: puzzle
+          ? {
+              id: puzzle.id,
+              numbers: [...puzzle.numbers],
+              tier: puzzle.tier,
+              solutionCount: puzzle.solutionCount,
+              fractionRequired: puzzle.fractionRequired,
+              sampleSolution: puzzle.sampleSolution,
+              displayNumbers: state ? [...state.displayNumbers] : [],
+            }
+          : null,
+        tier,
+        tierIndex: tierIndex[tier],
+        tierCounts: {
+          starter: PUZZLES_BY_TIER.starter.length,
+          advanced: PUZZLES_BY_TIER.advanced.length,
+          clever: PUZZLES_BY_TIER.clever.length,
+        },
+        cards: state
+          ? state.cards.map((c) => ({ id: c.id, value: { n: c.value.n, d: c.value.d }, valueText: Core.ratToString(c.value), expr: c.expr, exprPretty: Core.exprToPretty(c.expr), merged: Boolean(c.merged), origin: [...c.origin] }))
+          : [],
+        status: state ? state.status : "idle",
+        steps: state ? state.steps : 0,
+        attempts: state ? state.attempts : 0,
+        hintsUsed: state ? state.hintsUsed : 0,
+        historyLen: state ? state.history.length : 0,
+        futureLen: state ? state.future.length : 0,
+        selectedIds: [...selection],
+        hintHighlight: hintHighlight ? { ...hintHighlight } : null,
+        lastHint: state && state.lastHint ? { ...state.lastHint } : null,
+        lastError,
+        message: speech.text,
+        speechTone: speech.tone,
+        elapsedMs: nowMs,
+        elapsedSec: Number((nowMs / 1000).toFixed(2)),
+        settled: roundSettled,
+        modalOpen: winModalOpen,
+        muted: Boolean(bridge.getState().muted),
+        bossHidden: Boolean(bridge.getState().bossHidden),
+        charId: currentCharId,
+        bestScore: progress.bestScore || 0,
+        solvedCount: progress.solvedIds.length,
+        lastResult: lastResult ? { ...lastResult } : null,
+        totalPuzzles: PUZZLES.length,
+        bankMeta: {
+          totalCombinations: BANK_META.totalCombinations,
+          solvableCombinations: BANK_META.solvableCombinations,
+          integerOnlyCombinations: BANK_META.integerOnlyCombinations,
+          fractionRequiredCombinations: BANK_META.fractionRequiredCombinations,
+          tierCounts: BANK_META.tierCounts,
+        },
+        uxTelemetry: {
+          inputFeedbackSamplesMs: [...inputFeedbackSamplesMs],
+          hintComputeSamplesMs: [...hintComputeSamplesMs],
+          bossCollapseSamplesMs: [...bossCollapseSamplesMs],
+        },
+      };
+    },
+    getCardScreenCenter(cardId) {
+      const el = cardsEl.querySelector(`[data-card-id="${cardId}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+    },
+    getOpScreenCenter(op) {
+      const el = opsEl.querySelector(`[data-op="${op}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+    },
+    getAuditMetrics: computeAuditMetrics,
+    getBankInfo() {
+      return { total: PUZZLES.length, tierCounts: BANK_META.tierCounts, bankMeta: BANK_META };
+    },
+  };
+
+  // 初始加载：优先恢复上次档位，并挑该档第一道未解题；无存档时为入门档第 1 题（1,1,3,6）
+  applyChar(currentCharId);
+  updateMuteButton();
+  const startTier = TIER_ORDER.includes(progress.lastTier) ? progress.lastTier : "starter";
+  loadRound(startTier, firstUnsolvedIndex(startTier));
+</script>
+</body>
+</html>

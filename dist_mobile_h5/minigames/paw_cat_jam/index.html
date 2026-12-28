@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>萌爪巷口·猫车华容道</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #2b1d19;
+      color: #fffaf3;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 36% 24%, #452e27 0%, #2b1d19 72%, #201512 100%);
+      overflow: hidden;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+    }
+
+    /* 顶栏：三档难度 + 今日挑战 + 静音/重摆 */
+    .topbar {
+      flex: 0 0 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background: rgba(26, 16, 13, 0.78);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.24);
+      gap: 6px;
+    }
+    .tier-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .tier-pill {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 230, 138, 0.34);
+      background: rgba(66, 43, 35, 0.88);
+      color: #fde68a;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.14s ease;
+    }
+    .tier-pill.active {
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(225, 29, 72, 0.42);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .level-nav-top {
+      display: none;
+      align-items: center;
+      gap: 3px;
+    }
+    .nav-mini {
+      height: 24px;
+      min-width: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 224, 71, 0.38);
+      background: rgba(71, 46, 38, 0.92);
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .icon-btn {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 237, 213, 0.3);
+      background: rgba(58, 38, 32, 0.9);
+      color: #ffedd5;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* 主工作区：600x448 左右双栏 */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .board-box {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #catjamCanvas {
+      display: block;
+      touch-action: none;
+      border-radius: 14px;
+      outline: none;
+    }
+
+    .side-panel {
+      flex: 1 1 180px;
+      max-width: 194px;
+      height: 100%;
+      max-height: 388px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .comp-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #fffaf2 0%, #f9ead8 100%);
+      border: 1.5px solid #e7b98a;
+      border-radius: 13px;
+      padding: 7px 9px;
+      color: #2c1810;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+    .comp-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: #fffdf9;
+    }
+    .comp-msg {
+      font-size: 11.4px;
+      line-height: 1.35;
+      font-weight: 800;
+      color: #2c1810;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+
+    .level-card {
+      background: rgba(33, 21, 17, 0.86);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      border-radius: 12px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .level-switcher {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .lvl-arrow {
+      height: 24px;
+      width: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      background: rgba(78, 49, 39, 0.92);
+      color: #fef08a;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .lvl-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fef3c7;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .stats-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.4px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(58, 37, 30, 0.78);
+      border-radius: 8px;
+      padding: 4px 7px;
+    }
+    .progress-sub {
+      font-size: 10.8px;
+      font-weight: 800;
+      color: #fed7aa;
+      text-align: center;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ctrl-btn {
+      height: 32px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 0 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .ctrl-btn.hint {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border-color: #fde68a;
+    }
+    .ctrl-btn.undo {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      border-color: #99f6e4;
+    }
+    .ctrl-btn.reset {
+      background: rgba(82, 53, 44, 0.94);
+      border-color: rgba(253, 186, 116, 0.48);
+      color: #ffedd5;
+    }
+    .ctrl-btn.pause {
+      background: rgba(54, 36, 31, 0.94);
+      border-color: rgba(226, 232, 240, 0.34);
+      color: #f1f5f9;
+    }
+
+    /* 380x420 紧凑浮窗专项布局：单格 >= 52x52px (>= 50x50px 硬门) 且零溢出 */
+    @media (max-width: 460px) and (max-height: 490px) {
+      .topbar {
+        flex: 0 0 32px;
+        height: 32px;
+        padding: 0 5px;
+        gap: 3px;
+      }
+      .tier-group {
+        gap: 3px;
+      }
+      .tier-pill {
+        height: 23px;
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
+      .level-nav-top {
+        display: flex;
+      }
+      .icon-btn {
+        height: 23px;
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
+      .workspace {
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2px 4px 4px;
+        gap: 2px;
+      }
+      .side-panel {
+        flex: 0 0 38px;
+        max-width: 100%;
+        width: 100%;
+        height: 38px;
+        max-height: 38px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .level-card {
+        display: none;
+      }
+      .comp-card {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 36px;
+        padding: 3px 6px;
+        gap: 5px;
+        border-radius: 10px;
+      }
+      .comp-avatar {
+        width: 26px;
+        height: 26px;
+      }
+      .comp-msg {
+        font-size: 10.5px;
+        line-height: 1.22;
+        -webkit-line-clamp: 2;
+      }
+      .action-stack {
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 3px;
+      }
+      .ctrl-btn {
+        height: 32px;
+        padding: 0 7px;
+        font-size: 10.8px;
+      }
+      .ctrl-btn.reset {
+        display: none;
+      }
+    }
+
+    /* 390x844 手机竖屏 H5 布局 */
+    @media (max-width: 460px) and (min-height: 491px) {
+      .workspace {
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 10px 8px;
+        gap: 10px;
+      }
+      .side-panel {
+        max-width: 372px;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        gap: 8px;
+      }
+      .action-stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      .ctrl-btn {
+        height: 38px;
+        font-size: 12.5px;
+      }
+    }
+
+    /* 通关结算弹窗（零 backdrop-filter 确保 SwiftShader 零卡顿） */
+    .win-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 12, 10, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 40;
+    }
+    .win-modal.open {
+      display: flex;
+    }
+    .win-card {
+      width: min(420px, 95%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e8d4 100%);
+      color: #29181e;
+      border: 2px solid #e11d48;
+      border-radius: 16px;
+      padding: 13px 15px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56);
+    }
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .win-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #9f1239;
+      text-align: left;
+    }
+    .win-sub {
+      font-size: 11.8px;
+      font-weight: 700;
+      color: #4a2c23;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .record-banner {
+      background: #ffe4e6;
+      border: 1px solid #fb7185;
+      color: #9f1239;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      margin-bottom: 7px;
+    }
+    .reward-box {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.8px;
+      font-weight: 900;
+      color: #78350f;
+      margin-bottom: 9px;
+    }
+    .win-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .win-cta {
+      flex: 1 1 auto;
+      min-height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 12.8px;
+      font-weight: 900;
+    }
+    .win-cta.secondary {
+      flex: 0 0 auto;
+      padding: 0 14px;
+      background: #f3e0c8;
+      border: 1.5px solid #d97706;
+      color: #78350f;
+    }
+
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="tier-group">
+        <button id="btnModeEasy" class="tier-pill active" data-mode="easy" type="button">🟢入门</button>
+        <button id="btnModeMedium" class="tier-pill" data-mode="medium" type="button">🟠进阶</button>
+        <button id="btnModeHard" class="tier-pill" data-mode="hard" type="button">🟣巧思</button>
+        <button id="btnModeDaily" class="tier-pill" data-mode="daily" type="button">📅今日挑战</button>
+      </div>
+      <div class="top-right">
+        <div class="level-nav-top">
+          <button id="btnPrevTop" class="nav-mini" type="button">◀</button>
+          <span id="lblTopStep" class="nav-mini">0/5步</span>
+          <button id="btnNextTop" class="nav-mini" type="button">▶</button>
+        </div>
+        <button id="btnSound" class="icon-btn" type="button">🔇静音</button>
+        <button id="btnResetTop" class="icon-btn" type="button">🔄重摆</button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <div class="board-box">
+        <canvas id="catjamCanvas" tabindex="0"></canvas>
+      </div>
+
+      <aside class="side-panel">
+        <div class="comp-card">
+          <img id="compAvatar" class="comp-avatar" alt="街巷伙伴" />
+          <div id="compMsg" class="comp-msg">把🍓红草莓猫巴士向右滑出第3行猫耳拱门即过关！单车顺向滑一次记1步~</div>
+        </div>
+
+        <div class="level-card">
+          <div class="level-switcher">
+            <button id="btnPrevLevel" class="lvl-arrow" type="button">◀</button>
+            <div id="lblLevelTitle" class="lvl-title">入门街巷 · 第 1/110 关</div>
+            <button id="btnNextLevel" class="lvl-arrow" type="button">▶</button>
+          </div>
+          <div class="stats-row">
+            <span id="lblSteps">🐾 当前 0 步</span>
+            <span id="lblOptimal">🎯 最优 5 步</span>
+          </div>
+          <div id="lblProgress" class="progress-sub">⭐ 已通 0/330 关 · 本关待解锁星章</div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btnHint" class="ctrl-btn hint" type="button">💡 最优提示</button>
+          <button id="btnUndo" class="ctrl-btn undo" type="button">↩️ 撤一步</button>
+          <button id="btnResetSide" class="ctrl-btn reset" type="button">🔄 重摆本关</button>
+          <button id="btnPause" class="ctrl-btn pause" type="button">☕ 暂歇(Tab)</button>
+        </div>
+      </aside>
+    </main>
+
+    <div id="winModal" class="win-modal">
+      <div class="win-card">
+        <div class="win-header">
+          <img id="winStickerImg" class="win-sticker" alt="巷口草莓猫巴士贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🍓 草莓猫巴士顺利出巷！</div>
+            <div id="winQuote" class="win-sub">太棒啦，一路畅通驶过猫耳拱门~</div>
+          </div>
+        </div>
+        <div id="recordBanner" class="record-banner">⭐⭐⭐ 达成最优步数三星通关！</div>
+        <div id="winReward" class="reward-box">🎁 +32 萌爪币 · +2 小鱼干 · 好感 +15 · ✨猫巴士贴纸已解锁!</div>
+        <div class="win-btn-row">
+          <button id="btnReplayWin" class="win-cta secondary" type="button">🔄 重刷本关</button>
+          <button id="btnNextWin" class="win-cta" type="button">🐾 下一关街巷解堵</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bossBar">
+      <div>🍓 街巷猫车茶歇停靠中（关卡步数已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回巷口棋盘 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      GRID_SIZE,
+      EXIT_ROW,
+      CATJAM_TIERS,
+      CATJAM_COMPANIONS,
+      CATJAM_LEVELS,
+      getLevelsByTier,
+      getDailyLevelInfo,
+      createGameFromLevel,
+      getVehicleBounds,
+      applySlideMove,
+      undoMove,
+      resetLevel,
+      getBfsHint,
+      restoreGameFromSave,
+      coinsForCatJamRun,
+    } from "./game_core.mjs";
+
+    const SAVE_KEY = "paw_cat_jam_active_save_v1";
+    const META_KEY = "paw_cat_jam_meta_v1";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("catjamCanvas");
+    const ctx = canvas.getContext("2d");
+    const workspaceEl = $("workspace");
+    const compAvatarEl = $("compAvatar");
+    const compMsgEl = $("compMsg");
+    const lblLevelTitle = $("lblLevelTitle");
+    const lblSteps = $("lblSteps");
+    const lblOptimal = $("lblOptimal");
+    const lblProgress = $("lblProgress");
+    const lblTopStep = $("lblTopStep");
+    const btnModeEasy = $("btnModeEasy");
+    const btnModeMedium = $("btnModeMedium");
+    const btnModeHard = $("btnModeHard");
+    const btnModeDaily = $("btnModeDaily");
+    const btnPrevLevel = $("btnPrevLevel");
+    const btnNextLevel = $("btnNextLevel");
+    const btnPrevTop = $("btnPrevTop");
+    const btnNextTop = $("btnNextTop");
+    const btnSound = $("btnSound");
+    const btnResetTop = $("btnResetTop");
+    const btnResetSide = $("btnResetSide");
+    const btnHint = $("btnHint");
+    const btnUndo = $("btnUndo");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const bossBar = $("bossBar");
+    const winModal = $("winModal");
+    const winTitleEl = $("winTitle");
+    const winQuoteEl = $("winQuote");
+    const recordBannerEl = $("recordBanner");
+    const winRewardEl = $("winReward");
+    const btnReplayWin = $("btnReplayWin");
+    const btnNextWin = $("btnNextWin");
+
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let activeCharId = "cat";
+    let playMode = "easy"; // "easy" | "medium" | "hard" | "daily"
+    let game = null;
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+
+    // 拖拽手势与动画状态
+    let dragState = null;
+    // { vehicleId, dir, len, startClientX, startClientY, curPos, minPos, maxPos, floatPos, movedPx, bumped }
+    let hintArrow = null; // { vehicleId, fromPos, toPos, untilMs }
+    let exitAnim = null; // { startMs, durationMs }
+    let sparkles = [];
+    let needsRedraw = true;
+    let drawCalls = 0;
+
+    let metrics = {
+      canvasW: 402,
+      canvasH: 376,
+      pad: 14,
+      cell: 58,
+      archW: 26,
+      dpr: 1,
+    };
+
+    const uxTelemetry = {
+      dragFeedbackSamplesMs: [],
+      hintComputeSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      hostInitCallbacks: 0,
+    };
+
+    const sprites = {
+      hero: new Image(),
+      car2h: new Image(),
+      car2v: new Image(),
+      truck3h: new Image(),
+      truck3v: new Image(),
+      arch: new Image(),
+      sticker: new Image(),
+      avatar_whale: new Image(),
+      avatar_cat: new Image(),
+      avatar_fox: new Image(),
+    };
+
+    function localDateString() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    let meta = (() => {
+      const raw = readJson(META_KEY) || {};
+      return {
+        lastMode: ["easy", "medium", "hard", "daily"].includes(raw.lastMode) ? raw.lastMode : "easy",
+        tierCursor: raw.tierCursor && typeof raw.tierCursor === "object"
+          ? {
+              easy: Math.max(0, Number(raw.tierCursor.easy) || 0),
+              medium: Math.max(0, Number(raw.tierCursor.medium) || 0),
+              hard: Math.max(0, Number(raw.tierCursor.hard) || 0),
+            }
+          : { easy: 0, medium: 0, hard: 0 },
+        bestStarsById: raw.bestStarsById && typeof raw.bestStarsById === "object" ? { ...raw.bestStarsById } : {},
+        dailyClearedDates: raw.dailyClearedDates && typeof raw.dailyClearedDates === "object" ? { ...raw.dailyClearedDates } : {},
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+        totalRunsCleared: Math.max(0, Number(raw.totalRunsCleared) || 0),
+      };
+    })();
+    playMode = meta.lastMode;
+
+    function getCompanion() {
+      return CATJAM_COMPANIONS[activeCharId] || CATJAM_COMPANIONS.cat;
+    }
+
+    function syncCompanionAvatar() {
+      const comp = getCompanion();
+      compAvatarEl.src = comp.avatarFile;
+      compAvatarEl.alt = comp.name;
+    }
+
+    function playSafeSound(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) return;
+      fn();
+    }
+
+    function loadSpritesDeferred() {
+      const list = [
+        ["hero", "./assets/hero_strawberry_bus.png"],
+        ["car2h", "./assets/car_milk_van_2h.png"],
+        ["car2v", "./assets/car_mint_cart_2v.png"],
+        ["truck3h", "./assets/truck_lavender_3h.png"],
+        ["truck3v", "./assets/truck_ocean_3v.png"],
+        ["arch", "./assets/exit_cat_arch.png"],
+        ["sticker", "./assets/sticker_cat_jam.png"],
+        ["avatar_whale", "./assets/avatar_whale.png"],
+        ["avatar_cat", "./assets/avatar_cat.png"],
+        ["avatar_fox", "./assets/avatar_fox.png"],
+      ];
+      $("winStickerImg").src = "./assets/sticker_cat_jam.png";
+      syncCompanionAvatar();
+      let pending = list.length;
+      for (const [k, src] of list) {
+        const im = sprites[k];
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = src;
+      }
+    }
+
+    const bridge = createPawBridge({
+      gameId: "paw_cat_jam",
+      version: "1.0.0",
+      title: "萌爪巷口·猫车华容道",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (state.charId && CATJAM_COMPANIONS[state.charId]) {
+          activeCharId = state.charId;
+          if ($("winStickerImg").src) syncCompanionAvatar();
+        }
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+          updateHud();
+        }
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        updateHud();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        const next = Boolean(hidden);
+        bossBar.classList.toggle("active", next);
+        if (next) {
+          dragState = null;
+          saveActiveGame();
+        } else {
+          requestDraw();
+        }
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    function saveActiveGame() {
+      if (!game || game.finished) return;
+      writeJson(SAVE_KEY, {
+        ...game,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0),
+      });
+    }
+
+    function updateHud() {
+      if (!game) return;
+      const narrow = window.innerWidth <= 460 && window.innerHeight <= 490;
+
+      btnModeEasy.classList.toggle("active", playMode === "easy");
+      btnModeMedium.classList.toggle("active", playMode === "medium");
+      btnModeHard.classList.toggle("active", playMode === "hard");
+      btnModeDaily.classList.toggle("active", playMode === "daily");
+
+      btnModeEasy.textContent = narrow ? "🟢入门" : "🟢入门(5-8)";
+      btnModeMedium.textContent = narrow ? "🟠进阶" : "🟠进阶(9-13)";
+      btnModeHard.textContent = narrow ? "🟣巧思" : "🟣巧思(14-20)";
+      btnModeDaily.textContent = narrow ? "📅今日" : "📅今日挑战";
+
+      btnSound.textContent = audio.muted ? (narrow ? "🔇" : "🔇静音") : (narrow ? "🔊" : "🔊音效");
+      btnResetTop.textContent = narrow ? "🔄" : "🔄重摆";
+
+      if (playMode === "daily") {
+        lblLevelTitle.textContent = `📅 今日巷口 · ${game.dateKey || localDateString()}`;
+        btnPrevLevel.disabled = true;
+        btnNextLevel.disabled = true;
+        btnPrevTop.disabled = true;
+        btnNextTop.disabled = true;
+      } else {
+        const list = getLevelsByTier(playMode);
+        const pos = Math.max(0, list.findIndex((lv) => lv.id === game.levelId));
+        const tierName = CATJAM_TIERS[playMode]?.label || "街巷";
+        lblLevelTitle.textContent = `${tierName} · 第 ${pos + 1}/${list.length} 关`;
+        btnPrevLevel.disabled = list.length <= 1;
+        btnNextLevel.disabled = list.length <= 1;
+        btnPrevTop.disabled = list.length <= 1;
+        btnNextTop.disabled = list.length <= 1;
+      }
+
+      lblSteps.textContent = `🐾 当前 ${game.movesCount} 步`;
+      lblOptimal.textContent = `🎯 最优 ${game.optimalMoves} 步`;
+      lblTopStep.textContent = `${game.movesCount}/${game.optimalMoves}步`;
+
+      const clearedCount = Object.keys(meta.bestStarsById).length;
+      const bestStar = meta.bestStarsById[game.levelId] || 0;
+      const starBadge = bestStar > 0 ? "⭐".repeat(bestStar) : "待摘星";
+      lblProgress.textContent = `🏆 已通 ${clearedCount}/${CATJAM_LEVELS.length} 关 · 本关最佳 ${starBadge}`;
+
+      const canUndo = !game.finished && game.moveHistory.length > 0;
+      btnUndo.disabled = !canUndo;
+      btnUndo.textContent = narrow
+        ? "↩️撤一步"
+        : `↩️ 撤回一步 (${game.moveHistory.length})`;
+      btnHint.disabled = game.finished;
+      btnHint.textContent = narrow ? "💡提示" : "💡 最优提示";
+      btnPause.textContent = narrow ? "☕暂歇" : "☕ 暂歇(Tab)";
+    }
+
+    function loadLevelForCurrentMode(forceNew = false, explicitLevel = null, explicitDateStr = null) {
+      winModal.classList.remove("open");
+      dragState = null;
+      hintArrow = null;
+      exitAnim = null;
+      sparkles = [];
+      roundSubmitted = false;
+
+      if (!forceNew && !explicitLevel && !explicitDateStr) {
+        const saved = readJson(SAVE_KEY);
+        const restored = restoreGameFromSave(saved);
+        if (restored && !restored.finished) {
+          game = restored;
+          playMode = ["easy", "medium", "hard", "daily"].includes(game.mode) ? game.mode : game.tier;
+          roundStartPerfMs = performance.now();
+          if ($("winStickerImg").src) syncCompanionAvatar();
+          updateHud();
+          const comp = getCompanion();
+          compMsgEl.textContent = `${comp.name}：已恢复未走完的 ${game.levelId}（已滑 ${game.movesCount} 步，最优 ${game.optimalMoves} 步），继续把🍓猫巴士送出拱门吧~`;
+          requestDraw();
+          return;
+        }
+      }
+
+      let levelObj = explicitLevel;
+      let dateKey = null;
+      if (!levelObj) {
+        if (playMode === "daily") {
+          const info = getDailyLevelInfo(explicitDateStr || localDateString());
+          levelObj = info.level;
+          dateKey = info.dateKey;
+        } else {
+          const list = getLevelsByTier(playMode);
+          const idx = ((meta.tierCursor[playMode] || 0) % list.length + list.length) % list.length;
+          meta.tierCursor[playMode] = idx;
+          levelObj = list[idx];
+        }
+      }
+
+      meta.lastMode = playMode;
+      writeJson(META_KEY, meta);
+
+      game = createGameFromLevel(levelObj, { mode: playMode, dateKey });
+      roundStartPerfMs = performance.now();
+      if ($("winStickerImg").src) syncCompanionAvatar();
+      saveActiveGame();
+      updateHud();
+
+      const comp = getCompanion();
+      if (meta.totalRunsCleared === 0 && game.movesCount === 0) {
+        compMsgEl.textContent = `${comp.name}：把🍓红草莓猫巴士向右滑出第3行猫耳拱门即过关！单车顺向滑一次记1步~`;
+      } else {
+        compMsgEl.textContent = `${comp.name}：${comp.welcomeLines[levelObj.index % comp.welcomeLines.length]}`;
+      }
+      requestDraw();
+    }
+
+    function stepTierCursor(delta) {
+      if (playMode === "daily") return;
+      const list = getLevelsByTier(playMode);
+      if (!list.length) return;
+      const curPos = game ? Math.max(0, list.findIndex((lv) => lv.id === game.levelId)) : 0;
+      meta.tierCursor[playMode] = ((curPos + delta) % list.length + list.length) % list.length;
+      removeKey(SAVE_KEY);
+      loadLevelForCurrentMode(true);
+    }
+
+    function spawnExitSparkles() {
+      const now = performance.now();
+      const ox = metrics.pad + GRID_SIZE * metrics.cell;
+      const oy = metrics.pad + (EXIT_ROW + 0.5) * metrics.cell;
+      for (let i = 0; i < 20; i++) {
+        const ang = -Math.PI * 0.65 + (Math.PI * 1.3 * i) / 20;
+        const spd = 38 + (i % 5) * 16;
+        sparkles.push({
+          x: ox - 10,
+          y: oy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 14,
+          color: i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#fb7185" : "#fed7aa",
+          startMs: now,
+        });
+      }
+    }
+
+    function onLevelCleared() {
+      if (roundSubmitted || !game) return;
+      roundSubmitted = true;
+      removeKey(SAVE_KEY);
+
+      const now = performance.now();
+      exitAnim = { startMs: now, durationMs: 240 };
+      spawnExitSparkles();
+      playSafeSound(() => audio.playVictoryChord());
+
+      meta.totalRunsCleared += 1;
+      meta.stickerUnlocked = true;
+      const prevBest = meta.bestStarsById[game.levelId] || 0;
+      if (game.stars > prevBest) {
+        meta.bestStarsById[game.levelId] = game.stars;
+      }
+      if (playMode === "daily" && game.dateKey) {
+        meta.dailyClearedDates[game.dateKey] = Math.max(
+          game.stars,
+          meta.dailyClearedDates[game.dateKey] || 0
+        );
+      }
+      writeJson(META_KEY, meta);
+      updateHud();
+
+      const comp = getCompanion();
+      const starStr = "⭐".repeat(game.stars);
+      const quotePool =
+        game.stars === 3
+          ? comp.win3StarLines
+          : game.stars === 2
+          ? comp.win2StarLines
+          : comp.win1StarLines;
+      const quote = quotePool[game.levelIndex % quotePool.length];
+
+      winTitleEl.textContent =
+        playMode === "daily"
+          ? `📅 今日巷口挑战通关 · ${starStr}`
+          : `🍓 ${game.levelId} 猫巴士顺利出巷 · ${starStr}`;
+      winQuoteEl.textContent = `${comp.name}：${quote}`;
+      recordBannerEl.textContent =
+        game.stars === 3
+          ? `🏆 ${game.movesCount} 步达成 BFS 最优解（${game.optimalMoves} 步）三星满贯！`
+          : `🎋 共用 ${game.movesCount} 步（最优 ${game.optimalMoves} 步）· 点「重刷本关」可冲刺三星！`;
+
+      const coins = coinsForCatJamRun(game);
+      const fish = game.stars >= 2 ? 2 : 1;
+      const loveDelta = game.stars === 3 ? 17 : game.stars === 2 ? 14 : 12;
+      const durSec = Math.max(
+        6,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0)
+      );
+
+      const packet = bridge.submitResult({
+        resultId: `paw_cat_jam_${game.levelId}_${meta.totalRunsCleared}`,
+        score: 600 + game.stars * 160 + Math.max(0, 30 - game.movesCount) * 8,
+        coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: "sticker_cat_jam",
+        durationSec: durSec,
+        completed: true,
+      });
+
+      const pl = packet.payload;
+      winRewardEl.textContent = `🎁 +${pl.coins} 萌爪币 · +${pl.fish} 小鱼干 · 好感 +${pl.loveDelta} · ✨草莓猫巴士贴纸已解锁!`;
+      winModal.classList.add("open");
+      requestDraw();
+    }
+
+    function commitSlideAndFeedback(vehicleId, targetPos, t0) {
+      if (!game || game.finished) return false;
+      const res = applySlideMove(game, vehicleId, targetPos);
+      if (!res.ok) return false;
+
+      hintArrow = null;
+      const comp = getCompanion();
+      const noteFreq = vehicleId === 0 ? 783.99 : 587.33 + ((vehicleId * 47) % 180);
+      playSafeSound(() => audio.playMarimba(noteFreq, 0.34));
+
+      updateHud();
+      requestDraw();
+      draw(performance.now());
+      if (Number.isFinite(t0)) {
+        uxTelemetry.dragFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      }
+
+      if (game.finished) {
+        onLevelCleared();
+      } else {
+        const hero = game.vehicles[0];
+        if (vehicleId === 0 && hero.col >= 2) {
+          compMsgEl.textContent = `${comp.name}：🍓 猫巴士离右侧猫耳拱门越来越近啦，加油！`;
+        } else {
+          compMsgEl.textContent = `${comp.name}：${comp.slideLines[game.movesCount % comp.slideLines.length]}`;
+        }
+        saveActiveGame();
+      }
+      return true;
+    }
+
+    // ==================== 坐标拾取、丝滑拖拽与点击微调 ====================
+    function localPointFromEvent(e) {
+      const r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function pickVehicleAtPoint(lx, ly) {
+      if (!game) return null;
+      const gx = (lx - metrics.pad) / metrics.cell;
+      const gy = (ly - metrics.pad) / metrics.cell;
+      if (gx < 0 || gx >= GRID_SIZE || gy < 0 || gy >= GRID_SIZE) return null;
+      const col = Math.floor(gx);
+      const row = Math.floor(gy);
+      for (const v of game.vehicles) {
+        if (v.dir === "H") {
+          if (row === v.row && col >= v.col && col < v.col + v.len) return { v, row, col, gx, gy };
+        } else {
+          if (col === v.col && row >= v.row && row < v.row + v.len) return { v, row, col, gx, gy };
+        }
+      }
+      return { v: null, row, col, gx, gy };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!game || game.finished || bossBar.classList.contains("active") || winModal.classList.contains("open")) {
+        return;
+      }
+      if (e.button !== undefined && e.button !== 0) return;
+      const t0 = performance.now();
+      const pt = localPointFromEvent(e);
+      const hit = pickVehicleAtPoint(pt.x, pt.y);
+      if (!hit) return;
+
+      if (!hit.v) {
+        // 点击空白石板格：若同行/同列恰好有一辆车可直接无阻挡滑到覆盖该空格，一键直滑！
+        for (const cand of game.vehicles) {
+          const b = getVehicleBounds(game, cand.id);
+          if (!b) continue;
+          if (cand.dir === "H" && cand.row === hit.row) {
+            if (hit.col < cand.col && hit.col >= b.minPos) {
+              commitSlideAndFeedback(cand.id, hit.col, t0);
+              return;
+            }
+            if (hit.col >= cand.col + cand.len) {
+              const dest = hit.col - cand.len + 1;
+              if (dest <= b.maxPos) {
+                commitSlideAndFeedback(cand.id, dest, t0);
+                return;
+              }
+            }
+          } else if (cand.dir === "V" && cand.col === hit.col) {
+            if (hit.row < cand.row && hit.row >= b.minPos) {
+              commitSlideAndFeedback(cand.id, hit.row, t0);
+              return;
+            }
+            if (hit.row >= cand.row + cand.len) {
+              const dest = hit.row - cand.len + 1;
+              if (dest <= b.maxPos) {
+                commitSlideAndFeedback(cand.id, dest, t0);
+                return;
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      const b = getVehicleBounds(game, hit.v.id);
+      if (!b) return;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_err) {}
+
+      dragState = {
+        pointerId: e.pointerId,
+        vehicleId: hit.v.id,
+        dir: hit.v.dir,
+        len: hit.v.len,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startLocalX: pt.x,
+        startLocalY: pt.y,
+        curPos: b.curPos,
+        minPos: b.minPos,
+        maxPos: b.maxPos,
+        floatPos: b.curPos,
+        movedPx: 0,
+        bumped: false,
+        downPerfMs: t0,
+      };
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.dragFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId || !game || game.finished) return;
+      const t0 = performance.now();
+      const dx = e.clientX - dragState.startClientX;
+      const dy = e.clientY - dragState.startClientY;
+      dragState.movedPx = Math.max(dragState.movedPx, Math.hypot(dx, dy));
+
+      const axisDeltaCells = (dragState.dir === "H" ? dx : dy) / metrics.cell;
+      const rawPos = dragState.curPos + axisDeltaCells;
+
+      let clamped = Math.max(dragState.minPos, Math.min(dragState.maxPos, rawPos));
+      // 触碰障碍车时的柔和阻尼微弹手感（不超过 0.045 格 = ~2.4px）
+      if (rawPos < dragState.minPos) {
+        clamped = dragState.minPos - Math.min(0.045, (dragState.minPos - rawPos) * 0.12);
+        if (!dragState.bumped) {
+          dragState.bumped = true;
+          playSafeSound(() => audio.playSoftBump());
+        }
+      } else if (rawPos > dragState.maxPos) {
+        clamped = dragState.maxPos + Math.min(0.045, (rawPos - dragState.maxPos) * 0.12);
+        if (!dragState.bumped) {
+          dragState.bumped = true;
+          playSafeSound(() => audio.playSoftBump());
+        }
+      } else {
+        dragState.bumped = false;
+      }
+
+      dragState.floatPos = clamped;
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.dragFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    });
+
+    function finishPointerDrag(e) {
+      if (!dragState || (e && e.pointerId !== undefined && e.pointerId !== dragState.pointerId)) return;
+      const t0 = performance.now();
+      const st = dragState;
+      dragState = null;
+
+      let targetPos = Math.max(st.minPos, Math.min(st.maxPos, Math.round(st.floatPos)));
+
+      // 轻点微调（Click-to-Nudge）：未发生明显拖拽时，顺点击侧轻移 1 格（目标猫巴士优先朝出口右滑）
+      if (st.movedPx < 6 && targetPos === st.curPos) {
+        const vCenterPx =
+          metrics.pad + (st.curPos + st.len * 0.5) * metrics.cell;
+        const clickAxisPx = st.dir === "H" ? st.startLocalX : st.startLocalY;
+        const preferForward = st.vehicleId === 0 ? true : clickAxisPx >= vCenterPx;
+        if (preferForward && st.curPos + 1 <= st.maxPos) {
+          targetPos = st.curPos + 1;
+        } else if (!preferForward && st.curPos - 1 >= st.minPos) {
+          targetPos = st.curPos - 1;
+        } else if (st.curPos + 1 <= st.maxPos) {
+          targetPos = st.curPos + 1;
+        } else if (st.curPos - 1 >= st.minPos) {
+          targetPos = st.curPos - 1;
+        } else {
+          playSafeSound(() => audio.playSoftBump());
+          const comp = getCompanion();
+          compMsgEl.textContent = `${comp.name}：这辆猫咪小车前后都被挡住啦，先挪开旁边的车腾出街巷哟~`;
+        }
+      }
+
+      if (targetPos !== st.curPos) {
+        commitSlideAndFeedback(st.vehicleId, targetPos, t0);
+      } else {
+        requestDraw();
+      }
+    }
+
+    canvas.addEventListener("pointerup", finishPointerDrag);
+    canvas.addEventListener("pointercancel", finishPointerDrag);
+
+    // ==================== 按钮与键盘交互 ====================
+    [btnModeEasy, btnModeMedium, btnModeHard, btnModeDaily].forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextMode = btn.dataset.mode;
+        if (nextMode && nextMode !== playMode) {
+          playMode = nextMode;
+          removeKey(SAVE_KEY);
+          loadLevelForCurrentMode(true);
+          playSafeSound(() => audio.playMarimba(659.25, 0.35));
+        }
+      });
+    });
+
+    btnPrevLevel.addEventListener("click", () => {
+      stepTierCursor(-1);
+      playSafeSound(() => audio.playMarimba(587.33, 0.32));
+    });
+    btnNextLevel.addEventListener("click", () => {
+      stepTierCursor(1);
+      playSafeSound(() => audio.playMarimba(659.25, 0.32));
+    });
+    btnPrevTop.addEventListener("click", () => {
+      stepTierCursor(-1);
+      playSafeSound(() => audio.playMarimba(587.33, 0.32));
+    });
+    btnNextTop.addEventListener("click", () => {
+      stepTierCursor(1);
+      playSafeSound(() => audio.playMarimba(659.25, 0.32));
+    });
+
+    btnHint.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const t0 = performance.now();
+      const h = getBfsHint(game);
+      uxTelemetry.hintComputeSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      if (h) {
+        game.usedHintCount = (game.usedHintCount || 0) + 1;
+        hintArrow = {
+          vehicleId: h.vehicleId,
+          fromPos: h.fromPos,
+          toPos: h.toPos,
+          untilMs: performance.now() + 2800,
+        };
+        const comp = getCompanion();
+        compMsgEl.textContent = `${comp.name}：💡 ${h.reason}（距出巷仅剩 ${h.remainingMoves} 步）`;
+        playSafeSound(() => audio.playSparkle());
+        saveActiveGame();
+        requestDraw();
+      }
+    });
+
+    btnUndo.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const res = undoMove(game);
+      if (res.ok) {
+        hintArrow = null;
+        saveActiveGame();
+        updateHud();
+        const comp = getCompanion();
+        compMsgEl.textContent = `${comp.name}：${comp.undoLines[game.movesCount % comp.undoLines.length]}`;
+        playSafeSound(() => audio.playMarimba(523.25, 0.32));
+        requestDraw();
+      }
+    });
+
+    function handleReset() {
+      if (!game) return;
+      resetLevel(game);
+      winModal.classList.remove("open");
+      roundSubmitted = false;
+      hintArrow = null;
+      exitAnim = null;
+      saveActiveGame();
+      updateHud();
+      const comp = getCompanion();
+      compMsgEl.textContent = `${comp.name}：🔄 已重新摆好街巷初始车位，试试更少步数摘三星吧~`;
+      playSafeSound(() => audio.playMarimba(587.33, 0.34));
+      requestDraw();
+    }
+    btnResetTop.addEventListener("click", handleReset);
+    btnResetSide.addEventListener("click", handleReset);
+    btnReplayWin.addEventListener("click", handleReset);
+
+    btnNextWin.addEventListener("click", () => {
+      if (playMode === "daily") {
+        playMode = "medium";
+      } else {
+        const list = getLevelsByTier(playMode);
+        if (list.length > 0 && game) {
+          const curPos = Math.max(0, list.findIndex((lv) => lv.id === game.levelId));
+          meta.tierCursor[playMode] = (curPos + 1) % list.length;
+        }
+      }
+      removeKey(SAVE_KEY);
+      loadLevelForCurrentMode(true);
+      playSafeSound(() => audio.playMarimba(698.46, 0.36));
+    });
+
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) bridge.toggleBossKey();
+      } else if ((e.key === "z" || e.key === "Z") && !bossBar.classList.contains("active")) {
+        if (game && !game.finished && game.moveHistory.length > 0) {
+          btnUndo.click();
+        }
+      }
+    });
+
+    // ==================== 6x6 暖阳石板街巷与水彩猫车自适应绘制 ====================
+    function roundRect(x, y, w, h, rad) {
+      const r = Math.max(0, Math.min(rad, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateCanvasMetrics() {
+      const rect = workspaceEl.getBoundingClientRect();
+      const isCompact = window.innerWidth <= 460 && window.innerHeight <= 490;
+      const isTallMobile = window.innerWidth <= 460 && window.innerHeight > 490;
+
+      let cell;
+      let pad;
+      let archW;
+      if (isCompact) {
+        // 380x420 紧凑视口硬门保障：cell = 52px (>= 50x50px!)
+        // 6*52 + 2*11 + 24 = 358px 宽, 6*52 + 2*11 = 334px 高，严丝合缝零溢出！
+        const maxH = Math.max(324, Math.floor(rect.height - 42));
+        const maxW = Math.max(350, Math.floor(rect.width - 8));
+        pad = 11;
+        archW = 24;
+        cell = Math.min(53, Math.floor(Math.min((maxH - pad * 2) / 6, (maxW - pad * 2 - archW) / 6)));
+        cell = Math.max(51, cell);
+      } else if (isTallMobile) {
+        pad = 12;
+        archW = 26;
+        cell = Math.min(55, Math.floor((rect.width - 16 - pad * 2 - archW) / 6));
+        cell = Math.max(50, cell);
+      } else {
+        // 600x448 宽桌：cell = 58px => 6*58 + 28 + 26 = 402x376
+        pad = 14;
+        archW = 26;
+        cell = Math.min(58, Math.floor(Math.min((rect.height - 16 - pad * 2) / 6, (rect.width - 196 - pad * 2 - archW) / 6)));
+        cell = Math.max(52, cell);
+      }
+
+      const canvasH = GRID_SIZE * cell + pad * 2;
+      const canvasW = canvasH + archW;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.style.width = `${canvasW}px`;
+      canvas.style.height = `${canvasH}px`;
+      canvas.width = Math.max(1, Math.round(canvasW * dpr));
+      canvas.height = Math.max(1, Math.round(canvasH * dpr));
+
+      metrics = { canvasW, canvasH, pad, cell, archW, dpr };
+      updateHud();
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        Boolean(dragState) ||
+        sparkles.length > 0 ||
+        Boolean(hintArrow && now < hintArrow.untilMs) ||
+        Boolean(exitAnim && now - exitAnim.startMs < exitAnim.durationMs)
+      );
+    }
+
+    function spriteForVehicle(v) {
+      if (v.id === 0 || v.kind === "hero") return sprites.hero;
+      if (v.dir === "H" && v.len === 2) return sprites.car2h;
+      if (v.dir === "V" && v.len === 2) return sprites.car2v;
+      if (v.dir === "H" && v.len === 3) return sprites.truck3h;
+      return sprites.truck3v;
+    }
+
+    function draw(now) {
+      if (!game || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const m = metrics;
+      const boardSide = m.canvasH;
+      ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+      ctx.clearRect(0, 0, m.canvasW, m.canvasH);
+
+      // 1. 街巷深胡桃砖石外框 (#3D231A) + 高明度暖阳奶油石板底 (#F6E7CE, Y=0.81 => 与所有深描边对比度 >= 11:1!)
+      ctx.fillStyle = "#3D231A";
+      roundRect(0, 0, boardSide, boardSide, 15);
+      ctx.fill();
+
+      // 第 3 行（EXIT_ROW = 2）右侧豁口与暖阳通关滑道
+      const exitY = m.pad + EXIT_ROW * m.cell;
+      ctx.fillStyle = "#FEF3C7";
+      roundRect(boardSide - m.pad - 4, exitY + 3, m.pad + m.archW + 2, m.cell - 6, 9);
+      ctx.fill();
+      ctx.strokeStyle = "#9A3412";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#F6E7CE";
+      roundRect(6, 6, boardSide - 12, boardSide - 12, 11);
+      ctx.fill();
+
+      // 再次打通右侧第 3 行石板出巷通道使视觉浑然一体
+      ctx.fillStyle = "#FDE68A";
+      ctx.fillRect(boardSide - 10, exitY + 5, 14, m.cell - 10);
+
+      // 2. 6x6 暖阳石板砖格与第 3 行草莓引导车道虚线
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const gx = m.pad + c * m.cell;
+          const gy = m.pad + r * m.cell;
+          const isExitLane = r === EXIT_ROW;
+          ctx.fillStyle = isExitLane
+            ? ((r + c) % 2 === 0 ? "#FDECC8" : "#F9E2B6")
+            : ((r + c) % 2 === 0 ? "#F4E2C4" : "#EBD4B0");
+          roundRect(gx + 2, gy + 2, m.cell - 4, m.cell - 4, 8);
+          ctx.fill();
+
+          ctx.strokeStyle = isExitLane ? "rgba(180, 83, 9, 0.34)" : "rgba(120, 74, 46, 0.28)";
+          ctx.lineWidth = 1;
+          roundRect(gx + 2, gy + 2, m.cell - 4, m.cell - 4, 8);
+          ctx.stroke();
+        }
+      }
+
+      // 第 3 行出口引导小箭头暗纹
+      ctx.fillStyle = "rgba(225, 29, 72, 0.22)";
+      ctx.font = `900 ${Math.round(m.cell * 0.30)}px -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let c = 2; c < GRID_SIZE; c++) {
+        ctx.fillText("▸", m.pad + (c + 0.5) * m.cell, exitY + m.cell * 0.5);
+      }
+
+      // 3. 右侧猫耳暖砖出口拱门精灵
+      const archX = boardSide - 4;
+      const archH = m.cell * 1.26;
+      const archW = m.archW + 6;
+      const archY = exitY + (m.cell - archH) * 0.5;
+      if (sprites.arch.complete && sprites.arch.naturalWidth > 0) {
+        ctx.drawImage(sprites.arch, archX, archY, archW, archH);
+      } else {
+        ctx.fillStyle = "#EA580C";
+        roundRect(archX, exitY, m.archW, m.cell, 8);
+        ctx.fill();
+      }
+
+      if (hintArrow && now >= hintArrow.untilMs) hintArrow = null;
+
+      // 4. 绘制所有猫咪车辆精灵
+      for (const v of game.vehicles) {
+        let fCol = v.col;
+        let fRow = v.row;
+        const isDragging = dragState && dragState.vehicleId === v.id;
+        if (isDragging) {
+          if (v.dir === "H") fCol = dragState.floatPos;
+          else fRow = dragState.floatPos;
+        }
+        if (v.id === 0 && exitAnim) {
+          const p = Math.min(1, (now - exitAnim.startMs) / exitAnim.durationMs);
+          fCol += 0.48 * p;
+        }
+
+        const vx = m.pad + fCol * m.cell;
+        const vy = m.pad + fRow * m.cell;
+        const vw = (v.dir === "H" ? v.len : 1) * m.cell;
+        const vh = (v.dir === "V" ? v.len : 1) * m.cell;
+
+        ctx.save();
+        if (isDragging) {
+          // 拖拽中柔和金色发光描边提示可滑区间
+          const bx = m.pad + (v.dir === "H" ? dragState.minPos : v.col) * m.cell + 3;
+          const by = m.pad + (v.dir === "V" ? dragState.minPos : v.row) * m.cell + 3;
+          const bw = (v.dir === "H" ? (dragState.maxPos - dragState.minPos + v.len) : 1) * m.cell - 6;
+          const bh = (v.dir === "V" ? (dragState.maxPos - dragState.minPos + v.len) : 1) * m.cell - 6;
+          ctx.fillStyle = "rgba(251, 191, 36, 0.20)";
+          roundRect(bx, by, bw, bh, 10);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(217, 119, 6, 0.72)";
+          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        const sp = spriteForVehicle(v);
+        if (sp && sp.complete && sp.naturalWidth > 0) {
+          ctx.drawImage(sp, vx + 1, vy + 1, vw - 2, vh - 2);
+        } else {
+          ctx.fillStyle = v.id === 0 ? "#E11D48" : v.dir === "H" ? "#D97706" : "#2563EB";
+          roundRect(vx + 4, vy + 4, vw - 8, vh - 8, 12);
+          ctx.fill();
+          ctx.strokeStyle = "#291512";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // BFS 提示高亮目标车辆与目标虚线位
+        if (hintArrow && hintArrow.vehicleId === v.id) {
+          const pulse = 0.62 + 0.38 * Math.sin(now * 0.012);
+          ctx.strokeStyle = `rgba(225, 29, 72, ${pulse})`;
+          ctx.lineWidth = 3;
+          roundRect(vx + 3, vy + 3, vw - 6, vh - 6, 11);
+          ctx.stroke();
+
+          const tx = m.pad + (v.dir === "H" ? hintArrow.toPos : v.col) * m.cell;
+          const ty = m.pad + (v.dir === "V" ? hintArrow.toPos : v.row) * m.cell;
+          ctx.strokeStyle = `rgba(16, 185, 129, ${pulse})`;
+          ctx.setLineDash([5, 3]);
+          ctx.lineWidth = 2.8;
+          roundRect(tx + 4, ty + 4, vw - 8, vh - 8, 11);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      }
+
+      // 5. 通关星光彩屑粒子
+      sparkles = sparkles.filter((s) => now - s.startMs < 550);
+      for (const s of sparkles) {
+        const t = (now - s.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.55);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 42 * t * t, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (exitAnim && now - exitAnim.startMs >= exitAnim.durationMs) {
+        exitAnim = null;
+      }
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateCanvasMetrics).observe(workspaceEl);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        dragState = null;
+        saveActiveGame();
+      } else {
+        requestDraw();
+      }
+    });
+    window.addEventListener("pagehide", saveActiveGame);
+
+    // ==================== 无头 Chrome E2E 与督导稳定性探针钩子 ====================
+    function getBoardSignature() {
+      if (!game) return [];
+      return [
+        String(game.levelId),
+        String(game.movesCount),
+        ...game.vehicles.map((v) => `${v.id}:${v.dir}:${v.row},${v.col}`),
+      ];
+    }
+
+    window.__PAW_CATJAM_TEST__ = {
+      getState: () => ({
+        mode: playMode,
+        levelId: game?.levelId,
+        tier: game?.tier,
+        dateKey: game?.dateKey,
+        optimalMoves: game?.optimalMoves,
+        movesCount: game?.movesCount,
+        historyLen: game ? game.moveHistory.length : 0,
+        finished: game?.finished,
+        stars: game?.stars,
+        vehicles: game ? game.vehicles.map((v) => ({ ...v })) : [],
+        cellPx: Number(metrics.cell.toFixed(2)),
+        canvasW: metrics.canvasW,
+        canvasH: metrics.canvasH,
+        drawCalls,
+        bossHidden: bossBar.classList.contains("active"),
+        totalLevelsLoaded: CATJAM_LEVELS.length,
+        meta,
+        uxTelemetry,
+      }),
+      getVehicleScreenCenter: (vehicleId) => {
+        if (!game) return null;
+        const v = game.vehicles.find((x) => x.id === vehicleId);
+        if (!v) return null;
+        const r = canvas.getBoundingClientRect();
+        const cx = metrics.pad + (v.col + (v.dir === "H" ? v.len * 0.5 : 0.5)) * metrics.cell;
+        const cy = metrics.pad + (v.row + (v.dir === "V" ? v.len * 0.5 : 0.5)) * metrics.cell;
+        return { x: r.left + cx, y: r.top + cy, cell: metrics.cell };
+      },
+      getCellScreenCenter: (row, col) => {
+        const r = canvas.getBoundingClientRect();
+        return {
+          x: r.left + metrics.pad + (col + 0.5) * metrics.cell,
+          y: r.top + metrics.pad + (row + 0.5) * metrics.cell,
+        };
+      },
+      getBfsHint: () => (game ? getBfsHint(game) : null),
+      loadLevelByIdForTest: (levelId) => {
+        const lv = CATJAM_LEVELS.find((x) => x.id === levelId) || CATJAM_LEVELS[0];
+        playMode = lv.tier;
+        removeKey(SAVE_KEY);
+        loadLevelForCurrentMode(true, lv);
+      },
+      loadDailyForTest: (dateStr) => {
+        playMode = "daily";
+        removeKey(SAVE_KEY);
+        loadLevelForCurrentMode(true, null, dateStr);
+      },
+    };
+
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignature() }],
+      }),
+    };
+
+    setTimeout(() => {
+      updateCanvasMetrics();
+      loadLevelForCurrentMode(false);
+      setTimeout(loadSpritesDeferred, 35);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>

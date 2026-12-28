@@ -3,6 +3,11 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 10rpx;
 }
+.tab-bar-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8rpx;
+}
 .t-btn {
   text-align: center;
   padding: 12rpx 6rpx;

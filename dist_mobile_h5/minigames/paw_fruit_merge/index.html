@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#28141C" />
+  <title>萌爪果园·六十步合果</title>
+  <link rel="modulepreload" href="../shared/paw_bridge_sdk.mjs" />
+  <link rel="modulepreload" href="../shared/paw_audio_juice.mjs" />
+  <link rel="modulepreload" href="./game_core.mjs" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #fff9f0;
+      --gold: #fde047;
+      --berry: #e11d48;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #28141c;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:focus-visible, canvas:focus-visible {
+      outline: 2px solid #fde047;
+      outline-offset: 2px;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 34px 40px 26px minmax(0, 1fr) 42px;
+      background: radial-gradient(circle at 50% 40%, #5c3442 0%, #3d212b 60%, #27131b 100%);
+      overflow: hidden;
+    }
+    /* 1. 极简高对比单层顶栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 9px;
+      background: linear-gradient(180deg, rgba(64, 30, 42, 0.96) 0%, rgba(44, 20, 29, 0.94) 100%);
+      border-bottom: 1px solid rgba(255, 218, 202, 0.30);
+      z-index: 10;
+    }
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .mode-pill {
+      border: 1px solid rgba(254, 243, 199, 0.36);
+      background: #361c26;
+      color: #fef3c7;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2.5px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .mode-pill.active {
+      background: linear-gradient(135deg, #e11d48 0%, #d97706 100%);
+      border-color: #fff1f2;
+      color: #ffffff;
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .best-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fef3c7;
+      background: rgba(32, 15, 22, 0.9);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .sound-btn {
+      min-height: 27px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(254, 243, 199, 0.42);
+      background: #361c26;
+      color: #fff8eb;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* 2. 萌娘陪伴与剩余步数/当前积分横幅 (暖奶霜底配深红棕字，对比度 > 11:1) */
+    .companion-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      margin: 3px 9px 0;
+      padding: 3px 9px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f9ecd9 100%);
+      border: 1.5px solid #e29d8e;
+      color: #3b1822;
+      min-width: 0;
+    }
+    .comp-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .comp-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      object-fit: cover;
+    }
+    .comp-msg {
+      font-size: 12px;
+      font-weight: 800;
+      color: #5c192b;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .stat-pill {
+      background: #421f2b;
+      color: #fff8eb;
+      border-radius: 8px;
+      padding: 2.5px 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stat-pill b {
+      color: #fde047;
+    }
+
+    /* 3. 9 级鲜果进化链进度条 (首屏一眼看懂 1->9 升级目标) */
+    .evo-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 8px 0;
+      overflow: hidden;
+    }
+    .evo-node {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 21px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(34, 16, 24, 0.85);
+      border: 1px solid rgba(255, 224, 210, 0.25);
+      color: #f3e2e6;
+      white-space: nowrap;
+    }
+    .evo-node.unlocked {
+      background: #6b2439;
+      border-color: #fde047;
+      color: #fffbeb;
+    }
+    .evo-node.current-max {
+      background: #b45309;
+      border-color: #fef08a;
+      color: #ffffff;
+    }
+
+    /* 4. 4x4 果园主画布 + 侧边/底部轻点方向键 */
+    .stage-area {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 2px 10px;
+      overflow: hidden;
+    }
+    #orchardCanvas {
+      display: block;
+      touch-action: none;
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+    /* 轻点四向方向盘 (宽桌在棋盘右侧，紧凑/手机也可直接点按，满足四合一操作) */
+    .dpad-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(2, 36px);
+      gap: 4px;
+    }
+    .dir-btn[data-dir="UP"] { grid-column: 2; grid-row: 1; }
+    .dir-btn[data-dir="LEFT"] { grid-column: 1; grid-row: 2; }
+    .dir-btn[data-dir="DOWN"] { grid-column: 2; grid-row: 2; }
+    .dir-btn[data-dir="RIGHT"] { grid-column: 3; grid-row: 2; }
+    .dir-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 241, 242, 0.55);
+      background: #482431;
+      color: #fff9f0;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dir-btn:active {
+      transform: scale(0.94);
+      background: #be123c;
+    }
+    .dpad-tip {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fde68a;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    /* 5. 底部工具栏 */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 2px 9px 5px;
+    }
+    .pill-btn {
+      min-height: 33px;
+      border-radius: 999px;
+      border: 1.5px solid #fff1f2;
+      padding: 4px 13px;
+      font-size: 12.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .pill-btn.amber {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      color: #ffffff;
+    }
+    .pill-btn.amber:disabled {
+      background: #49323a;
+      border-color: #9e828b;
+      color: #efe2e6;
+      cursor: default;
+    }
+    .pill-btn.rose {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #ffffff;
+    }
+    .pill-btn.slate {
+      background: #3e232e;
+      border-color: #d8b4be;
+      color: #fff8ee;
+    }
+
+    /* 380x420 紧凑浮窗精准适配：零横向挤压裁切，保持标准倒 T 四向轻点钮 */
+    @media (max-width: 450px) and (max-height: 480px) {
+      #app {
+        grid-template-rows: 31px 35px 23px minmax(0, 1fr) 38px;
+      }
+      .topbar {
+        padding: 0 5px;
+        gap: 4px;
+      }
+      .mode-group, .top-right {
+        gap: 4px;
+      }
+      .mode-pill {
+        font-size: 10.8px;
+        padding: 2px 6.5px;
+      }
+      .best-chip {
+        font-size: 10.5px;
+        padding: 2px 6px;
+      }
+      .sound-btn {
+        min-height: 25px;
+        padding: 2px 6.5px;
+        font-size: 11px;
+      }
+      .companion-bar {
+        margin: 2px 5px 0;
+        padding: 2px 6px;
+        gap: 5px;
+      }
+      .comp-avatar {
+        width: 23px;
+        height: 23px;
+      }
+      .comp-msg {
+        font-size: 11px;
+        display: block;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+      .stats-row {
+        gap: 4px;
+      }
+      .stat-pill {
+        font-size: 10.8px;
+        padding: 2px 5px;
+      }
+      .evo-strip {
+        gap: 2.5px;
+        padding: 2px 4px 0;
+      }
+      .evo-node {
+        height: 19px;
+        padding: 0 4.5px;
+        font-size: 9.8px;
+      }
+      .stage-area {
+        gap: 6px;
+        padding: 2px 5px;
+      }
+      .dpad-grid {
+        grid-template-columns: repeat(3, 36px);
+        grid-template-rows: repeat(2, 36px);
+        gap: 3px;
+      }
+      .dir-btn {
+        width: 36px;
+        height: 36px;
+      }
+      .dpad-tip {
+        font-size: 9.6px;
+      }
+      .action-bar {
+        gap: 5px;
+        padding: 2px 5px 4px;
+      }
+      .pill-btn {
+        min-height: 31px;
+        padding: 3px 9px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* 390x844 手机竖屏 H5 宽松布局：棋盘居中放大，四向大触控键排在棋盘下方 */
+    @media (min-height: 600px) {
+      #app {
+        grid-template-rows: 42px 50px 28px minmax(0, 1fr) 58px;
+      }
+      .stage-area {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .dpad-grid {
+        grid-template-columns: repeat(4, 52px);
+        grid-template-rows: 44px;
+        gap: 8px;
+      }
+      .dir-btn[data-dir="UP"],
+      .dir-btn[data-dir="LEFT"],
+      .dir-btn[data-dir="DOWN"],
+      .dir-btn[data-dir="RIGHT"] {
+        grid-column: auto;
+        grid-row: auto;
+      }
+      .dir-btn {
+        width: 52px;
+        height: 44px;
+        font-size: 16px;
+      }
+      .pill-btn {
+        min-height: 44px;
+        padding: 8px 16px;
+        font-size: 13.5px;
+      }
+    }
+
+    /* 丰收结算浮层 (零 backdrop-filter，保证无头 SwiftShader 秒启动) */
+    .win-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 12, 18, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 30;
+    }
+    .win-modal.open {
+      display: flex;
+    }
+    .win-card {
+      width: min(440px, 95%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e8d4 100%);
+      color: #29181e;
+      border: 2px solid #e11d48;
+      border-radius: 16px;
+      padding: 13px 15px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+    .win-title {
+      font-size: 15.5px;
+      font-weight: 900;
+      color: #9f1239;
+      text-align: left;
+    }
+    .win-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #573a32;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .record-banner {
+      background: #ffe4e6;
+      border: 1px solid #fb7185;
+      color: #9f1239;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      margin-bottom: 7px;
+    }
+    .reward-box {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-radius: 11px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #78350f;
+      margin-bottom: 9px;
+    }
+    .win-cta {
+      width: 100%;
+      min-height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 900;
+    }
+
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="mode-group">
+        <button id="btnModeNormal" class="mode-pill active" type="button">🌿 自由果园</button>
+        <button id="btnModeDaily" class="mode-pill" type="button">📅 今日挑战</button>
+      </div>
+      <div class="top-right">
+        <span id="bestChip" class="best-chip">🏆 最佳 0 · 图鉴 0/9</span>
+        <button id="btnSound" class="sound-btn" type="button">🔇 静音</button>
+      </div>
+    </header>
+
+    <section class="companion-bar">
+      <div class="comp-left">
+        <img id="compAvatar" class="comp-avatar" alt="果园店长" />
+        <div id="compMsg" class="comp-msg">滑动合果 · 同级相撞升1级 · 无效方向不扣步~</div>
+      </div>
+      <div class="stats-row">
+        <span class="stat-pill">步数 <b id="movesStat">60</b></span>
+        <span class="stat-pill">积分 <b id="scoreStat">0</b></span>
+      </div>
+    </section>
+
+    <div id="evoStrip" class="evo-strip"></div>
+
+    <main id="stageArea" class="stage-area">
+      <canvas id="orchardCanvas" tabindex="0"></canvas>
+      <div class="dpad-panel">
+        <div id="dpadGrid" class="dpad-grid">
+          <button class="dir-btn" data-dir="UP" type="button" title="向上滑动">⬆️</button>
+          <button class="dir-btn" data-dir="LEFT" type="button" title="向左滑动">⬅️</button>
+          <button class="dir-btn" data-dir="DOWN" type="button" title="向下滑动">⬇️</button>
+          <button class="dir-btn" data-dir="RIGHT" type="button" title="向右滑动">➡️</button>
+        </div>
+        <div class="dpad-tip">滑动棋盘 / 方向键<br />无效方向不扣步</div>
+      </div>
+    </main>
+
+    <nav class="action-bar">
+      <button id="btnUndo" class="pill-btn amber" type="button">↩️悔步 (1)</button>
+      <button id="btnRestart" class="pill-btn rose" type="button">🔄重开新局</button>
+      <button id="btnPause" class="pill-btn slate" type="button">☕暂歇(Tab)</button>
+    </nav>
+
+    <div id="winModal" class="win-modal">
+      <div class="win-card">
+        <div class="win-header">
+          <img id="winStickerImg" class="win-sticker" alt="萌爪果园丰收贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🍉 六十步果园丰收大圆满！</div>
+            <div id="winQuote" class="win-sub">满篮鲜果香甜扑鼻~</div>
+          </div>
+        </div>
+        <div id="recordBanner" class="record-banner">🏆 新纪录！本局最高合成 Lv7 流金芒芒</div>
+        <div id="winReward" class="reward-box">🎁 +38 萌爪币 · +2 小鱼干 · 好感 +16 · 解锁果园丰收贴纸!</div>
+        <button id="btnPlayAgain" class="win-cta" type="button">🍑 再开一篮六十步鲜果</button>
+      </div>
+    </div>
+
+    <div id="bossBar">
+      <div>🍑 果园小憩保鲜中（进度已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回果园茶席 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      GRID_SIZE,
+      MAX_MOVES,
+      FRUIT_CATALOG,
+      FRUIT_COMPANIONS,
+      formatLocalDateKey,
+      dailySeedFromDateKey,
+      createGame,
+      restoreGameFromSave,
+      slideMove,
+      undoMove,
+      chooseHeuristicDirection,
+      getLegalDirections,
+      coinsForFruitRun,
+    } from "./game_core.mjs";
+
+    const SAVE_PREFIX = "paw_fruit_merge_active_v1_";
+    const META_KEY = "paw_fruit_merge_meta_v1";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("orchardCanvas");
+    const ctx = canvas.getContext("2d");
+    const stageArea = $("stageArea");
+    const evoStripEl = $("evoStrip");
+    const compAvatarEl = $("compAvatar");
+    const compMsgEl = $("compMsg");
+    const movesStatEl = $("movesStat");
+    const scoreStatEl = $("scoreStat");
+    const bestChipEl = $("bestChip");
+    const btnModeNormal = $("btnModeNormal");
+    const btnModeDaily = $("btnModeDaily");
+    const btnSound = $("btnSound");
+    const btnUndo = $("btnUndo");
+    const btnRestart = $("btnRestart");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const bossBar = $("bossBar");
+    const winModal = $("winModal");
+    const winTitleEl = $("winTitle");
+    const winQuoteEl = $("winQuote");
+    const recordBannerEl = $("recordBanner");
+    const winRewardEl = $("winReward");
+    const btnPlayAgain = $("btnPlayAgain");
+
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let activeCharId = "whale";
+    let playMode = "normal"; // "normal" | "daily"
+    let game = null;
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+
+    // 动画与飘字状态 (同时展示飘字严格上限 <= 2 组，防连滑刷屏遮挡)
+    let popAnimations = []; // { idx, startMs, durationMs, peakScale }
+    let sparkles = [];
+    let floatTexts = [];
+    let shakeBoardUntilMs = 0;
+    let invalidCursor = -1;
+    let mergeCursor = -1;
+    let highCursor = -1;
+
+    // 拖拽/触控滑动手势起点
+    let dragStartPt = null;
+
+    // 脏标记按需渲染与 D2/D4 遥测
+    let needsRedraw = true;
+    let drawCalls = 0;
+    let boardMetrics = { size: 256, pad: 8, gap: 6, cell: 56, dpr: 1 };
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      invalidMovesAttempted: 0,
+      invalidMoveDeductions: 0,
+      hostInitCallbacks: 0,
+    };
+
+    const fruitSprites = new Array(FRUIT_CATALOG.length + 1).fill(null);
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    let meta = (() => {
+      const raw = readJson(META_KEY) || {};
+      const dex = Array.isArray(raw.dex)
+        ? [...new Set(raw.dex.filter((n) => Number.isInteger(n) && n >= 1 && n <= 9))]
+        : [1, 2];
+      return {
+        bestScore: Math.max(0, Number(raw.bestScore) || 0),
+        bestMaxLevel: Math.max(1, Number(raw.bestMaxLevel) || 2),
+        dailyBestByDate: raw.dailyBestByDate && typeof raw.dailyBestByDate === "object" ? { ...raw.dailyBestByDate } : {},
+        roundsCompleted: Math.max(0, Number(raw.roundsCompleted) || 0),
+        dex,
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+      };
+    })();
+
+    function getCompanion() {
+      return FRUIT_COMPANIONS[activeCharId] || FRUIT_COMPANIONS.whale;
+    }
+
+    function syncCompanionAvatar() {
+      const comp = getCompanion();
+      compAvatarEl.src = comp.avatarFile;
+      compAvatarEl.alt = comp.name;
+    }
+
+    function syncSoundBtn() {
+      const narrow = window.innerWidth <= 420;
+      btnSound.textContent = audio.muted ? (narrow ? "🔇" : "🔇 静音") : (narrow ? "🔊" : "🔊 音效");
+      btnSound.title = audio.muted ? "当前静音，点击开启治愈合成音效" : "点击切换静音";
+    }
+
+    function playSafeSound(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) return;
+      fn();
+    }
+
+    function loadAllArtworkDeferred() {
+      $("winStickerImg").src = "./assets/sticker_fruit_merge.png";
+      syncCompanionAvatar();
+      let pending = FRUIT_CATALOG.length;
+      FRUIT_CATALOG.forEach((f) => {
+        const im = new Image();
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = f.spriteFile;
+        fruitSprites[f.level] = im;
+      });
+    }
+
+    const bridge = createPawBridge({
+      gameId: "paw_fruit_merge",
+      version: "1.0.0",
+      title: "萌爪果园·六十步合果",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (state.charId && FRUIT_COMPANIONS[state.charId]) {
+          activeCharId = state.charId;
+          if ($("winStickerImg").src) syncCompanionAvatar();
+        }
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+          syncSoundBtn();
+        }
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        syncSoundBtn();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        const next = Boolean(hidden);
+        bossBar.classList.toggle("active", next);
+        if (next) saveActiveRun();
+        else requestDraw();
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    function saveKeyForMode(mode) {
+      return `${SAVE_PREFIX}${mode}`;
+    }
+
+    function saveActiveRun() {
+      if (!game || game.finished) return;
+      writeJson(saveKeyForMode(playMode), {
+        ...game,
+        board: [...game.board],
+        undoSnapshot: game.undoSnapshot
+          ? { ...game.undoSnapshot, board: [...game.undoSnapshot.board] }
+          : null,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0),
+      });
+    }
+
+    function renderEvoStrip() {
+      const shortIcons = ["", "1🫐", "2🍒", "3🍓", "4🍊", "5🍑", "6🍏", "7🥭", "8🍈", "9🍉"];
+      const curMax = game ? game.maxLevel : 1;
+      let html = "";
+      for (let lv = 1; lv <= 9; lv++) {
+        const unlocked = meta.dex.includes(lv) || lv <= curMax;
+        const cls = lv === curMax ? "evo-node current-max" : unlocked ? "evo-node unlocked" : "evo-node";
+        html += `<span class="${cls}">${shortIcons[lv]}</span>`;
+      }
+      evoStripEl.innerHTML = html;
+    }
+
+    function updateHud() {
+      if (!game) return;
+      const movesLeft = Math.max(0, MAX_MOVES - game.movesUsed);
+      movesStatEl.textContent = String(movesLeft);
+      scoreStatEl.textContent = String(game.score);
+      btnUndo.textContent = game.undoRemaining > 0 ? `↩️悔步 (${game.undoRemaining})` : "↩️已用完";
+      btnUndo.disabled = game.undoRemaining <= 0 || !game.undoSnapshot || game.finished;
+
+      btnModeNormal.classList.toggle("active", playMode === "normal");
+      btnModeDaily.classList.toggle("active", playMode === "daily");
+
+      const dateKey = formatLocalDateKey(new Date());
+      const shownBest =
+        playMode === "daily" ? meta.dailyBestByDate[dateKey] || 0 : meta.bestScore;
+      const narrow = window.innerWidth <= 420;
+      if (narrow) {
+        const stk = meta.stickerUnlocked ? "✨" : "";
+        bestChipEl.textContent = `🏆 ${shownBest} · ${meta.dex.length}/9${stk}`;
+      } else {
+        const stk = meta.stickerUnlocked ? " · ✨贴纸" : "";
+        bestChipEl.textContent = `🏆 最佳 ${shownBest} · 图鉴 ${meta.dex.length}/9${stk}`;
+      }
+      syncSoundBtn();
+      renderEvoStrip();
+    }
+
+    function recordDexFromBoard() {
+      if (!game) return;
+      let changed = false;
+      for (const lv of game.board) {
+        if (lv >= 1 && !meta.dex.includes(lv)) {
+          meta.dex.push(lv);
+          changed = true;
+        }
+      }
+      if (changed) {
+        meta.dex.sort((a, b) => a - b);
+        writeJson(META_KEY, meta);
+      }
+    }
+
+    function startOrRestoreMode(nextMode, forceNew = false, explicitSeed = null) {
+      playMode = nextMode;
+      winModal.classList.remove("open");
+      popAnimations = [];
+      sparkles = [];
+      floatTexts = [];
+      roundSubmitted = false;
+
+      if (!forceNew && explicitSeed === null) {
+        const saved = readJson(saveKeyForMode(playMode));
+        const restored = restoreGameFromSave(saved);
+        if (restored && !restored.finished) {
+          game = restored;
+          roundStartPerfMs = performance.now();
+          recordDexFromBoard();
+          updateHud();
+          const comp = getCompanion();
+          compMsgEl.textContent = `${comp.name}：未采摘完的果园已恢复，剩 ${MAX_MOVES - game.movesUsed} 步继续合果~`;
+          requestDraw();
+          return;
+        }
+      }
+
+      const dateKey = formatLocalDateKey(new Date());
+      const seed =
+        explicitSeed !== null
+          ? (Number(explicitSeed) >>> 0) || 20261225
+          : playMode === "daily"
+          ? dailySeedFromDateKey(dateKey)
+          : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 20261225;
+
+      game = createGame(seed, playMode);
+      roundStartPerfMs = performance.now();
+      recordDexFromBoard();
+      saveActiveRun();
+      updateHud();
+      const comp = getCompanion();
+      compMsgEl.textContent =
+        playMode === "daily"
+          ? `${comp.name}：📅 今日果园 (${dateKey}) 开园！60步冲刺流金芒芒~`
+          : `${comp.name}：滑动合果 · 同级相撞升1级 · 无效方向不扣步 (限60步)~`;
+      requestDraw();
+    }
+
+    // ==================== 四合一滑动执行与微反馈 ====================
+    function cellCenterPx(idx) {
+      const r = Math.floor(idx / GRID_SIZE);
+      const c = idx % GRID_SIZE;
+      const m = boardMetrics;
+      return {
+        x: m.pad + c * (m.cell + m.gap) + m.cell * 0.5,
+        y: m.pad + r * (m.cell + m.gap) + m.cell * 0.5,
+      };
+    }
+
+    function executeSlide(dir) {
+      const t0 = performance.now();
+      if (!game || game.finished || bossBar.classList.contains("active") || document.hidden) return;
+
+      const movesBefore = game.movesUsed;
+      const res = slideMove(game, dir);
+      const comp = getCompanion();
+      const now = performance.now();
+
+      if (!res.valid) {
+        uxTelemetry.invalidMovesAttempted++;
+        if (game.movesUsed !== movesBefore) uxTelemetry.invalidMoveDeductions++;
+        shakeBoardUntilMs = now + 220;
+        invalidCursor = (invalidCursor + 1) % comp.invalidSlideLines.length;
+        compMsgEl.textContent = `${comp.name}：${comp.invalidSlideLines[invalidCursor]}`;
+        playSafeSound(() => audio.playSoftBump());
+        requestDraw();
+        draw(now);
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        return;
+      }
+
+      // 有效移动：触发合并果格 Q 弹放大 + 粒子 + 上限 <=2 条积分飘字
+      if (Number.isInteger(res.spawnedCell) && res.spawnedCell >= 0) {
+        popAnimations.push({ idx: res.spawnedCell, startMs: now, durationMs: 180, peakScale: 1.12 });
+      }
+      if (Array.isArray(res.mergedCells) && res.mergedCells.length > 0) {
+        for (const mc of res.mergedCells) {
+          popAnimations.push({ idx: mc.idx, startMs: now, durationMs: 220, peakScale: 1.22 });
+          const pt = cellCenterPx(mc.idx);
+          for (let i = 0; i < 8; i++) {
+            const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+            const spd = 25 + Math.random() * 52;
+            sparkles.push({
+              x: pt.x,
+              y: pt.y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 10,
+              color: mc.newLevel >= 7 ? "#fde047" : "#fda4af",
+              startMs: now,
+            });
+          }
+        }
+        const topMerge = res.mergedCells.reduce((a, b) => (b.newLevel > a.newLevel ? b : a), res.mergedCells[0]);
+        const pt = cellCenterPx(topMerge.idx);
+        const fInfo = FRUIT_CATALOG[topMerge.newLevel - 1];
+        // 严格仅保留最新 1 条清爽合果飘字，彻底杜绝快速连滑时两条飘字互相叠压遮挡棋子
+        floatTexts = [
+          {
+            x: pt.x,
+            y: pt.y,
+            text: `${fInfo.name} +${res.pointsGained}`,
+            startMs: now,
+          },
+        ];
+
+        playSafeSound(() => audio.playComboNote(Math.min(7, topMerge.newLevel - 2)));
+
+        if (topMerge.newLevel >= 7) {
+          highCursor = (highCursor + 1) % comp.highFruitLines.length;
+          compMsgEl.textContent = `${comp.name}：🌟 合出 Lv${topMerge.newLevel}【${fInfo.name}】！${comp.highFruitLines[highCursor]}`;
+        } else {
+          mergeCursor = (mergeCursor + 1) % comp.mergeLines.length;
+          compMsgEl.textContent = `${comp.name}：${comp.mergeLines[mergeCursor]}`;
+        }
+      } else {
+        playSafeSound(() => audio.playMarimba(587.33, 0.25));
+      }
+
+      recordDexFromBoard();
+
+      if (res.finished) {
+        onRunFinished();
+      } else {
+        saveActiveRun();
+        updateHud();
+      }
+      requestDraw();
+      draw(now);
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    }
+
+    function onRunFinished() {
+      if (roundSubmitted || !game) return;
+      roundSubmitted = true;
+      removeKey(saveKeyForMode(playMode));
+
+      const dateKey = formatLocalDateKey(new Date());
+      const brokeBestScore = game.score > meta.bestScore;
+      const brokeMaxLevel = game.maxLevel > meta.bestMaxLevel;
+      const prevDaily = meta.dailyBestByDate[dateKey] || 0;
+      const brokeDaily = playMode === "daily" && game.score > prevDaily;
+
+      if (brokeBestScore) meta.bestScore = game.score;
+      if (brokeMaxLevel) meta.bestMaxLevel = game.maxLevel;
+      if (brokeDaily) meta.dailyBestByDate[dateKey] = game.score;
+      meta.roundsCompleted++;
+      meta.stickerUnlocked = true;
+      writeJson(META_KEY, meta);
+      updateHud();
+
+      const comp = getCompanion();
+      const finishLine = comp.finishLines[meta.roundsCompleted % comp.finishLines.length];
+      compMsgEl.textContent = `${comp.name}：${finishLine}`;
+      playSafeSound(() => audio.playVictoryChord());
+
+      const topFruit = FRUIT_CATALOG[Math.max(0, Math.min(8, game.maxLevel - 1))];
+      winTitleEl.textContent =
+        game.maxLevel >= 7
+          ? `🌟 六十步丰收大捷 · 摘得【${topFruit.name}】！`
+          : `🍑 六十步果园采摘圆满完成！`;
+      winQuoteEl.textContent = `${comp.name}：${finishLine}`;
+
+      if (brokeBestScore) {
+        recordBannerEl.textContent = `🏆 刷新个人最高积分纪录：${game.score} 分！(最高 Lv${game.maxLevel} ${topFruit.name})`;
+      } else if (brokeDaily) {
+        recordBannerEl.textContent = `📅 刷新今日果园挑战最佳纪录：${game.score} 分！`;
+      } else if (brokeMaxLevel) {
+        recordBannerEl.textContent = `👑 解锁全新最高鲜果阶级：Lv${game.maxLevel} ${topFruit.name}！`;
+      } else {
+        recordBannerEl.textContent = `🧺 本局最高合成：Lv${game.maxLevel} ${topFruit.name} · 历史最高 ${meta.bestScore} 分`;
+      }
+
+      const coins = coinsForFruitRun(game.score, game.maxLevel);
+      const fish = game.maxLevel >= 7 ? 2 : 1;
+      const loveDelta = game.maxLevel >= 7 ? 16 : 12;
+      const durSec = Math.max(
+        5,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0)
+      );
+
+      const packet = bridge.submitResult({
+        resultId: `paw_fruit_merge_${playMode}_${game.seed}_${meta.roundsCompleted}`,
+        score: game.score,
+        coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: "sticker_fruit_merge",
+        durationSec: durSec,
+        completed: true,
+      });
+
+      const p = packet.payload;
+      winRewardEl.textContent = `🎁 +${p.coins} 萌爪币 · +${p.fish} 小鱼干 · 好感 +${p.loveDelta} · 🧺果园丰收贴纸已解锁!`;
+      winModal.classList.add("open");
+    }
+
+    // ==================== 四合一操控事件监听 ====================
+    // 1. 键盘方向键 / WASD + Esc 老板键
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) bridge.toggleBossKey();
+        return;
+      }
+      if (bossBar.classList.contains("active") || winModal.classList.contains("open")) return;
+      const keyMap = {
+        ArrowUp: "UP",
+        w: "UP",
+        W: "UP",
+        ArrowDown: "DOWN",
+        s: "DOWN",
+        S: "DOWN",
+        ArrowLeft: "LEFT",
+        a: "LEFT",
+        A: "LEFT",
+        ArrowRight: "RIGHT",
+        d: "RIGHT",
+        D: "RIGHT",
+      };
+      if (e.key in keyMap) {
+        e.preventDefault();
+        executeSlide(keyMap[e.key]);
+      }
+    });
+
+    // 2 & 3. 鼠标拖拽与触屏滑动手势 (pointerdown -> pointerup 位移 >= 16px)
+    canvas.addEventListener("pointerdown", (e) => {
+      dragStartPt = { x: e.clientX, y: e.clientY };
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_err) {}
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (!dragStartPt) return;
+      const dx = e.clientX - dragStartPt.x;
+      const dy = e.clientY - dragStartPt.y;
+      dragStartPt = null;
+      if (Math.hypot(dx, dy) < 16) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        executeSlide(dx > 0 ? "RIGHT" : "LEFT");
+      } else {
+        executeSlide(dy > 0 ? "DOWN" : "UP");
+      }
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      dragStartPt = null;
+    });
+
+    // 4. 轻点四向方向盘按钮
+    document.querySelectorAll(".dir-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dir = btn.dataset.dir;
+        if (dir) executeSlide(dir);
+      });
+    });
+
+    btnUndo.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const res = undoMove(game);
+      if (res.ok) {
+        saveActiveRun();
+        updateHud();
+        const comp = getCompanion();
+        compMsgEl.textContent = `${comp.name}：↩️ 已为你撤回上一步，免费悔步机会用完咯~`;
+        playSafeSound(() => audio.playMarimba(523.25, 0.35));
+        requestDraw();
+      }
+    });
+
+    btnRestart.addEventListener("click", () => {
+      removeKey(saveKeyForMode(playMode));
+      startOrRestoreMode(playMode, true);
+      playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+
+    btnPlayAgain.addEventListener("click", () => {
+      removeKey(saveKeyForMode(playMode));
+      startOrRestoreMode(playMode, true);
+      playSafeSound(() => audio.playMarimba(659.25, 0.38));
+    });
+
+    btnModeNormal.addEventListener("click", () => {
+      if (playMode !== "normal") {
+        saveActiveRun();
+        startOrRestoreMode("normal", false);
+      }
+    });
+
+    btnModeDaily.addEventListener("click", () => {
+      if (playMode !== "daily") {
+        saveActiveRun();
+        startOrRestoreMode("daily", false);
+      }
+    });
+
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+
+    // ==================== 4x4 暖樱木果园画布自适应与绘制 ====================
+    function roundRect(x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function updateCanvasMetrics() {
+      const rect = stageArea.getBoundingClientRect();
+      const isTallMobile = window.innerHeight >= 600;
+      const isCompact = window.innerWidth <= 450 && window.innerHeight <= 480;
+
+      const dpadReserveW = isTallMobile ? 0 : isCompact ? 116 : 138;
+      const dpadReserveH = isTallMobile ? 76 : 0;
+      const availW = Math.max(180, rect.width - dpadReserveW - 14);
+      const availH = Math.max(180, rect.height - dpadReserveH - 6);
+      const boardPx = Math.floor(Math.min(availW, availH, isTallMobile ? 340 : 292));
+
+      const pad = isCompact ? 7 : 9;
+      const gap = isCompact ? 5 : 6;
+      const cell = (boardPx - pad * 2 - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.style.width = `${boardPx}px`;
+      canvas.style.height = `${boardPx}px`;
+      canvas.width = Math.max(1, Math.round(boardPx * dpr));
+      canvas.height = Math.max(1, Math.round(boardPx * dpr));
+
+      boardMetrics = { size: boardPx, pad, gap, cell, dpr };
+      updateHud();
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        popAnimations.length > 0 ||
+        sparkles.length > 0 ||
+        floatTexts.length > 0 ||
+        now < shakeBoardUntilMs
+      );
+    }
+
+    function draw(now) {
+      if (!game || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const m = boardMetrics;
+      ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+      ctx.clearRect(0, 0, m.size, m.size);
+
+      const shakeX = now < shakeBoardUntilMs ? Math.sin((shakeBoardUntilMs - now) * 0.08) * 3.0 : 0;
+      ctx.save();
+      ctx.translate(shakeX, 0);
+
+      // 暖胡桃木果盘底座
+      ctx.fillStyle = "#361C25";
+      roundRect(0, 0, m.size, m.size, 14);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.36)";
+      ctx.lineWidth = 1.5;
+      roundRect(0.8, 0.8, m.size - 1.6, m.size - 1.6, 13.5);
+      ctx.stroke();
+
+      popAnimations = popAnimations.filter((a) => now - a.startMs < a.durationMs);
+
+      for (let idx = 0; idx < 16; idx++) {
+        const r = Math.floor(idx / GRID_SIZE);
+        const c = idx % GRID_SIZE;
+        const x = m.pad + c * (m.cell + m.gap);
+        const y = m.pad + r * (m.cell + m.gap);
+        const lv = game.board[idx];
+        const rad = Math.min(11, m.cell * 0.19);
+
+        if (lv <= 0) {
+          // 空果槽暖豆沙凹槽
+          ctx.fillStyle = "#4A2733";
+          roundRect(x, y, m.cell, m.cell, rad);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 218, 204, 0.14)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          continue;
+        }
+
+        // 计算合并/新生 Q 弹缩放
+        let scale = 1.0;
+        for (const anim of popAnimations) {
+          if (anim.idx === idx) {
+            const p = (now - anim.startMs) / anim.durationMs;
+            scale = 1.0 + (anim.peakScale - 1.0) * Math.sin(Math.PI * p);
+          }
+        }
+
+        const cx = x + m.cell * 0.5;
+        const cy = y + m.cell * 0.5;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.translate(-cx, -cy);
+
+        // 高阶金芒/蜜瓜/皇冠西瓜暖金底边，常规鲜果草莓粉玉底边
+        const isHigh = lv >= 7;
+        ctx.fillStyle = isHigh ? "#D97706" : "#D98292";
+        roundRect(x, y + 2, m.cell, m.cell - 1.5, rad);
+        ctx.fill();
+
+        const grad = ctx.createLinearGradient(0, y, 0, y + m.cell);
+        if (isHigh) {
+          grad.addColorStop(0, "#FFFDF5");
+          grad.addColorStop(1, "#FDE7C4");
+        } else {
+          grad.addColorStop(0, "#FFFDF9");
+          grad.addColorStop(1, "#F8ECDE");
+        }
+        ctx.fillStyle = grad;
+        roundRect(x, y, m.cell, m.cell - 2.5, rad);
+        ctx.fill();
+
+        ctx.strokeStyle = isHigh ? "#EA580C" : "#C79790";
+        ctx.lineWidth = isHigh ? 1.8 : 1.1;
+        roundRect(x + 0.5, y + 0.5, m.cell - 1, m.cell - 3.5, rad);
+        ctx.stroke();
+
+        // 绘制水彩鲜果主图
+        const sp = fruitSprites[lv];
+        const iconSz = m.cell * 0.76;
+        if (sp && sp.complete && sp.naturalWidth > 0) {
+          ctx.drawImage(sp, x + (m.cell - iconSz) * 0.5, y + (m.cell - iconSz) * 0.5 + 2, iconSz, iconSz);
+        }
+
+        // 左上角高对比度等级胶囊 (深莓底 #3B1622 + 亮奶白字 #FFFBEB，对比度 > 13.5:1！)
+        const badgeW = Math.max(21, Math.round(m.cell * 0.36));
+        const badgeH = Math.max(13, Math.round(m.cell * 0.23));
+        ctx.fillStyle = isHigh ? "#9A3412" : "#3B1622";
+        roundRect(x + 3, y + 3, badgeW, badgeH, badgeH * 0.5);
+        ctx.fill();
+        ctx.fillStyle = "#FFFBEB";
+        ctx.font = `900 ${Math.max(9.5, Math.round(badgeH * 0.74))}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`L${lv}`, x + 3 + badgeW * 0.5, y + 3 + badgeH * 0.53);
+
+        ctx.restore();
+      }
+
+      // 星芒粒子
+      sparkles = sparkles.filter((s) => now - s.startMs < 500);
+      for (const s of sparkles) {
+        const t = (now - s.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.5);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 35 * t * t, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 飘字 (最多 2 组)
+      floatTexts = floatTexts.filter((f) => now - f.startMs < 780);
+      for (const f of floatTexts) {
+        const t = (now - f.startMs) / 1000;
+        const fx = Math.max(52, Math.min(m.size - 52, f.x));
+        const fy = Math.max(16, f.y - 12 - t * 24);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - t / 0.78) * 2.2);
+        ctx.font = "900 11.5px -apple-system, 'PingFang SC', sans-serif";
+        const tw = ctx.measureText(f.text).width + 14;
+        ctx.fillStyle = "rgba(42, 16, 26, 0.94)";
+        roundRect(fx - tw * 0.5, fy - 10, tw, 20, 10);
+        ctx.fill();
+        ctx.fillStyle = "#fde047";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(f.text, fx, fy + 0.5);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateCanvasMetrics).observe(stageArea);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveActiveRun();
+      else requestDraw();
+    });
+    window.addEventListener("pagehide", saveActiveRun);
+
+    // ==================== 自动化测试与督导稳定性探针钩子 ====================
+    function getBoardSignature() {
+      if (!game) return [];
+      return [String(game.seed), String(game.movesUsed), ...game.board.map(String)];
+    }
+
+    window.__PAW_FRUIT_TEST__ = {
+      getState: () => ({
+        mode: playMode,
+        seed: game?.seed,
+        board: game ? [...game.board] : [],
+        score: game?.score,
+        movesUsed: game?.movesUsed,
+        movesLeft: game ? MAX_MOVES - game.movesUsed : 0,
+        maxLevel: game?.maxLevel,
+        undoRemaining: game?.undoRemaining,
+        finished: game?.finished,
+        endReason: game?.endReason,
+        muted: audio.muted,
+        bossHidden: bossBar.classList.contains("active"),
+        drawCalls,
+        cellPx: Number(boardMetrics.cell.toFixed(2)),
+        meta,
+        uxTelemetry,
+      }),
+      getBoardCanvasRect: () => {
+        const r = canvas.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      },
+      getCellScreenCenter: (idx) => {
+        const r = canvas.getBoundingClientRect();
+        const pt = cellCenterPx(idx);
+        return { x: r.left + pt.x, y: r.top + pt.y };
+      },
+      chooseHeuristicDirection: () => (game ? chooseHeuristicDirection(game.board) : null),
+      getLegalDirections: () => (game ? getLegalDirections(game.board) : []),
+      startSeedForTest: (seed, mode = "normal") => {
+        removeKey(saveKeyForMode(mode));
+        startOrRestoreMode(mode, true, seed);
+      },
+      getBoardSignature,
+    };
+
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignature() }],
+      }),
+    };
+
+    syncSoundBtn();
+    setTimeout(() => {
+      startOrRestoreMode("normal", false);
+      updateCanvasMetrics();
+      setTimeout(loadAllArtworkDeferred, 35);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>

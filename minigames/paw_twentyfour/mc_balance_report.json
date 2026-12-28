@@ -1,0 +1,348 @@
+{
+  "report": "paw_twentyfour 10,000-round Monte Carlo strategy comparison",
+  "game_id": "paw_twentyfour",
+  "dispatch_id": "PAW-MG-222",
+  "anchor_date": "2026-12-27",
+  "generated_at": "2026-12-27T07:42:32.784Z",
+  "verdict": "PASS",
+  "failed_checks": [],
+  "seed": 20261227,
+  "n_runs": 10000,
+  "min_coins": 32,
+  "max_coins": 64,
+  "min_coins_consolation_if_abandoned": 5,
+  "random_mean_score": 2.664,
+  "skilled_mean_score": 513.67,
+  "strategy_ratio": 192.8191,
+  "median_duration_sec": 30.3,
+  "reward_caps": {
+    "coins": [
+      5,
+      80
+    ],
+    "fish": [
+      0,
+      5
+    ],
+    "loveDelta": [
+      1,
+      25
+    ]
+  },
+  "definitions": {
+    "score": "单局游戏得分 = 完成时的 coins × 10（coins 由档位/用时/提示/干净尝试确定性计算）；未完成对局不结算（0 分、不发 PAW_MINIGAME_RESULT，可免费撤销/换题）",
+    "coins": "14 + 档位(0/6/12) + 用时(≤20s:18 / ≤40s:12 / ≤70s:7 / ≤120s:3 / 否则 0) + 提示(0:14 / 1:8 / 2:3 / ≥3:0) + 干净尝试(≤3:6 / ≤5:3 / 否则 0)，钳制在 [5, 80]",
+    "deadlock": "死局 = 非终局状态却没有任何合法动作，或卡住(won 以外的单牌非 24)后无法撤销/清空恢复；四类策略全部审计，实测 0",
+    "recoverableStuck": "随机策略产生的可恢复卡壳/无解中间态：可用撤销返回上一步或换题，不计死局、不扣分；recoverableDeadEndRounds=未完成但可恢复的局数，recoverableStuckStatesObserved=观察到的可恢复卡壳状态次数",
+    "time_model": "用时为声明的确定性人类思考时间模型（见各策略 timeModel），非真实玩家实测；用于奖励中用时档与中位时长统计",
+    "fairness": "四类策略使用同一出题计划（10,000 局 = 入门/进阶/巧思各 3,333/3,333/3,334 局，全部 108 题均被抽到）、同一显示牌序与同一规则/计分函数；仅决策与用时模型不同",
+    "deadlock_audit": "所有策略每一步都复核：playing 状态合法动作数 > 0；合法动作中无除零；卡住时撤销/清空必可用",
+    "rule_audit": "每一步合并独立重算精确有理数并与新牌交叉相乘比对；校验牌数-1、origin 守恒、终局表达式使用原 4 数各一次且精确=24、奖励在 SDK 帽内"
+  },
+  "puzzle_plan": {
+    "rounds": 10000,
+    "tierRounds": {
+      "starter": 3334,
+      "advanced": 3333,
+      "clever": 3333
+    },
+    "distinctPuzzlesUsed": 108,
+    "bankTotal": 108,
+    "bankMeta": {
+      "totalCombinations": 715,
+      "solvableCombinations": 566,
+      "integerOnlyCombinations": 556,
+      "fractionRequiredCombinations": 10
+    },
+    "perPuzzleUse": {
+      "min": 92,
+      "max": 93
+    }
+  },
+  "primary": {
+    "skilled_policy": "skilled_solver",
+    "random_policy": "random_legal",
+    "score_ratio": 192.8191,
+    "ratio_target": 2,
+    "ratio_target_met": true
+  },
+  "ratios": {
+    "skilled_solver_vs_random_legal": 192.8191,
+    "skilled_hints_vs_random_legal": 149.2372,
+    "skilled_solver_vs_novice_retry": 18.1176,
+    "skilled_hints_vs_novice_retry": 14.0226
+  },
+  "policies": [
+    {
+      "name": "skilled_solver",
+      "label": "求解器启发（内心推理，不点提示）",
+      "timeModel": "读题 4.0s(入门)/5.5s(进阶)/7.5s(巧思) + 每步 5.0/7.0/9.5s + U(0,2.0)s 抖动（近似真人思考）",
+      "rounds": 10000,
+      "completed": 10000,
+      "incomplete": 0,
+      "completionRate": 1,
+      "recoverableDeadEndRounds": 0,
+      "recoverableStuckStatesObserved": 0,
+      "deadlocks": 0,
+      "ruleViolations": 0,
+      "meanScore": 513.67,
+      "medianScore": 520,
+      "meanCompletedScore": 513.67,
+      "meanCoinsCompleted": 51.367,
+      "minCoins": 46,
+      "maxCoins": 58,
+      "meanFish": 3.3333,
+      "meanLove": 8.6677,
+      "medianDurationSec": 30.3,
+      "meanDurationSec": 30.9124,
+      "meanAttempts": 3,
+      "meanHintsUsed": 0,
+      "mergeAudits": 30000,
+      "recoverableStuckObserved": 0,
+      "undoRecoveries": 0,
+      "byTier": {
+        "starter": {
+          "rounds": 3334,
+          "completed": 3334,
+          "completionRate": 1,
+          "meanScore": 460.198,
+          "meanCompletedScore": 460.198
+        },
+        "advanced": {
+          "rounds": 3333,
+          "completed": 3333,
+          "completionRate": 1,
+          "meanScore": 520,
+          "meanCompletedScore": 520
+        },
+        "clever": {
+          "rounds": 3333,
+          "completed": 3333,
+          "completionRate": 1,
+          "meanScore": 560.8281,
+          "meanCompletedScore": 560.8281
+        }
+      },
+      "deadlockAudit": {
+        "deadlocks": 0,
+        "ruleViolations": 0
+      }
+    },
+    {
+      "name": "skilled_hints",
+      "label": "求解器启发 + 每步点提示",
+      "timeModel": "读题 3.0/4.5/6.5s + 每步 4.0/6.0/8.5s + U(0,2.0)s 抖动（提示降低思考时间）",
+      "rounds": 10000,
+      "completed": 10000,
+      "incomplete": 0,
+      "completionRate": 1,
+      "recoverableDeadEndRounds": 0,
+      "recoverableStuckStatesObserved": 0,
+      "deadlocks": 0,
+      "ruleViolations": 0,
+      "meanScore": 397.568,
+      "medianScore": 380,
+      "meanCompletedScore": 397.568,
+      "meanCoinsCompleted": 39.7568,
+      "minCoins": 32,
+      "maxCoins": 44,
+      "meanFish": 2.3333,
+      "meanLove": 7.9595,
+      "medianDurationSec": 26.2,
+      "meanDurationSec": 26.9252,
+      "meanAttempts": 3,
+      "meanHintsUsed": 3,
+      "mergeAudits": 30000,
+      "recoverableStuckObserved": 0,
+      "undoRecoveries": 0,
+      "byTier": {
+        "starter": {
+          "rounds": 3334,
+          "completed": 3334,
+          "completionRate": 1,
+          "meanScore": 372.7115,
+          "meanCompletedScore": 372.7115
+        },
+        "advanced": {
+          "rounds": 3333,
+          "completed": 3333,
+          "completionRate": 1,
+          "meanScore": 380,
+          "meanCompletedScore": 380
+        },
+        "clever": {
+          "rounds": 3333,
+          "completed": 3333,
+          "completionRate": 1,
+          "meanScore": 440,
+          "meanCompletedScore": 440
+        }
+      },
+      "deadlockAudit": {
+        "deadlocks": 0,
+        "ruleViolations": 0
+      }
+    },
+    {
+      "name": "random_legal",
+      "label": "随机合法选择（不看可解性、无撤销）",
+      "timeModel": "读题 2.0/2.5/3.0s + 每步 2.5s + U(0,2.0)s 抖动；未完成不结算（0 分/0 币，可撤销恢复后换题）",
+      "rounds": 10000,
+      "completed": 48,
+      "incomplete": 9952,
+      "completionRate": 0.0048,
+      "recoverableDeadEndRounds": 9952,
+      "recoverableStuckStatesObserved": 27876,
+      "deadlocks": 0,
+      "ruleViolations": 0,
+      "meanScore": 2.664,
+      "medianScore": 0,
+      "meanCompletedScore": 555,
+      "meanCoinsCompleted": 55.5,
+      "minCoins": 52,
+      "maxCoins": 64,
+      "meanFish": 3.1875,
+      "meanLove": 9.1875,
+      "medianDurationSec": 13.5,
+      "meanDurationSec": 13.5117,
+      "meanAttempts": 3,
+      "meanHintsUsed": 0,
+      "mergeAudits": 30000,
+      "recoverableStuckObserved": 27876,
+      "undoRecoveries": 0,
+      "byTier": {
+        "starter": {
+          "rounds": 3334,
+          "completed": 29,
+          "completionRate": 0.0087,
+          "meanScore": 4.5231,
+          "meanCompletedScore": 4.5231
+        },
+        "advanced": {
+          "rounds": 3333,
+          "completed": 10,
+          "completionRate": 0.003,
+          "meanScore": 1.7402,
+          "meanCompletedScore": 1.7402
+        },
+        "clever": {
+          "rounds": 3333,
+          "completed": 9,
+          "completionRate": 0.0027,
+          "meanScore": 1.7282,
+          "meanCompletedScore": 1.7282
+        }
+      },
+      "deadlockAudit": {
+        "deadlocks": 0,
+        "ruleViolations": 0
+      }
+    },
+    {
+      "name": "novice_retry",
+      "label": "随机合法选择 + 卡住随机撤销重试（最多 10 次操作）",
+      "timeModel": "读题 2.0/2.5/3.0s + 合并 2.2s + 撤销 1.6s + 抖动",
+      "rounds": 10000,
+      "completed": 584,
+      "incomplete": 9416,
+      "completionRate": 0.0584,
+      "recoverableDeadEndRounds": 9416,
+      "recoverableStuckStatesObserved": 84603,
+      "deadlocks": 0,
+      "ruleViolations": 0,
+      "meanScore": 28.352,
+      "medianScore": 0,
+      "meanCompletedScore": 485.4795,
+      "meanCoinsCompleted": 48.5479,
+      "minCoins": 40,
+      "maxCoins": 64,
+      "meanFish": 3.214,
+      "meanLove": 8.6336,
+      "medianDurationSec": 29.4,
+      "meanDurationSec": 29.1091,
+      "meanAttempts": 5.4955,
+      "meanHintsUsed": 0,
+      "mergeAudits": 54955,
+      "recoverableStuckObserved": 84603,
+      "undoRecoveries": 43251,
+      "byTier": {
+        "starter": {
+          "rounds": 3334,
+          "completed": 274,
+          "completionRate": 0.0822,
+          "meanScore": 36.3557,
+          "meanCompletedScore": 36.3557
+        },
+        "advanced": {
+          "rounds": 3333,
+          "completed": 185,
+          "completionRate": 0.0555,
+          "meanScore": 27.8998,
+          "meanCompletedScore": 27.8998
+        },
+        "clever": {
+          "rounds": 3333,
+          "completed": 125,
+          "completionRate": 0.0375,
+          "meanScore": 20.7981,
+          "meanCompletedScore": 20.7981
+        }
+      },
+      "deadlockAudit": {
+        "deadlocks": 0,
+        "ruleViolations": 0
+      }
+    }
+  ],
+  "deadlock_audit": {
+    "deadlocks": 0,
+    "ruleViolations": 0,
+    "mergeAudits": 144955
+  },
+  "latency": {
+    "iters": 10000,
+    "firstHintSamples": 20000,
+    "firstHintP50Ms": 0.2518,
+    "firstHintP95Ms": 0.3777,
+    "firstHintP99Ms": 0.4595,
+    "firstHintMaxMs": 1.7752,
+    "firstHintMeanMs": 0.2609,
+    "allHintSamples": 60000,
+    "allHintP50Ms": 0.0107,
+    "allHintP95Ms": 0.3293,
+    "allHintP99Ms": 0.4008,
+    "allHintMaxMs": 1.7752,
+    "allHintMeanMs": 0.0913,
+    "targetP95Ms": 100,
+    "note": "skilled_solver + skilled_hints 共 20,000 局逐步提示求解调用；firstHint 为每局首次求解（10,000 次求解），allHint 为全部提示调用（约 60,000 次）"
+  },
+  "checks": {
+    "nRuns": 10000,
+    "allPoliciesRounds": true,
+    "skilledSolverCompletionRate": 1,
+    "skilledHintsCompletionRate": 1,
+    "randomCompletionRate": 0.0048,
+    "noviceCompletionRate": 0.0584,
+    "scoreRatioSkilledVsRandom": 192.8191,
+    "scoreRatioSkilledHintsVsRandom": 149.2372,
+    "scoreRatioSkilledVsNovice": 18.1176,
+    "scoreRatioSkilledHintsVsNovice": 14.0226,
+    "targetRatio": 2,
+    "ratioTargetMet": true,
+    "deadlocks": 0,
+    "ruleViolations": 0,
+    "mergeAudits": 144955,
+    "minSettledCoins": 32,
+    "maxSettledCoins": 64,
+    "coinsWithinSdkCaps": true,
+    "fishWithinSdkCaps": true,
+    "latencyP95Within100ms": true
+  },
+  "artifacts": {
+    "simulate_mc": "paw_companion/minigames/paw_twentyfour/simulate_mc.mjs",
+    "solver_report": "mailbox/reports/minigames/r3/PAW-MG-222/solver_report.json",
+    "game_core": "paw_companion/minigames/paw_twentyfour/game_core.mjs",
+    "puzzles_bank": "paw_companion/minigames/paw_twentyfour/puzzles_bank.mjs"
+  },
+  "elapsed_sec": 8.39
+}

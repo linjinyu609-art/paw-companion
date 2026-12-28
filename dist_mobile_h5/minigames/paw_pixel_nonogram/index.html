@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>萌爪画室·像素数织</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #2c1e16;
+      color: #fffaf3;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #6a4a36 0%, #483022 65%, #2b1c13 100%);
+    }
+
+    .topbar {
+      flex: 0 0 34px;
+      height: 34px;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: #23150e;
+      border-bottom: 1px solid rgba(253, 224, 71, 0.28);
+      z-index: 12;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: linear-gradient(135deg, #b45309 0%, #be123c 100%);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tier-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .tier-btn {
+      height: 23px;
+      border: 1px solid rgba(254, 243, 199, 0.34);
+      background: #3a2418;
+      color: #fff8eb;
+      font-size: 10.2px;
+      font-weight: 800;
+      padding: 0 6.5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tier-btn.active {
+      background: #b45309;
+      border-color: #fde68a;
+      color: #ffffff;
+    }
+    .tier-btn.daily-active {
+      background: #14532d;
+      border-color: #86efac;
+      color: #f0fdf4;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 3.5px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 23px;
+      min-width: 26px;
+      border: 1px solid rgba(254, 243, 199, 0.36);
+      background: #3a2418;
+      color: #fff8eb;
+      font-size: 10.2px;
+      font-weight: 800;
+      padding: 0 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 460px) {
+      .topbar {
+        flex: 0 0 32px;
+        height: 32px;
+        padding: 0 4px;
+        gap: 2.5px;
+      }
+      .brand-pill {
+        font-size: 9.8px;
+        padding: 2px 5px;
+      }
+      .tier-btn, .icon-btn {
+        height: 22px;
+        min-width: 22px;
+        font-size: 9.5px;
+        padding: 0 4.5px;
+      }
+    }
+
+    #stageWrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    #nonoCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+
+    .companion-bubble {
+      position: absolute;
+      bottom: 37px;
+      left: 8px;
+      background: rgba(38, 22, 14, 0.96);
+      border: 1.2px solid #fcd34d;
+      color: #fffbeb;
+      font-size: 10.2px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 22;
+      white-space: nowrap;
+      max-width: 47%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .companion-bubble.visible {
+      opacity: 1;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 37px;
+      right: 8px;
+      background: rgba(34, 19, 12, 0.96);
+      border: 1.2px solid #fde047;
+      color: #fef9c3;
+      font-size: 10.2px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      z-index: 25;
+      white-space: nowrap;
+      max-width: 50%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 14, 9, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 35;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: min(440px, 95%);
+      max-height: 92%;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf8 0%, #f8ead6 100%);
+      color: #29181e;
+      border: 2px solid #b45309;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56);
+    }
+    .win-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .win-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #9a3412;
+    }
+    .win-quote {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #4a2c23;
+      margin-top: 2px;
+    }
+    .art-preview-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #fff9f0;
+      border: 1px solid #e7c8a9;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    #winArtCanvas {
+      width: 96px;
+      height: 96px;
+      border-radius: 8px;
+      border: 1.5px solid #d97706;
+      background: #fffdf8;
+      flex-shrink: 0;
+    }
+    .art-meta {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #3f2518;
+      line-height: 1.45;
+    }
+    .reward-box {
+      background: #fef3c7;
+      border: 1px solid #b45309;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #78350f;
+      text-align: center;
+      margin-bottom: 9px;
+    }
+    .cta-btn {
+      width: 100%;
+      min-height: 36px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #b45309 0%, #be123c 100%);
+      color: #ffffff;
+      font-size: 12.8px;
+      font-weight: 900;
+    }
+    .rules-list {
+      margin: 6px 0 10px;
+      padding-left: 18px;
+      font-size: 11.8px;
+      line-height: 1.48;
+      color: #3a2318;
+      font-weight: 700;
+    }
+    .rules-list li {
+      margin-bottom: 4px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin: 8px 0 10px;
+      padding: 4px;
+      background: #fff9f0;
+      border: 1px solid #e7c8a9;
+      border-radius: 10px;
+    }
+    .gal-item {
+      background: #ffffff;
+      border: 1px solid #d6b698;
+      border-radius: 8px;
+      padding: 5px 4px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #3f2518;
+      cursor: pointer;
+    }
+    .gal-item.unlocked {
+      border-color: #d97706;
+      background: #fffbeb;
+    }
+    .gal-badge {
+      display: inline-block;
+      font-size: 9px;
+      color: #9a3412;
+      margin-bottom: 2px;
+    }
+
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-pill">🎨 画室数织</span>
+        <div class="tier-tabs">
+          <button id="btnTier5" class="tier-btn" type="button">5×5</button>
+          <button id="btnTier8" class="tier-btn active" type="button">8×8</button>
+          <button id="btnTier10" class="tier-btn" type="button">10×10</button>
+          <button id="btnDaily" class="tier-btn" type="button" title="本地日期今日画室新题">📅今日</button>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnGallery" class="icon-btn" type="button" title="查看已点亮的像素画廊图鉴">🖼️图鉴</button>
+        <button id="btnChatToggle" class="icon-btn" type="button" title="开关萌娘陪画短句">💬陪画</button>
+        <button id="btnRules" class="icon-btn" type="button">📖规则</button>
+        <button id="btnSound" class="icon-btn" type="button">🔇静音</button>
+        <button id="btnPause" class="icon-btn" type="button">☕暂歇</button>
+      </div>
+    </header>
+
+    <div id="stageWrap">
+      <canvas id="nonoCanvas" tabindex="0"></canvas>
+      <div id="companionBubble" class="companion-bubble"></div>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <div id="rulesModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="win-title">🎨 萌爪画室·像素数织 · 零猜测推理指南</div>
+        <ul class="rules-list">
+          <li><b>看数字填色块</b>：每行左侧、每列上方的数字代表该行/列<b>连续涂色格的长度</b>（如 <b>3 1</b> 表示先有连续 3 格涂色，隔开至少 1 格空白后，再有 1 格涂色）。</li>
+          <li><b>涂色与标空(×)</b>：点底部<b>🖌️涂色 / ✕标空</b>切换画笔（桌面右键可直接标 <b>✕</b>）；按住拖动自动<b>锁定横/纵方向</b>防滑歪！</li>
+          <li><b>自动打勾与一步推理提示</b>：某行/列涂色满足线索后数字自动打勾变柔和；卡壳时点<b>💡提示</b>，萌娘会一步步讲清哪一行哪一列可无猜推出必涂或必空！</li>
+          <li><b>彩绘点亮入图鉴</b>：全部 <b>330 幅</b> 原创画作均经求解器验证 <b>100% 唯一解</b>，画成瞬间自动点亮温暖水彩配色收入<b>🖼️图鉴</b>！</li>
+        </ul>
+        <button id="btnCloseRules" class="cta-btn" type="button">🐾 懂啦，铺开画布开始推理</button>
+      </div>
+    </div>
+
+    <div id="galleryModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div id="galleryHeader" class="win-title">🖼️ 萌爪像素画廊图鉴（已点亮 0 / 330 幅）</div>
+        <div class="win-quote">点击任意画卡可直接铺上画架游玩，已点亮画作展示彩绘全貌~</div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+        <button id="btnCloseGallery" class="cta-btn" type="button">返回画架继续作画</button>
+      </div>
+    </div>
+
+    <div id="winModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="win-head">
+          <img id="winStickerImg" class="win-sticker" alt="画室像素数织纪念贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🎨 像素画作温暖点亮！</div>
+            <div id="winQuote" class="win-quote">每一格严谨推理，都开出了温柔色彩~</div>
+          </div>
+        </div>
+        <div class="art-preview-wrap">
+          <canvas id="winArtCanvas" width="160" height="160"></canvas>
+          <div id="winArtMeta" class="art-meta"></div>
+        </div>
+        <div id="winRewardBox" class="reward-box">🎁 +38 萌爪币 · +2 小鱼干 · 好感 +16</div>
+        <button id="btnNextPuzzle" class="cta-btn" type="button">🎨 再画下一幅治愈像素画</button>
+      </div>
+    </div>
+
+    <div id="bossBar">
+      <div>🎨 画室小憩中（当前画布与无限撤销进度已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回萌爪画室 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      CELL_STATE,
+      NONOGRAM_TIERS,
+      NONOGRAM_COMPANIONS,
+      getPuzzlesByTier,
+      getPuzzleById,
+      getAllPuzzles,
+      selectDailyPuzzle,
+      createPuzzleSession,
+      applyBatchStroke,
+      undoStroke,
+      findLogicalHint,
+      applyLogicalHint,
+      restoreSessionFromSave,
+      coinsForNonogramRun,
+    } from "./game_core.mjs";
+
+    const SAVE_KEY = "paw_pixel_nonogram_save_v1";
+    const META_KEY = "paw_pixel_nonogram_meta_v1";
+
+    // 高对比度画室墨色：未完成数字 #23140C on #F8EFE2 (14.6:1 >> 4.5:1)，涂格暖深咖 #3B2316
+    const CLUE_INK_ACTIVE = "#23140C";
+    const CLUE_INK_DONE = "#785A46"; // on #EFE2CF contrast 5.15:1 >= 4.5:1!
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("nonoCanvas");
+    const ctx = canvas.getContext("2d");
+    const stageWrap = $("stageWrap");
+    const toastEl = $("toast");
+    const companionBubbleEl = $("companionBubble");
+    const rulesModal = $("rulesModal");
+    const galleryModal = $("galleryModal");
+    const winModal = $("winModal");
+    const bossBar = $("bossBar");
+
+    const btnTier5 = $("btnTier5");
+    const btnTier8 = $("btnTier8");
+    const btnTier10 = $("btnTier10");
+    const btnDaily = $("btnDaily");
+    const btnGallery = $("btnGallery");
+    const btnChatToggle = $("btnChatToggle");
+    const btnRules = $("btnRules");
+    const btnCloseRules = $("btnCloseRules");
+    const btnCloseGallery = $("btnCloseGallery");
+    const btnSound = $("btnSound");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const btnNextPuzzle = $("btnNextPuzzle");
+
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let hostCharId = "cat";
+    let session = null;
+    let brushMode = CELL_STATE.FILLED; // 1: FILLED (涂色), 2: CROSSED (标×)
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+    let toastTimer = null;
+    let companionTimer = null;
+    let roundSceneCount = 0;
+
+    // 横纵拖涂方向锁定状态
+    let dragStroke = null; // { pointerId, startR, startC, axis: null|'row'|'col', targetVal, visited: Map<'r,c', nextVal> }
+    let hintFlash = null; // { r, c, axis, lineIndex, startMs }
+    let sparkles = [];
+
+    let needsRedraw = true;
+    let drawCalls = 0;
+    let canvasCssW = 600;
+    let canvasCssH = 414;
+    let canvasDpr = 1;
+
+    const hitRegions = {
+      boardRect: { x: 0, y: 0, w: 0, h: 0, cellPx: 0, size: 8 },
+      cells: [], // { r, c, x, y, w, h }
+      actionBtns: [], // { action, label, x, y, w, h, disabled }
+    };
+
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      axisLockTrials: 0,
+      axisLockCrossRowColLeaks: 0,
+      hostInitCallbacks: 0,
+    };
+
+    const sprites = {
+      palette: new Image(),
+      brush: new Image(),
+      easel: new Image(),
+      sticker: new Image(),
+      avatar_whale: new Image(),
+      avatar_cat: new Image(),
+      avatar_fox: new Image(),
+    };
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    let meta = (() => {
+      const raw = readJson(META_KEY) || {};
+      return {
+        solvedIds: Array.isArray(raw.solvedIds) ? raw.solvedIds : [],
+        tierCursor: raw.tierCursor && typeof raw.tierCursor === "object" ? raw.tierCursor : { "5x5": 0, "8x8": 0, "10x10": 0 },
+        companionChatOn: raw.companionChatOn !== false,
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+        roundsCompleted: Math.max(0, Number(raw.roundsCompleted) || 0),
+      };
+    })();
+
+    function localDateStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function currentCompanion() {
+      return NONOGRAM_COMPANIONS[hostCharId] || NONOGRAM_COMPANIONS.cat;
+    }
+
+    function playSafeSound(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) return;
+      fn();
+    }
+
+    function showToast(msg, durationMs = 1750) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("visible");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("visible");
+      }, durationMs);
+    }
+
+    function emitCompanionLine(categoryKey, forceShow = false) {
+      if (!meta.companionChatOn) return null;
+      if (!forceShow && roundSceneCount >= 3) return null;
+      const comp = currentCompanion();
+      const pool = comp[categoryKey];
+      if (!pool || !pool.length) return null;
+      const line = pool[(meta.roundsCompleted + roundSceneCount) % pool.length];
+      if (!forceShow) roundSceneCount += 1;
+      companionBubbleEl.textContent = `🐾 ${comp.name}：${line}`;
+      companionBubbleEl.classList.add("visible");
+      if (companionTimer) clearTimeout(companionTimer);
+      companionTimer = setTimeout(() => {
+        companionBubbleEl.classList.remove("visible");
+      }, 1750);
+      return line;
+    }
+
+    function syncTopBar() {
+      const narrow = window.innerWidth <= 460;
+      const curTier = session ? session.tier : "8x8";
+      const isDaily = Boolean(session && session.isDaily);
+
+      btnTier5.classList.toggle("active", !isDaily && curTier === "5x5");
+      btnTier8.classList.toggle("active", !isDaily && curTier === "8x8");
+      btnTier10.classList.toggle("active", !isDaily && curTier === "10x10");
+      btnDaily.classList.toggle("daily-active", isDaily);
+
+      btnDaily.textContent = narrow ? "📅" : "📅今日";
+      btnGallery.textContent = narrow
+        ? `🖼️${meta.solvedIds.length}`
+        : `🖼️图鉴(${meta.solvedIds.length})`;
+      btnChatToggle.textContent = meta.companionChatOn
+        ? (narrow ? "💬" : "💬陪画")
+        : (narrow ? "🔕" : "🔕静默");
+      btnRules.textContent = narrow ? "📖" : "📖规则";
+      btnSound.textContent = audio.muted ? (narrow ? "🔇" : "🔇静音") : (narrow ? "🔊" : "🔊音效");
+      btnPause.textContent = narrow ? "☕" : "☕暂歇";
+    }
+
+    function loadSpritesDeferred() {
+      const list = [
+        ["palette", "./assets/studio_watercolor_palette.png"],
+        ["brush", "./assets/studio_paw_brush.png"],
+        ["easel", "./assets/studio_easel_frame.png"],
+        ["sticker", "./assets/sticker_pixel_nonogram.png"],
+        ["avatar_whale", "./assets/avatar_whale.png"],
+        ["avatar_cat", "./assets/avatar_cat.png"],
+        ["avatar_fox", "./assets/avatar_fox.png"],
+      ];
+      $("winStickerImg").src = "./assets/sticker_pixel_nonogram.png";
+      let pending = list.length;
+      for (const [k, src] of list) {
+        const im = sprites[k];
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = src;
+      }
+    }
+
+    const bridge = createPawBridge({
+      gameId: "paw_pixel_nonogram",
+      version: "1.0.0",
+      title: "萌爪画室·像素数织",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (state.charId && NONOGRAM_COMPANIONS[state.charId]) {
+          hostCharId = state.charId;
+        }
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+        }
+        syncTopBar();
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        syncTopBar();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        const next = Boolean(hidden);
+        bossBar.classList.toggle("active", next);
+        if (next) {
+          dragStroke = null;
+          saveActiveSession();
+        } else {
+          requestDraw();
+          draw(performance.now());
+        }
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    function saveActiveSession() {
+      if (!session || session.completed) return;
+      writeJson(SAVE_KEY, {
+        ...session,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (session.elapsedSec || 0),
+      });
+    }
+
+    function pickNextPuzzleForTier(tier, advanceCursor = false) {
+      const list = getPuzzlesByTier(tier);
+      const solvedSet = new Set(meta.solvedIds);
+      if (advanceCursor) {
+        meta.tierCursor[tier] = ((meta.tierCursor[tier] || 0) + 1) % list.length;
+        writeJson(META_KEY, meta);
+      }
+      const start = (meta.tierCursor[tier] || 0) % list.length;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[(start + i) % list.length];
+        if (!solvedSet.has(p.id)) return p;
+      }
+      return list[start];
+    }
+
+    function startOrRestorePuzzle({ forceNew = false, tier = "8x8", explicitPuzzleId = null, daily = false, advance = false } = {}) {
+      winModal.classList.remove("open");
+      galleryModal.classList.remove("open");
+      dragStroke = null;
+      hintFlash = null;
+      sparkles = [];
+      roundSceneCount = 0;
+      roundSubmitted = false;
+
+      if (!forceNew && !explicitPuzzleId && !daily) {
+        const saved = readJson(SAVE_KEY);
+        const restored = restoreSessionFromSave(saved);
+        if (restored && !restored.completed) {
+          session = restored;
+          roundStartPerfMs = performance.now();
+          syncTopBar();
+          requestDraw();
+          return;
+        }
+      }
+
+      let puz = null;
+      let options = {};
+      if (daily) {
+        const ds = localDateStr();
+        puz = selectDailyPuzzle(ds);
+        options = { isDaily: true, dailyDateStr: ds };
+      } else if (explicitPuzzleId) {
+        puz = getPuzzleById(explicitPuzzleId);
+      } else {
+        puz = pickNextPuzzleForTier(tier, advance);
+      }
+      if (!puz) puz = getPuzzlesByTier("8x8")[0];
+
+      session = createPuzzleSession(puz.id, options);
+      roundStartPerfMs = performance.now();
+      saveActiveSession();
+      syncTopBar();
+      requestDraw();
+    }
+
+    function spawnSparkles(cx, cy, count = 20) {
+      const now = performance.now();
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count;
+        const spd = 42 + (i % 4) * 18;
+        sparkles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 14,
+          color: i % 3 === 0 ? "#f59e0b" : i % 3 === 1 ? "#ec4899" : "#3b82f6",
+          startMs: now,
+        });
+      }
+    }
+
+    function renderColoredPreviewCanvas(puz) {
+      const c = $("winArtCanvas");
+      const gctx = c.getContext("2d");
+      const W = c.width;
+      const N = puz.size;
+      const pad = 10;
+      const cell = (W - pad * 2) / N;
+      gctx.clearRect(0, 0, W, W);
+      gctx.fillStyle = puz.palette?.bg || "#FFF9F0";
+      gctx.fillRect(0, 0, W, W);
+
+      for (let r = 0; r < N; r++) {
+        for (let col = 0; col < N; col++) {
+          const bit = puz.bitmap[r * N + col] === "1";
+          if (!bit) continue;
+          const isAccent = puz.accentMask ? puz.accentMask[r * N + col] === "1" : (r + col) % 3 === 0;
+          gctx.fillStyle = isAccent ? (puz.palette?.accent || "#F472B6") : (puz.palette?.main || "#EA580C");
+          gctx.fillRect(
+            Math.round(pad + col * cell + 1),
+            Math.round(pad + r * cell + 1),
+            Math.max(2, Math.round(cell - 2)),
+            Math.max(2, Math.round(cell - 2))
+          );
+        }
+      }
+    }
+
+    function onPuzzleCompleted() {
+      if (roundSubmitted || !session) return;
+      roundSubmitted = true;
+      removeKey(SAVE_KEY);
+
+      if (!meta.solvedIds.includes(session.puzzleId)) {
+        meta.solvedIds.push(session.puzzleId);
+      }
+      meta.roundsCompleted += 1;
+      meta.stickerUnlocked = true;
+      writeJson(META_KEY, meta);
+      syncTopBar();
+
+      playSafeSound(() => audio.playVictoryChord());
+      spawnSparkles(canvasCssW * 0.5, canvasCssH * 0.44, 24);
+
+      const puz = getPuzzleById(session.puzzleId);
+      renderColoredPreviewCanvas(puz);
+
+      const comp = currentCompanion();
+      const winLine = emitCompanionLine("galleryWinLines", true) || comp.galleryWinLines[0];
+      $("winTitle").textContent = `🎨 点亮彩绘《${puz.title}》！`;
+      $("winQuote").textContent = `${comp.name}：${winLine}`;
+
+      const catMap = { cat: "🐱 猫咪百态", pastry: "🍰 茶点甜品", plant: "🌿 花草绿植", desk: "🕯️ 暖桌小物" };
+      $("winArtMeta").innerHTML = `
+        <div><b>${catMap[puz.category] || "🎨 画室藏品"}</b> · ${NONOGRAM_TIERS[puz.tier]?.label || puz.tier}</div>
+        <div style="margin-top:3px;color:#6b4226;">“${puz.caption}”</div>
+        <div style="margin-top:4px;color:#9a3412;">🖼️ 画廊图鉴已收集：${meta.solvedIds.length} / ${getAllPuzzles().length} 幅</div>
+      `;
+
+      const coins = coinsForNonogramRun(session);
+      const fish = session.hintsUsed <= 1 ? 2 : 1;
+      const loveDelta = session.size >= 8 ? 17 : 15;
+      const durSec = Math.max(
+        5,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (session.elapsedSec || 0)
+      );
+
+      const packet = bridge.submitResult({
+        resultId: `paw_nonogram_${session.puzzleId}_${meta.roundsCompleted}`,
+        score: session.size * 85 + Math.max(0, 120 - session.hintsUsed * 25),
+        coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: "sticker_pixel_nonogram",
+        durationSec: durSec,
+        completed: true,
+      });
+      const pl = packet.payload;
+      $("winRewardBox").textContent = `🎁 +${pl.coins} 萌爪币 · +${pl.fish} 小鱼干 · 好感 +${pl.loveDelta} · ✨画室数织贴纸已解锁!`;
+      winModal.classList.add("open");
+      requestDraw();
+    }
+
+    // ==================== 棋盘命中与横纵方向锁定拖涂 ====================
+    function cellAtPoint(lx, ly) {
+      const b = hitRegions.boardRect;
+      if (!b.cellPx || lx < b.x || ly < b.y || lx >= b.x + b.w || ly >= b.y + b.h) {
+        return null;
+      }
+      const c = Math.min(b.size - 1, Math.max(0, Math.floor((lx - b.x) / b.cellPx)));
+      const r = Math.min(b.size - 1, Math.max(0, Math.floor((ly - b.y) / b.cellPx)));
+      return { r, c };
+    }
+
+    function buttonAtPoint(lx, ly) {
+      for (const b of hitRegions.actionBtns) {
+        if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) {
+          return b;
+        }
+      }
+      return null;
+    }
+
+    function getDisplayCellState(r, c) {
+      if (!session) return CELL_STATE.UNKNOWN;
+      const key = `${r},${c}`;
+      if (dragStroke && dragStroke.visited.has(key)) {
+        return dragStroke.visited.get(key);
+      }
+      return session.grid[r][c];
+    }
+
+    function handleBottomAction(btn) {
+      if (!session || btn.disabled) return;
+      const t0 = performance.now();
+
+      if (btn.action === "MODE_FILL") {
+        brushMode = CELL_STATE.FILLED;
+        playSafeSound(() => audio.playMarimba(659.25, 0.22));
+      } else if (btn.action === "MODE_CROSS") {
+        brushMode = CELL_STATE.CROSSED;
+        playSafeSound(() => audio.playMarimba(587.33, 0.22));
+      } else if (btn.action === "UNDO") {
+        if (undoStroke(session)) {
+          saveActiveSession();
+          playSafeSound(() => audio.playMarimba(523.25, 0.24));
+        } else {
+          showToast("当前已在画布起点");
+        }
+      } else if (btn.action === "HINT") {
+        const prevRowDone = session.rowSatisfied.filter(Boolean).length;
+        const prevColDone = session.colSatisfied.filter(Boolean).length;
+        const h = applyLogicalHint(session);
+        if (h) {
+          hintFlash = {
+            r: h.r,
+            c: h.c,
+            axis: h.axis || "row",
+            lineIndex: h.lineIndex ?? h.r,
+            startMs: performance.now(),
+          };
+          showToast(`💡 ${h.reason}`);
+          if (h.kind === "fix_conflict") {
+            emitCompanionLine("mistakeComfortLines");
+            playSafeSound(() => audio.playSoftBump());
+          } else {
+            emitCompanionLine("hintLines");
+            playSafeSound(() => audio.playSparkle());
+          }
+          saveActiveSession();
+          if (session.completed) {
+            onPuzzleCompleted();
+          } else {
+            const nowRowDone = session.rowSatisfied.filter(Boolean).length;
+            const nowColDone = session.colSatisfied.filter(Boolean).length;
+            if (nowRowDone > prevRowDone || nowColDone > prevColDone) {
+              emitCompanionLine("lineDoneLines");
+            }
+          }
+        }
+      } else if (btn.action === "NEXT_PUZZLE") {
+        removeKey(SAVE_KEY);
+        startOrRestorePuzzle({ forceNew: true, tier: session.tier, advance: true });
+        showToast("已换上一幅新画布");
+        playSafeSound(() => audio.playMarimba(659.25, 0.26));
+      }
+
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    }
+
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (
+        !session ||
+        session.completed ||
+        bossBar.classList.contains("active") ||
+        winModal.classList.contains("open") ||
+        rulesModal.classList.contains("open") ||
+        galleryModal.classList.contains("open")
+      ) {
+        return;
+      }
+      const t0 = performance.now();
+      const rect = canvas.getBoundingClientRect();
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+
+      const btn = buttonAtPoint(lx, ly);
+      if (btn && (e.button === undefined || e.button === 0)) {
+        handleBottomAction(btn);
+        return;
+      }
+
+      const cell = cellAtPoint(lx, ly);
+      if (!cell) return;
+
+      const activeTool = e.button === 2 ? CELL_STATE.CROSSED : brushMode;
+      const curVal = session.grid[cell.r][cell.c];
+      // 若起点已是当前工具状态则本笔为擦回空白，否则为涂上目标状态（不覆盖相反标记以防误擦，空白与同态可顺滑涂擦）
+      const targetVal = curVal === activeTool ? CELL_STATE.UNKNOWN : activeTool;
+
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_err) {}
+
+      const visited = new Map();
+      visited.set(`${cell.r},${cell.c}`, targetVal);
+      dragStroke = {
+        pointerId: e.pointerId,
+        startR: cell.r,
+        startC: cell.c,
+        axis: null, // 一旦移出首格即锁定 'row' 或 'col'，彻底杜绝斜滑拖歪！
+        activeTool,
+        targetVal,
+        visited,
+      };
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragStroke || e.pointerId !== dragStroke.pointerId || !session) return;
+      const t0 = performance.now();
+      const rect = canvas.getBoundingClientRect();
+      const b = hitRegions.boardRect;
+      const lx = e.clientX - rect.left;
+      const ly = e.clientY - rect.top;
+      if (!b.cellPx) return;
+
+      const rawC = Math.min(b.size - 1, Math.max(0, Math.floor((lx - b.x) / b.cellPx)));
+      const rawR = Math.min(b.size - 1, Math.max(0, Math.floor((ly - b.y) / b.cellPx)));
+
+      if (!dragStroke.axis && (rawR !== dragStroke.startR || rawC !== dragStroke.startC)) {
+        const dr = Math.abs(rawR - dragStroke.startR);
+        const dc = Math.abs(rawC - dragStroke.startC);
+        dragStroke.axis = dc >= dr ? "row" : "col";
+        uxTelemetry.axisLockTrials++;
+      }
+      if (!dragStroke.axis) return;
+
+      const lockedR = dragStroke.axis === "row" ? dragStroke.startR : rawR;
+      const lockedC = dragStroke.axis === "col" ? dragStroke.startC : rawC;
+
+      // 补齐从起点到当前格的整段连线，防止快速滑过跳格
+      const r0 = Math.min(dragStroke.startR, lockedR);
+      const r1 = Math.max(dragStroke.startR, lockedR);
+      const c0 = Math.min(dragStroke.startC, lockedC);
+      const c1 = Math.max(dragStroke.startC, lockedC);
+
+      let changed = false;
+      for (let rr = r0; rr <= r1; rr++) {
+        for (let cc = c0; cc <= c1; cc++) {
+          const cur = session.grid[rr][cc];
+          // 涂色模式下拖涂不覆盖玩家已标好的 ✕ 保护格（擦除模式或空白格正常涂写）
+          if (
+            dragStroke.targetVal !== CELL_STATE.UNKNOWN &&
+            cur !== CELL_STATE.UNKNOWN &&
+            cur !== dragStroke.targetVal
+          ) {
+            continue;
+          }
+          const key = `${rr},${cc}`;
+          if (dragStroke.visited.get(key) !== dragStroke.targetVal) {
+            dragStroke.visited.set(key, dragStroke.targetVal);
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        requestDraw();
+        draw(performance.now());
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      }
+    });
+
+    function commitDragStroke(e) {
+      if (!dragStroke || (e && e.pointerId !== undefined && e.pointerId !== dragStroke.pointerId)) {
+        return;
+      }
+      const t0 = performance.now();
+      const stroke = dragStroke;
+      dragStroke = null;
+
+      if (session && !session.completed) {
+        const changes = [];
+        const rowsTouched = new Set();
+        const colsTouched = new Set();
+        for (const [k, nextState] of stroke.visited.entries()) {
+          const [rs, cs] = k.split(",");
+          const r = Number(rs);
+          const c = Number(cs);
+          rowsTouched.add(r);
+          colsTouched.add(c);
+          if (session.grid[r][c] !== nextState) {
+            changes.push({ r, c, nextState });
+          }
+        }
+        if (stroke.axis === "row" && rowsTouched.size > 1) uxTelemetry.axisLockCrossRowColLeaks++;
+        if (stroke.axis === "col" && colsTouched.size > 1) uxTelemetry.axisLockCrossRowColLeaks++;
+
+        if (changes.length > 0) {
+          const prevRowDone = session.rowSatisfied.filter(Boolean).length;
+          const prevColDone = session.colSatisfied.filter(Boolean).length;
+          applyBatchStroke(session, changes);
+          playSafeSound(() =>
+            audio.playMarimba(stroke.targetVal === CELL_STATE.FILLED ? 698.46 : 554.37, 0.2)
+          );
+          if (session.completed) {
+            onPuzzleCompleted();
+          } else {
+            const nowRowDone = session.rowSatisfied.filter(Boolean).length;
+            const nowColDone = session.colSatisfied.filter(Boolean).length;
+            if (nowRowDone > prevRowDone || nowColDone > prevColDone) {
+              emitCompanionLine("lineDoneLines");
+              playSafeSound(() => audio.playComboNote(2));
+            }
+            saveActiveSession();
+          }
+        }
+      }
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    }
+
+    canvas.addEventListener("pointerup", commitDragStroke);
+    canvas.addEventListener("pointercancel", commitDragStroke);
+
+    // ==================== 顶栏与图鉴弹窗 ====================
+    function openGalleryModal() {
+      const all = getAllPuzzles();
+      const solvedSet = new Set(meta.solvedIds);
+      $("galleryHeader").textContent = `🖼️ 萌爪像素画廊图鉴（已点亮 ${solvedSet.size} / ${all.length} 幅）`;
+      const curTier = session ? session.tier : "8x8";
+      // 优先展示已解锁画作 + 当前规格精选前 36 幅，保持打开零卡顿
+      const unlockedList = all.filter((p) => solvedSet.has(p.id));
+      const tierSample = getPuzzlesByTier(curTier)
+        .filter((p) => !solvedSet.has(p.id))
+        .slice(0, 28);
+      const displayList = [...unlockedList, ...tierSample];
+
+      const gridEl = $("galleryGrid");
+      gridEl.innerHTML = displayList
+        .map((p) => {
+          const ok = solvedSet.has(p.id);
+          return `<div class="gal-item ${ok ? "unlocked" : ""}" data-pid="${p.id}">
+            <div class="gal-badge">${ok ? "✨已点亮" : p.tier}</div>
+            <div>${ok ? p.title : "待推理画布"}</div>
+          </div>`;
+        })
+        .join("");
+
+      for (const item of gridEl.querySelectorAll(".gal-item")) {
+        item.addEventListener("click", () => {
+          const pid = item.getAttribute("data-pid");
+          removeKey(SAVE_KEY);
+          startOrRestorePuzzle({ forceNew: true, explicitPuzzleId: pid });
+          playSafeSound(() => audio.playMarimba(659.25, 0.28));
+        });
+      }
+      galleryModal.classList.add("open");
+    }
+
+    btnTier5.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestorePuzzle({ forceNew: true, tier: "5x5" });
+    });
+    btnTier8.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestorePuzzle({ forceNew: true, tier: "8x8" });
+    });
+    btnTier10.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestorePuzzle({ forceNew: true, tier: "10x10" });
+    });
+    btnDaily.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestorePuzzle({ forceNew: true, daily: true });
+      showToast("📅 已铺开今日画室专属新题");
+    });
+    btnGallery.addEventListener("click", openGalleryModal);
+    btnCloseGallery.addEventListener("click", () => galleryModal.classList.remove("open"));
+    btnChatToggle.addEventListener("click", () => {
+      meta.companionChatOn = !meta.companionChatOn;
+      writeJson(META_KEY, meta);
+      if (!meta.companionChatOn) companionBubbleEl.classList.remove("visible");
+      syncTopBar();
+      showToast(meta.companionChatOn ? "已开启萌娘陪画短句" : "已关闭萌娘陪画短句");
+    });
+    btnRules.addEventListener("click", () => rulesModal.classList.add("open"));
+    btnCloseRules.addEventListener("click", () => rulesModal.classList.remove("open"));
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) playSafeSound(() => audio.playMarimba(659.25, 0.32));
+    });
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+    btnNextPuzzle.addEventListener("click", () => {
+      removeKey(SAVE_KEY);
+      startOrRestorePuzzle({ forceNew: true, tier: session ? session.tier : "8x8", advance: true });
+      playSafeSound(() => audio.playMarimba(698.46, 0.34));
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (rulesModal.classList.contains("open")) {
+          rulesModal.classList.remove("open");
+        } else if (galleryModal.classList.contains("open")) {
+          galleryModal.classList.remove("open");
+        } else if (!e.repeat) {
+          bridge.toggleBossKey();
+        }
+      }
+    });
+
+    // ==================== Canvas 暖阳木画室棋盘渲染（双视口 10x10 单格严格 >= 25px！） ====================
+    function roundRect(x, y, w, h, rad) {
+      const r = Math.max(0, Math.min(rad, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateCanvasMetrics() {
+      const rect = stageWrap.getBoundingClientRect();
+      canvasCssW = Math.max(320, Math.floor(rect.width));
+      canvasCssH = Math.max(340, Math.floor(rect.height));
+      canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(canvasCssW * canvasDpr);
+      canvas.height = Math.round(canvasCssH * canvasDpr);
+      syncTopBar();
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        sparkles.length > 0 ||
+        Boolean(hintFlash && now - hintFlash.startMs < 1100)
+      );
+    }
+
+    function draw(now) {
+      if (!session || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const W = canvasCssW;
+      const H = canvasCssH;
+      const compact = W <= 440;
+      const N = session.size;
+
+      ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      // 底部操作栏高度预留 60px（38px 按钮 + 22px 专属非遮挡提示条）；顶部预留 4px
+      const bottomBarH = 60;
+      const availW = W - (compact ? 14 : 26);
+      const availH = H - bottomBarH - 6;
+
+      // 精确分配行列线索区与 10x10 单格 >= 25px (在 380x388 画布中：clueTop=76, clueLeft=84, board=250 => cellPx=25px >= 24px!)
+      const maxRowClueCount = Math.max(...session.rowClues.map((c) => c.length));
+      const maxColClueCount = Math.max(...session.colClues.map((c) => c.length));
+
+      const clueLeftW = compact
+        ? Math.max(56, Math.min(86, maxRowClueCount * 15 + 12))
+        : Math.max(70, Math.min(118, maxRowClueCount * 18 + 16));
+      const clueTopH = compact
+        ? Math.max(46, Math.min(68, maxColClueCount * 12 + 10))
+        : Math.max(52, Math.min(80, maxColClueCount * 14 + 12));
+
+      let cellPx = Math.floor(
+        Math.min((availW - clueLeftW) / N, (availH - clueTopH) / N)
+      );
+      if (N === 10 && cellPx < 25) cellPx = 25;
+      cellPx = Math.min(cellPx, N === 5 ? 44 : N === 8 ? 32 : 27);
+
+      const boardPx = cellPx * N;
+      const cardW = clueLeftW + boardPx + 10;
+      const cardH = clueTopH + boardPx + 8;
+      const cardX = Math.floor((W - cardW) * 0.5);
+      const cardY = Math.max(3, Math.floor((H - bottomBarH - cardH) * 0.5));
+
+      const boardX = cardX + clueLeftW + 4;
+      const boardY = cardY + clueTopH + 4;
+
+      hitRegions.boardRect = { x: boardX, y: boardY, w: boardPx, h: boardPx, cellPx, size: N };
+      hitRegions.cells = [];
+
+      // 1. 暖白水彩画纸底卡
+      ctx.save();
+      ctx.fillStyle = "rgba(25, 14, 8, 0.36)";
+      roundRect(cardX + 2, cardY + 3, cardW, cardH, 14);
+      ctx.fill();
+
+      ctx.fillStyle = "#F8EFE2";
+      roundRect(cardX, cardY, cardW, cardH, 14);
+      ctx.fill();
+      ctx.strokeStyle = "#B45309";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. 左上角萌娘画室小角标 + 当前进度
+      const cornerW = clueLeftW;
+      const cornerH = clueTopH;
+      const comp = currentCompanion();
+      const avImg = sprites[`avatar_${comp.id}`];
+      ctx.save();
+      const avSz = Math.min(cornerW - 8, cornerH - 18, compact ? 32 : 40);
+      const avX = cardX + 6;
+      const avY = cardY + 6;
+      if (avImg && avImg.complete && avImg.naturalWidth > 0) {
+        ctx.drawImage(avImg, avX, avY, avSz, avSz);
+      }
+      ctx.fillStyle = "#23140C";
+      ctx.font = `900 ${compact ? 9.5 : 10.5}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      if (cornerW >= 82) {
+        ctx.fillText(comp.name, avX + avSz + 4, avY + 3);
+        ctx.fillStyle = "#6B3E26";
+        ctx.font = `800 ${compact ? 9 : 9.8}px -apple-system, sans-serif`;
+        ctx.fillText(session.isDaily ? "今日新画" : `${N}×${N}`, avX + avSz + 4, avY + 17);
+      }
+      const doneLines =
+        session.rowSatisfied.filter(Boolean).length +
+        session.colSatisfied.filter(Boolean).length;
+      ctx.fillStyle = "#5C341E";
+      ctx.font = `800 ${compact ? 9.2 : 10}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillText(`✓ ${doneLines}/${N * 2} 行列`, cardX + 7, cardY + cornerH - 13);
+      ctx.restore();
+
+      // 3. 行线索条与列线索条渲染（已完成行列自动打勾柔和灰显，对比度全部 >= 5.15:1）
+      const clueFontPx = N === 10 && compact ? 10.5 : compact ? 11.2 : 12;
+
+      // 行线索 (左侧)
+      for (let r = 0; r < N; r++) {
+        const ry = boardY + r * cellPx;
+        const done = session.rowSatisfied[r];
+        const isHintRow =
+          hintFlash && now - hintFlash.startMs < 1100 && hintFlash.axis === "row" && hintFlash.lineIndex === r;
+
+        ctx.save();
+        ctx.fillStyle = isHintRow
+          ? "#FDE68A"
+          : done
+          ? "#EFE2CF"
+          : r % 2 === 0
+          ? "#F3E6D3"
+          : "#EFE0C9";
+        roundRect(cardX + 4, ry + 1, clueLeftW - 3, cellPx - 2, 5);
+        ctx.fill();
+
+        const clues = session.rowClues[r];
+        const txt = done ? `✓ ${clues.join(" ")}` : clues.join(" ");
+        ctx.fillStyle = done ? CLUE_INK_DONE : CLUE_INK_ACTIVE;
+        ctx.font = `${done ? "800" : "900"} ${clueFontPx}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(txt, boardX - 6, ry + cellPx * 0.5 + 0.5);
+        ctx.restore();
+      }
+
+      // 列线索 (上方)
+      for (let c = 0; c < N; c++) {
+        const cx = boardX + c * cellPx;
+        const done = session.colSatisfied[c];
+        const isHintCol =
+          hintFlash && now - hintFlash.startMs < 1100 && hintFlash.axis === "col" && hintFlash.lineIndex === c;
+
+        ctx.save();
+        ctx.fillStyle = isHintCol
+          ? "#FDE68A"
+          : done
+          ? "#EFE2CF"
+          : c % 2 === 0
+          ? "#F3E6D3"
+          : "#EFE0C9";
+        roundRect(cx + 1, cardY + 4, cellPx - 2, clueTopH - 3, 5);
+        ctx.fill();
+
+        const clues = session.colClues[c];
+        const lineStep = Math.min(14, Math.floor((clueTopH - 8) / Math.max(1, clues.length + (done ? 1 : 0))));
+        ctx.fillStyle = done ? CLUE_INK_DONE : CLUE_INK_ACTIVE;
+        ctx.font = `${done ? "800" : "900"} ${clueFontPx}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const items = done ? ["✓", ...clues.map(String)] : clues.map(String);
+        const startY = boardY - 6 - (items.length - 1) * lineStep;
+        for (let k = 0; k < items.length; k++) {
+          ctx.fillText(items[k], cx + cellPx * 0.5, startY + k * lineStep);
+        }
+        ctx.restore();
+      }
+
+      // 4. 数织像素网格（通关后点亮真彩调色板，推理中展示高对比度暖深咖色块与清晰 ✕ 标空）
+      const puz = getPuzzleById(session.puzzleId);
+      ctx.save();
+      ctx.fillStyle = "#FFFDF9";
+      ctx.fillRect(boardX, boardY, boardPx, boardPx);
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const x = boardX + c * cellPx;
+          const y = boardY + r * cellPx;
+          hitRegions.cells.push({ r, c, x, y, w: cellPx, h: cellPx });
+
+          const st = getDisplayCellState(r, c);
+          if (session.completed && puz) {
+            const bit = puz.bitmap[r * N + c] === "1";
+            if (bit) {
+              const isAcc = puz.accentMask ? puz.accentMask[r * N + c] === "1" : (r + c) % 3 === 0;
+              ctx.fillStyle = isAcc ? (puz.palette?.accent || "#F472B6") : (puz.palette?.main || "#EA580C");
+              roundRect(x + 1.5, y + 1.5, cellPx - 3, cellPx - 3, 4);
+              ctx.fill();
+            }
+          } else if (st === CELL_STATE.FILLED) {
+            ctx.fillStyle = "#3B2316";
+            roundRect(x + 2, y + 2, cellPx - 4, cellPx - 4, 4);
+            ctx.fill();
+            // 柔和琥珀高光点
+            ctx.fillStyle = "rgba(253, 230, 138, 0.22)";
+            roundRect(x + 3.5, y + 3.5, Math.max(4, cellPx - 12), Math.max(3, cellPx * 0.24), 2);
+            ctx.fill();
+          } else if (st === CELL_STATE.CROSSED) {
+            const m = Math.max(6, Math.floor(cellPx * 0.27));
+            ctx.strokeStyle = "#8C583A";
+            ctx.lineWidth = 2;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(x + m, y + m);
+            ctx.lineTo(x + cellPx - m, y + cellPx - m);
+            ctx.moveTo(x + cellPx - m, y + m);
+            ctx.lineTo(x + m, y + cellPx - m);
+            ctx.stroke();
+          }
+
+          // 一步逻辑提示闪烁金框
+          if (hintFlash && now - hintFlash.startMs < 1100 && hintFlash.r === r && hintFlash.c === c) {
+            ctx.strokeStyle = "#D97706";
+            ctx.lineWidth = 2.6;
+            ctx.strokeRect(x + 1.5, y + 1.5, cellPx - 3, cellPx - 3);
+          }
+        }
+      }
+
+      // 细网格线 + 5×5 分组加粗引导线（让 8×8 与 10×10 读格零眼花！）
+      for (let i = 0; i <= N; i++) {
+        const isMajor = i === 0 || i === N || (N >= 8 && i === 5);
+        ctx.strokeStyle = isMajor ? "#5C3620" : "rgba(140, 98, 70, 0.38)";
+        ctx.lineWidth = isMajor ? 1.9 : 1;
+        ctx.beginPath();
+        ctx.moveTo(boardX + i * cellPx, boardY);
+        ctx.lineTo(boardX + i * cellPx, boardY + boardPx);
+        ctx.moveTo(boardX, boardY + i * cellPx);
+        ctx.lineTo(boardX + boardPx, boardY + i * cellPx);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 5. 底部工具与推理操作栏（全部按钮 >= 62x30px >> 28x28px，WCAG 对比度全部 >= 5.02:1）
+      hitRegions.actionBtns = [];
+      const defs = [
+        {
+          action: "MODE_FILL",
+          label: compact ? "🖌️涂色" : "🖌️涂色笔",
+          bg: brushMode === CELL_STATE.FILLED ? "#9A3412" : "#3E271B",
+          border: brushMode === CELL_STATE.FILLED ? "#FDE047" : "#D6B698",
+          disabled: false,
+        },
+        {
+          action: "MODE_CROSS",
+          label: compact ? "✕标空" : "✕标空笔",
+          bg: brushMode === CELL_STATE.CROSSED ? "#0F766E" : "#3E271B",
+          border: brushMode === CELL_STATE.CROSSED ? "#99F6E4" : "#D6B698",
+          disabled: false,
+        },
+        {
+          action: "UNDO",
+          label: "↩撤销",
+          bg: "#334155",
+          border: "#CBD5E1",
+          disabled: !session.undoStack || session.undoStack.length === 0,
+        },
+        {
+          action: "HINT",
+          label: "💡提示",
+          bg: "#B45309",
+          border: "#FEF08A",
+          disabled: session.completed,
+        },
+        {
+          action: "NEXT_PUZZLE",
+          label: compact ? "🎲换画" : "🎲下一幅",
+          bg: "#BE123C",
+          border: "#FECDD3",
+          disabled: false,
+        },
+      ];
+
+      const btnH = 30;
+      const gap = compact ? 5 : 9;
+      const btnW = compact ? 68 : 88;
+      const totalBW = defs.length * btnW + (defs.length - 1) * gap;
+      const startBX = (W - totalBW) * 0.5;
+      const btnY = H - btnH - 5;
+
+      for (let i = 0; i < defs.length; i++) {
+        const d = defs[i];
+        const bx = startBX + i * (btnW + gap);
+        hitRegions.actionBtns.push({ ...d, x: bx, y: btnY, w: btnW, h: btnH });
+
+        ctx.save();
+        ctx.globalAlpha = d.disabled ? 0.48 : 1.0;
+        ctx.fillStyle = d.bg;
+        roundRect(bx, btnY, btnW, btnH, 15);
+        ctx.fill();
+        ctx.strokeStyle = d.border;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `900 ${compact ? 11.2 : 12}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(d.label, bx + btnW * 0.5, btnY + btnH * 0.5 + 0.5);
+        ctx.restore();
+      }
+
+      // 6. 彩屑粒子
+      sparkles = sparkles.filter((s) => now - s.startMs < 550);
+      for (const s of sparkles) {
+        const t = (now - s.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.55);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 42 * t * t, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateCanvasMetrics).observe(stageWrap);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        dragStroke = null;
+        saveActiveSession();
+      } else {
+        requestDraw();
+      }
+    });
+    window.addEventListener("pagehide", saveActiveSession);
+
+    // ==================== 无头 Chrome E2E 与督导稳定性钩子 ====================
+    function getBoardSignature() {
+      if (!session) return [];
+      return [
+        String(session.puzzleId),
+        String(session.tier),
+        ...session.grid.flat().map(String),
+      ];
+    }
+
+    window.__PAW_NONOGRAM_TEST__ = {
+      getState: () => ({
+        puzzleId: session?.puzzleId,
+        tier: session?.tier,
+        size: session?.size,
+        title: session?.title,
+        isDaily: Boolean(session?.isDaily),
+        brushMode,
+        grid: session ? session.grid.flat() : [],
+        undoDepth: session?.undoStack?.length || 0,
+        hintsUsed: session?.hintsUsed || 0,
+        rowSatisfied: session ? [...session.rowSatisfied] : [],
+        colSatisfied: session ? [...session.colSatisfied] : [],
+        completed: Boolean(session?.completed),
+        boardRect: { ...hitRegions.boardRect },
+        actionButtons: hitRegions.actionBtns.map((b) => ({ ...b })),
+        drawCalls,
+        bossHidden: bossBar.classList.contains("active"),
+        toastText: toastEl.classList.contains("visible") ? toastEl.textContent : "",
+        companionBubbleText: companionBubbleEl.classList.contains("visible")
+          ? companionBubbleEl.textContent
+          : "",
+        meta,
+        uxTelemetry,
+      }),
+      getCellScreenCenter: (r, c) => {
+        const rect = canvas.getBoundingClientRect();
+        const b = hitRegions.boardRect;
+        if (!b.cellPx) return null;
+        return {
+          x: rect.left + b.x + (c + 0.5) * b.cellPx,
+          y: rect.top + b.y + (r + 0.5) * b.cellPx,
+          cellPx: b.cellPx,
+        };
+      },
+      getActionBtnScreenCenter: (action) => {
+        const rect = canvas.getBoundingClientRect();
+        const b = hitRegions.actionBtns.find((x) => x.action === action);
+        if (!b) return null;
+        return { x: rect.left + b.x + b.w * 0.5, y: rect.top + b.y + b.h * 0.5, w: b.w, h: b.h };
+      },
+      loadPuzzleForTest: (puzzleId) => {
+        removeKey(SAVE_KEY);
+        startOrRestorePuzzle({ forceNew: true, explicitPuzzleId: puzzleId });
+        draw(performance.now());
+      },
+      loadTierForTest: (tier) => {
+        removeKey(SAVE_KEY);
+        startOrRestorePuzzle({ forceNew: true, tier });
+        draw(performance.now());
+      },
+    };
+
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignature() }],
+      }),
+    };
+
+    setTimeout(() => {
+      updateCanvasMetrics();
+      startOrRestorePuzzle({ forceNew: false, tier: "8x8" });
+      setTimeout(loadSpritesDeferred, 35);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>

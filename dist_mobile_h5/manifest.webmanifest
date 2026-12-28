@@ -1,6 +1,7 @@
 {
-  "name": "喵爪桌伴·东北红十与软萌麻将掌上全家桶",
+  "name": "喵爪桌伴 v1.7.0·20 款掌上全家桶（含局域网同桌）",
   "short_name": "喵爪桌伴",
+  "version": "1.7.0",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#17121e",

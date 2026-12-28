@@ -28,8 +28,12 @@ function mount(dir) {
       !/^(?:build_|render_|verify_|simulate_)/.test(item.name)) add("solo/" + path, new URL(path, dist));
   }
 }
-for (const dir of ["assets/", "assets_clean/", "minigames/shared/", ...games.map(g => "minigames/" + g.gameId + "/")])
-  mount(dir);
+// 小窝展示的是发行版的完整单机目录，不能用好友房支持的游戏列表裁掉其他入口。
+for (const dir of ["assets/", "assets_clean/", "visitors_clean/", "minigames/shared/"]) mount(dir);
+for (const { gameId } of registry) {
+  if (!/^paw_[a-z0-9_]+$/.test(gameId)) throw Error("单机游戏目录无效");
+  mount("minigames/" + gameId + "/");
+}
 for (const file of ["index.html", "minigames/registry.json", "trivia_verified.json", "manifest.webmanifest"])
   add("solo/" + file, new URL(file, dist));
 

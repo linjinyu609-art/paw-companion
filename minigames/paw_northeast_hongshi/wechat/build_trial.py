@@ -30,12 +30,48 @@ def config(path, values):
     base.write_text(path, "module.exports = " + json.dumps(values) + ";\n")
 
 
+def verify_base(mp):
+    # 上游沙盒逐页运行固定的原生目录，且需要相邻的真实游戏注册表。
+    registry = mp.parent / "minigames" / "registry.json"
+    registry.parent.mkdir()
+    verify = mp / "verify_wechat_miniprogram.py"
+    shutil.copyfile(ROOT / "minigames" / registry.name, registry)
+    shutil.copyfile(ROOT / "dist_wechat_miniprogram" / verify.name, verify)
+    subprocess.run([sys.executable, str(verify)], check=True)
+    verify.unlink()
+    registry.unlink()
+    registry.parent.rmdir()
+
+
+def verify_overlay(mp):
+    # 新页面的真实 JS、生命周期与云函数由 verify_trial.mjs 在打包前运行。
+    app = json.loads((mp / "app.json").read_text(encoding="utf-8"))
+    board = next(pkg for pkg in app["subpackages"] if pkg["root"] == BOARD)
+    if board["pages"].count(ROUTE) != 1:
+        raise ValueError("好友房路由应注册一次")
+    for ext in ("js", "json", "wxml", "wxss"):
+        page = (mp / BOARD / ROUTE).with_suffix("." + ext)
+        text = page.read_text(encoding="utf-8")
+        if not text.strip() or re.search(r"<web-view\b|<script\b|https?://", text, re.I):
+            raise ValueError(f"请检查好友房原生页面 {page.name}")
+    for entry in ("pages/home/index.wxml", BOARD + "/pages/hongshi/index.wxml"):
+        if f'url="/{BOARD}/{ROUTE}"' not in (mp / entry).read_text(encoding="utf-8"):
+            raise ValueError(f"缺少好友房入口 {entry}")
+    files = [p for p in mp.rglob("*") if p.is_file()]
+    total = sum(p.stat().st_size for p in files)
+    main = sum(p.stat().st_size for p in files if p.relative_to(mp).parts[0] != "subpackages")
+    if main > 1_800_000 or total > 25_000_000:
+        raise ValueError(f"微信体验包超限 main={main}, total={total}")
+    print(f"微信体验包 main={main}, total={total}")
+
+
 def build(project, appid, env):
     if not hasattr(base.Image, "Quantize"):
         raise SystemExit("微信构建器需要 Pillow 9.1 或更新版本，请使用安装了对应依赖的 python3.11。")
     mp = project / "miniprogram"
     base.OUT_MP = mp
     base.build_all()
+    verify_base(mp)
     app = json.loads((mp / "app.json").read_text(encoding="utf-8"))
     board = next(pkg for pkg in app["subpackages"] if pkg["root"] == BOARD)
     board["pages"].append(ROUTE)
@@ -67,10 +103,6 @@ def build(project, appid, env):
     })
 
     # 沿用原工程对主包、分包、语法与单机页面的自检，再把开发工具配置移到工程根。
-    verify = "verify_wechat_miniprogram.py"
-    shutil.copyfile(ROOT / "dist_wechat_miniprogram" / verify, mp / verify)
-    subprocess.run([sys.executable, str(mp / verify)], check=True)
-    (mp / verify).unlink()
     (mp / "《微信开发者工具3步扫码真机玩说明.txt》").unlink()
     cfg = mp / "project.config.json"
     settings = json.loads(cfg.read_text(encoding="utf-8"))
@@ -80,6 +112,7 @@ def build(project, appid, env):
                     miniprogramRoot="miniprogram/", cloudfunctionRoot="cloudfunctions/")
     settings["setting"]["urlCheck"] = True
     base.write_json(project / cfg.name, settings)
+    verify_overlay(mp)
     shutil.copyfile(HERE / "build_trial.md", project / "README.md")
 
 

@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>萌爪书房·六九数独</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #271b16;
+      color: #fffaf3;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 32% 22%, #442f25 0%, #291c16 72%, #1d1410 100%);
+      overflow: hidden;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* 顶栏：6x6 / 9x9 四档 + 今日书房 + 静音/重填 */
+    .topbar {
+      flex: 0 0 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      background: rgba(24, 15, 12, 0.8);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.24);
+      gap: 4px;
+    }
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .mode-pill {
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 230, 138, 0.34);
+      background: rgba(64, 43, 34, 0.9);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .mode-pill.active {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.42);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 237, 213, 0.3);
+      background: rgba(56, 38, 30, 0.92);
+      color: #ffedd5;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* 主工作区：600x448 左右双栏 */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .board-box {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #sudokuCanvas {
+      display: block;
+      touch-action: manipulation;
+      border-radius: 12px;
+      outline: none;
+    }
+
+    .side-panel {
+      flex: 1 1 206px;
+      max-width: 214px;
+      height: 100%;
+      max-height: 392px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .comp-card {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(180deg, #fffbf2 0%, #f7e7d2 100%);
+      border: 1.5px solid #e3b584;
+      border-radius: 12px;
+      padding: 6px 8px;
+      color: #26150d;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+    .comp-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: #fffdf9;
+    }
+    .comp-msg {
+      font-size: 11px;
+      line-height: 1.32;
+      font-weight: 800;
+      color: #26150d;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+
+    .puz-card {
+      background: rgba(33, 21, 16, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      border-radius: 11px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .puz-switcher {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .puz-arrow {
+      height: 22px;
+      width: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      background: rgba(74, 48, 37, 0.92);
+      color: #fef08a;
+      font-size: 11.5px;
+      font-weight: 900;
+    }
+    .puz-title {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #fef3c7;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .puz-sub {
+      font-size: 10.6px;
+      font-weight: 800;
+      color: #fed7aa;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* 钢笔暖纸数字键盘 (1..9 + ⌫擦除) */
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .num-btn {
+      position: relative;
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid #d4a373;
+      background: linear-gradient(180deg, #fffdf8 0%, #f3e2c7 100%);
+      color: #1f120b;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+    }
+    .num-btn:active {
+      transform: translateY(1px);
+    }
+    .num-btn.note-active {
+      background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
+      border-color: #d97706;
+      color: #78350f;
+    }
+    .num-btn.done-digit {
+      opacity: 0.48;
+    }
+    .num-btn.erase-btn {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fecdd3 100%);
+      border-color: #fb7185;
+      color: #881337;
+      font-size: 13px;
+    }
+    .num-btn.hidden-6x6 {
+      display: none;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .ctrl-btn {
+      height: 30px;
+      border-radius: 999px;
+      font-size: 11.4px;
+      font-weight: 900;
+      padding: 0 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .ctrl-btn.note {
+      background: rgba(84, 56, 43, 0.94);
+      border-color: #fcd34d;
+      color: #fef3c7;
+    }
+    .ctrl-btn.note.on {
+      background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+      border-color: #fef9c3;
+      color: #1f120b;
+    }
+    .ctrl-btn.hint {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border-color: #fde68a;
+    }
+    .ctrl-btn.undo {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      border-color: #99f6e4;
+    }
+    .ctrl-btn.pause {
+      background: rgba(54, 36, 30, 0.94);
+      border-color: rgba(226, 232, 240, 0.34);
+      color: #f1f5f9;
+    }
+
+    /* <=460px 窄屏顶栏按钮自适应（同时覆盖 380x420 紧凑窗与 390x844 手机竖屏） */
+    @media (max-width: 460px) {
+      .topbar {
+        flex: 0 0 30px;
+        height: 30px;
+        padding: 0 4px;
+        gap: 2px;
+      }
+      .mode-group {
+        gap: 2px;
+      }
+      .mode-pill {
+        height: 22px;
+        padding: 0 5px;
+        font-size: 10px;
+      }
+      .icon-btn {
+        height: 22px;
+        padding: 0 5px;
+        font-size: 10px;
+      }
+    }
+
+    /* 380x420 紧凑浮窗专项布局：9x9 单格 32x32px (>= 30px 硬门!) + 单行数字键 + 底部工具条零溢出 */
+    @media (max-width: 460px) and (max-height: 490px) {
+      .workspace {
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2px 4px 4px;
+        gap: 3px;
+      }
+      .side-panel {
+        flex: 0 0 auto;
+        max-width: 100%;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        gap: 3px;
+      }
+      .puz-card {
+        display: none;
+      }
+      .numpad {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 100%;
+      }
+      .num-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 31px;
+        font-size: 14.5px;
+        border-radius: 7px;
+      }
+      .num-btn.erase-btn {
+        font-size: 12px;
+      }
+      .bottom-compact-wrap {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+      }
+      .comp-card {
+        display: none;
+      }
+      .tool-grid {
+        display: flex;
+        width: 100%;
+        gap: 4px;
+      }
+      .ctrl-btn {
+        flex: 1 1 0;
+        height: 30px;
+        padding: 0 4px;
+        font-size: 10.8px;
+      }
+    }
+
+    /* 390x844 手机竖屏 H5 布局 */
+    @media (max-width: 460px) and (min-height: 491px) {
+      .workspace {
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 8px;
+        gap: 8px;
+      }
+      .side-panel {
+        max-width: 368px;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        gap: 8px;
+      }
+      .num-btn {
+        height: 40px;
+        font-size: 17px;
+      }
+      .ctrl-btn {
+        height: 36px;
+        font-size: 12px;
+      }
+    }
+
+    /* 通关结算弹窗 */
+    .win-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 13, 10, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      z-index: 40;
+    }
+    .win-modal.open {
+      display: flex;
+    }
+    .win-card {
+      width: min(420px, 95%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e8d4 100%);
+      color: #29181e;
+      border: 2px solid #d97706;
+      border-radius: 16px;
+      padding: 13px 15px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56);
+    }
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .win-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #92400e;
+      text-align: left;
+    }
+    .win-sub {
+      font-size: 11.8px;
+      font-weight: 700;
+      color: #4a2c23;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .record-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      margin-bottom: 7px;
+    }
+    .reward-box {
+      background: #ffe4e6;
+      border: 1px solid #fb7185;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.8px;
+      font-weight: 900;
+      color: #881337;
+      margin-bottom: 9px;
+    }
+    .win-cta {
+      width: 100%;
+      min-height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d97706 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="mode-group">
+        <button id="btn6Easy" class="mode-pill active" data-mode="6x6_easy" type="button">📗6×6入门</button>
+        <button id="btn6Std" class="mode-pill" data-mode="6x6_standard" type="button">📘6×6进阶</button>
+        <button id="btn9Quick" class="mode-pill" data-mode="9x9_quick" type="button">📙9×9速解</button>
+        <button id="btn9Classic" class="mode-pill" data-mode="9x9_classic" type="button">📕9×9经典</button>
+        <button id="btnDaily" class="mode-pill" data-mode="daily" type="button">📅今日</button>
+      </div>
+      <div class="top-right">
+        <button id="btnSound" class="icon-btn" type="button">🔇静音</button>
+        <button id="btnReset" class="icon-btn" type="button">🔄重填</button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <div class="board-box">
+        <canvas id="sudokuCanvas" tabindex="0"></canvas>
+      </div>
+
+      <aside class="side-panel">
+        <div class="comp-card">
+          <img id="compAvatar" class="comp-avatar" alt="书房陪读" />
+          <div id="compMsg" class="comp-msg">点空格再点数字即可落笔；每行、每列、每宫数字不重复，卡壳点『逻辑提示』看推导~</div>
+        </div>
+
+        <div class="puz-card">
+          <div class="puz-switcher">
+            <button id="btnPrevPuz" class="puz-arrow" type="button">◀</button>
+            <div id="lblPuzTitle" class="puz-title">6×6入门 · 第 1/160 题</div>
+            <button id="btnNextPuz" class="puz-arrow" type="button">▶</button>
+          </div>
+          <div id="lblPuzSub" class="puz-sub">🕯️ 待填 16 格 · 累计已解 0/640 题</div>
+        </div>
+
+        <div id="numpad" class="numpad">
+          <button class="num-btn" data-digit="1" type="button">1</button>
+          <button class="num-btn" data-digit="2" type="button">2</button>
+          <button class="num-btn" data-digit="3" type="button">3</button>
+          <button class="num-btn" data-digit="4" type="button">4</button>
+          <button class="num-btn" data-digit="5" type="button">5</button>
+          <button class="num-btn" data-digit="6" type="button">6</button>
+          <button class="num-btn" data-digit="7" type="button">7</button>
+          <button class="num-btn" data-digit="8" type="button">8</button>
+          <button class="num-btn" data-digit="9" type="button">9</button>
+          <button class="num-btn erase-btn" data-digit="0" type="button">⌫擦</button>
+        </div>
+
+        <div class="tool-grid">
+          <button id="btnNote" class="ctrl-btn note" type="button">✏️ 笔记:关</button>
+          <button id="btnHint" class="ctrl-btn hint" type="button">💡 逻辑提示</button>
+          <button id="btnUndo" class="ctrl-btn undo" type="button">↩️ 撤一步</button>
+          <button id="btnPause" class="ctrl-btn pause" type="button">☕ 暂歇(Tab)</button>
+        </div>
+      </aside>
+    </main>
+
+    <div id="winModal" class="win-modal">
+      <div class="win-card">
+        <div class="win-header">
+          <img id="winStickerImg" class="win-sticker" alt="书房暖灯数独纪念贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🕯️ 书房数独圆满解开！</div>
+            <div id="winQuote" class="win-sub">暖灯映墨香，每一步推理都清清楚楚~</div>
+          </div>
+        </div>
+        <div id="recordBanner" class="record-banner">🏆 纯逻辑无猜通关 · 盖上书房猫爪火漆章！</div>
+        <div id="winReward" class="reward-box">🎁 +28 萌爪币 · +2 小鱼干 · 好感 +16 · ✨书房数独贴纸已解锁!</div>
+        <button id="btnNextWin" class="win-cta" type="button">🐾 翻开下一道书房数独</button>
+      </div>
+    </div>
+
+    <div id="bossBar">
+      <div>🕯️ 书房手账合卷小憩中（数字与候选笔记已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回书房桌面 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      SUDOKU_PUZZLES,
+      SUDOKU_MODES,
+      SUDOKU_COMPANIONS,
+      boxDimsForSize,
+      boxIndexAt,
+      getPuzzlesByTier,
+      getDailyPuzzleInfo,
+      createGameFromPuzzle,
+      setCellValue,
+      toggleNoteBit,
+      undoMove,
+      resetPuzzle,
+      getLogicalHint,
+      restoreGameFromSave,
+      coinsForSudokuRun,
+    } from "./game_core.mjs";
+
+    const SAVE_KEY = "paw_study_sudoku_active_save_v1";
+    const META_KEY = "paw_study_sudoku_meta_v1";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("sudokuCanvas");
+    const ctx = canvas.getContext("2d");
+    const workspaceEl = $("workspace");
+    const compAvatarEl = $("compAvatar");
+    const compMsgEl = $("compMsg");
+    const lblPuzTitle = $("lblPuzTitle");
+    const lblPuzSub = $("lblPuzSub");
+    const btn6Easy = $("btn6Easy");
+    const btn6Std = $("btn6Std");
+    const btn9Quick = $("btn9Quick");
+    const btn9Classic = $("btn9Classic");
+    const btnDaily = $("btnDaily");
+    const btnPrevPuz = $("btnPrevPuz");
+    const btnNextPuz = $("btnNextPuz");
+    const btnSound = $("btnSound");
+    const btnReset = $("btnReset");
+    const btnNote = $("btnNote");
+    const btnHint = $("btnHint");
+    const btnUndo = $("btnUndo");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const numBtns = Array.from(document.querySelectorAll(".num-btn"));
+    const bossBar = $("bossBar");
+    const winModal = $("winModal");
+    const winTitleEl = $("winTitle");
+    const winQuoteEl = $("winQuote");
+    const recordBannerEl = $("recordBanner");
+    const winRewardEl = $("winReward");
+    const btnNextWin = $("btnNextWin");
+
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let activeCharId = "fox";
+    let playMode = "6x6_easy";
+    let game = null;
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+
+    // 视觉动效与推理高亮
+    let hintOverlay = null; // { idx, digit, unitCells, untilMs }
+    let popCell = null; // { idx, startMs, durationMs }
+    let sparkles = [];
+    let needsRedraw = true;
+    let drawCalls = 0;
+
+    let metrics = {
+      boardPx: 366,
+      pad: 12,
+      cell: 38,
+      dpr: 1,
+    };
+
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      hintComputeSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      hostInitCallbacks: 0,
+    };
+
+    const sprites = {
+      lamp: new Image(),
+      quill: new Image(),
+      seal: new Image(),
+      sticker: new Image(),
+      avatar_whale: new Image(),
+      avatar_cat: new Image(),
+      avatar_fox: new Image(),
+    };
+
+    function localDateString() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    const VALID_MODES = ["6x6_easy", "6x6_standard", "9x9_quick", "9x9_classic", "daily"];
+    let meta = (() => {
+      const raw = readJson(META_KEY) || {};
+      const tc = raw.tierCursor && typeof raw.tierCursor === "object" ? raw.tierCursor : {};
+      return {
+        lastMode: VALID_MODES.includes(raw.lastMode) ? raw.lastMode : "6x6_easy",
+        tierCursor: {
+          "6x6_easy": Math.max(0, Number(tc["6x6_easy"]) || 0),
+          "6x6_standard": Math.max(0, Number(tc["6x6_standard"]) || 0),
+          "9x9_quick": Math.max(0, Number(tc["9x9_quick"]) || 0),
+          "9x9_classic": Math.max(0, Number(tc["9x9_classic"]) || 0),
+        },
+        clearedIds: raw.clearedIds && typeof raw.clearedIds === "object" ? { ...raw.clearedIds } : {},
+        dailyClearedDates: raw.dailyClearedDates && typeof raw.dailyClearedDates === "object" ? { ...raw.dailyClearedDates } : {},
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+        totalSolvedCount: Math.max(0, Number(raw.totalSolvedCount) || 0),
+      };
+    })();
+    playMode = meta.lastMode;
+
+    function getCompanion() {
+      return SUDOKU_COMPANIONS[activeCharId] || SUDOKU_COMPANIONS.fox;
+    }
+
+    function syncCompanionAvatar() {
+      const comp = getCompanion();
+      compAvatarEl.src = comp.avatarFile;
+      compAvatarEl.alt = comp.name;
+    }
+
+    function playSafeSound(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) return;
+      fn();
+    }
+
+    function loadSpritesDeferred() {
+      const list = [
+        ["lamp", "./assets/study_warm_lamp.png"],
+        ["quill", "./assets/quill_inkwell_badge.png"],
+        ["seal", "./assets/wax_paw_seal.png"],
+        ["sticker", "./assets/sticker_study_sudoku.png"],
+        ["avatar_whale", "./assets/avatar_whale.png"],
+        ["avatar_cat", "./assets/avatar_cat.png"],
+        ["avatar_fox", "./assets/avatar_fox.png"],
+      ];
+      $("winStickerImg").src = "./assets/sticker_study_sudoku.png";
+      syncCompanionAvatar();
+      let pending = list.length;
+      for (const [k, src] of list) {
+        const im = sprites[k];
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = src;
+      }
+    }
+
+    const bridge = createPawBridge({
+      gameId: "paw_study_sudoku",
+      version: "1.0.0",
+      title: "萌爪书房·六九数独",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (state.charId && SUDOKU_COMPANIONS[state.charId]) {
+          activeCharId = state.charId;
+          if ($("winStickerImg").src) syncCompanionAvatar();
+        }
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+          updateHud();
+        }
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        updateHud();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        const next = Boolean(hidden);
+        bossBar.classList.toggle("active", next);
+        if (next) saveActiveGame();
+        else requestDraw();
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    function saveActiveGame() {
+      if (!game || game.finished) return;
+      writeJson(SAVE_KEY, {
+        ...game,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0),
+      });
+    }
+
+    function updateHud() {
+      if (!game) return;
+      const narrow = window.innerWidth <= 460;
+
+      btn6Easy.classList.toggle("active", playMode === "6x6_easy");
+      btn6Std.classList.toggle("active", playMode === "6x6_standard");
+      btn9Quick.classList.toggle("active", playMode === "9x9_quick");
+      btn9Classic.classList.toggle("active", playMode === "9x9_classic");
+      btnDaily.classList.toggle("active", playMode === "daily");
+
+      btn6Easy.textContent = narrow ? "6×6入" : "📗6×6入门";
+      btn6Std.textContent = narrow ? "6×6进" : "📘6×6进阶";
+      btn9Quick.textContent = narrow ? "9×9速" : "📙9×9速解";
+      btn9Classic.textContent = narrow ? "9×9典" : "📕9×9经典";
+      btnDaily.textContent = narrow ? "📅今日" : "📅今日";
+
+      btnSound.textContent = audio.muted ? (narrow ? "🔇" : "🔇静音") : (narrow ? "🔊" : "🔊音效");
+      btnReset.textContent = narrow ? "🔄" : "🔄重填";
+
+      // 数字键 7..9 在 6x6 模式下自动隐藏，且已填满无冲突的数字轻柔半透明提示
+      const counts = new Array(game.size + 1).fill(0);
+      for (let i = 0; i < game.grid.length; i++) {
+        const v = game.grid[i];
+        if (v > 0 && !game.conflicts[i]) counts[v]++;
+      }
+      for (const b of numBtns) {
+        const d = Number(b.dataset.digit);
+        if (d >= 7) {
+          b.classList.toggle("hidden-6x6", game.size === 6);
+        }
+        if (d > 0) {
+          b.classList.toggle("note-active", Boolean(game.noteMode));
+          b.classList.toggle("done-digit", d <= game.size && counts[d] >= game.size);
+        }
+      }
+
+      if (playMode === "daily") {
+        lblPuzTitle.textContent = `📅 今日书房 (${game.size}×${game.size}) · ${game.dateKey || localDateString()}`;
+        btnPrevPuz.disabled = true;
+        btnNextPuz.disabled = true;
+      } else {
+        const list = getPuzzlesByTier(playMode);
+        const pos = Math.max(0, list.findIndex((p) => p.id === game.puzzleId));
+        const label = SUDOKU_MODES[playMode]?.label || game.tier;
+        lblPuzTitle.textContent = `${label} · 第 ${pos + 1}/${list.length} 题`;
+        btnPrevPuz.disabled = list.length <= 1;
+        btnNextPuz.disabled = list.length <= 1;
+      }
+
+      const emptyLeft = game.grid.filter((v) => v === 0).length;
+      const clearedTotal = Object.keys(meta.clearedIds).length;
+      lblPuzSub.textContent = `🕯️ 待填 ${emptyLeft} 格 · 已解 ${clearedTotal}/${SUDOKU_PUZZLES.length} 题`;
+
+      btnNote.classList.toggle("on", Boolean(game.noteMode));
+      btnNote.textContent = game.noteMode
+        ? (narrow ? "✏️笔记:开" : "✏️ 笔记:开")
+        : (narrow ? "✏️笔记:关" : "✏️ 笔记:关");
+
+      btnUndo.disabled = game.finished || game.history.length === 0;
+      btnUndo.textContent = narrow ? "↩️撤一步" : `↩️ 撤一步(${game.history.length})`;
+      btnHint.disabled = game.finished;
+      btnHint.textContent = narrow ? "💡提示" : "💡 逻辑提示";
+      btnPause.textContent = narrow ? "☕暂歇" : "☕ 暂歇(Tab)";
+    }
+
+    function loadPuzzleForCurrentMode(forceNew = false, explicitPuzzle = null, explicitDateStr = null) {
+      winModal.classList.remove("open");
+      hintOverlay = null;
+      popCell = null;
+      sparkles = [];
+      roundSubmitted = false;
+
+      if (!forceNew && !explicitPuzzle && !explicitDateStr) {
+        const saved = readJson(SAVE_KEY);
+        const restored = restoreGameFromSave(saved);
+        if (restored && !restored.finished) {
+          game = restored;
+          playMode = VALID_MODES.includes(game.mode) ? game.mode : game.tier;
+          roundStartPerfMs = performance.now();
+          if ($("winStickerImg").src) syncCompanionAvatar();
+          updateCanvasMetrics();
+          const comp = getCompanion();
+          compMsgEl.textContent = `${comp.name}：已为你翻开未写完的 ${game.puzzleId} 书房手账（含候选笔记），接着推演吧~`;
+          requestDraw();
+          return;
+        }
+      }
+
+      let puz = explicitPuzzle;
+      let dateKey = null;
+      if (!puz) {
+        if (playMode === "daily") {
+          const info = getDailyPuzzleInfo(explicitDateStr || localDateString());
+          puz = info.puzzle;
+          dateKey = info.dateKey;
+        } else {
+          const list = getPuzzlesByTier(playMode);
+          const idx = ((meta.tierCursor[playMode] || 0) % list.length + list.length) % list.length;
+          meta.tierCursor[playMode] = idx;
+          puz = list[idx];
+        }
+      }
+
+      meta.lastMode = playMode;
+      writeJson(META_KEY, meta);
+
+      game = createGameFromPuzzle(puz, { mode: playMode, dateKey });
+      roundStartPerfMs = performance.now();
+      if ($("winStickerImg").src) syncCompanionAvatar();
+      saveActiveGame();
+      updateCanvasMetrics();
+
+      const comp = getCompanion();
+      if (meta.totalSolvedCount === 0) {
+        const boxDesc = game.size === 6 ? "2×3宫填1-6" : "3×3宫填1-9";
+        compMsgEl.textContent = `${comp.name}：点空格再点数字落笔（${boxDesc}不重复），开『✏️笔记』可记候选小字~`;
+      } else {
+        compMsgEl.textContent = `${comp.name}：${comp.welcomeLines[puz.index % comp.welcomeLines.length]}`;
+      }
+      requestDraw();
+    }
+
+    function stepPuzzleCursor(delta) {
+      if (playMode === "daily") return;
+      const list = getPuzzlesByTier(playMode);
+      if (!list.length) return;
+      const curPos = game ? Math.max(0, list.findIndex((p) => p.id === game.puzzleId)) : 0;
+      meta.tierCursor[playMode] = ((curPos + delta) % list.length + list.length) % list.length;
+      removeKey(SAVE_KEY);
+      loadPuzzleForCurrentMode(true);
+    }
+
+    function spawnWinSparkles() {
+      const now = performance.now();
+      const cx = metrics.boardPx * 0.5;
+      const cy = metrics.boardPx * 0.5;
+      for (let i = 0; i < 24; i++) {
+        const ang = (Math.PI * 2 * i) / 24;
+        const spd = 42 + (i % 4) * 18;
+        sparkles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 10,
+          color: i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#fb7185" : "#f59e0b",
+          startMs: now,
+        });
+      }
+    }
+
+    function onPuzzleSolved() {
+      if (roundSubmitted || !game) return;
+      roundSubmitted = true;
+      removeKey(SAVE_KEY);
+
+      spawnWinSparkles();
+      playSafeSound(() => audio.playVictoryChord());
+
+      meta.totalSolvedCount += 1;
+      meta.stickerUnlocked = true;
+      meta.clearedIds[game.puzzleId] = true;
+      if (playMode === "daily" && game.dateKey) {
+        meta.dailyClearedDates[game.dateKey] = true;
+      }
+      writeJson(META_KEY, meta);
+      updateHud();
+
+      const comp = getCompanion();
+      winTitleEl.textContent =
+        playMode === "daily"
+          ? `📅 今日书房挑战 (${game.size}×${game.size}) 圆满解开！`
+          : `🕯️ ${game.puzzleId} (${game.size}×${game.size}) 推理圆满完成！`;
+      winQuoteEl.textContent = `${comp.name}：${comp.winLines[game.puzzleIndex % comp.winLines.length]}`;
+      recordBannerEl.textContent =
+        game.mistakeCount === 0 && game.usedHintCount === 0
+          ? `🏆 零冲突纯逻辑独立推演通关 · 已解开 ${Object.keys(meta.clearedIds).length}/${SUDOKU_PUZZLES.length} 题！`
+          : `📜 步步推理落笔成章 · 累计已解开 ${Object.keys(meta.clearedIds).length}/${SUDOKU_PUZZLES.length} 题！`;
+
+      const coins = coinsForSudokuRun(game);
+      const fish = game.size === 9 ? 2 : 1;
+      const loveDelta = game.size === 9 ? 17 : 14;
+      const durSec = Math.max(
+        6,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0)
+      );
+
+      const packet = bridge.submitResult({
+        resultId: `paw_study_sudoku_${game.puzzleId}_${meta.totalSolvedCount}`,
+        score: (game.size === 9 ? 900 : 620) + Math.max(0, 40 - game.mistakeCount * 5),
+        coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: "sticker_study_sudoku",
+        durationSec: durSec,
+        completed: true,
+      });
+
+      const pl = packet.payload;
+      winRewardEl.textContent = `🎁 +${pl.coins} 萌爪币 · +${pl.fish} 小鱼干 · 好感 +${pl.loveDelta} · ✨书房数独贴纸已解锁!`;
+      winModal.classList.add("open");
+      requestDraw();
+    }
+
+    function applyDigitInput(digit) {
+      if (!game || game.finished || bossBar.classList.contains("active") || winModal.classList.contains("open")) {
+        return;
+      }
+      const t0 = performance.now();
+      let idx = game.selectedIdx;
+      if (idx < 0 || idx >= game.size * game.size) {
+        idx = game.grid.indexOf(0);
+        if (idx < 0) idx = 0;
+        game.selectedIdx = idx;
+      }
+
+      if (game.fixed[idx]) {
+        const comp = getCompanion();
+        compMsgEl.textContent = `${comp.name}：这一格是书房题目初始印好的墨字哟，选旁边浅色空格落笔吧~`;
+        playSafeSound(() => audio.playSoftBump());
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        return;
+      }
+      if (digit > game.size) return;
+
+      const res = setCellValue(game, idx, digit);
+      if (!res.ok) return;
+
+      hintOverlay = null;
+      popCell = { idx, startMs: performance.now(), durationMs: 165 };
+      const comp = getCompanion();
+
+      if (res.noteToggled) {
+        playSafeSound(() => audio.playMarimba(740.0, 0.24));
+      } else if (res.hadConflict) {
+        playSafeSound(() => audio.playSoftBump());
+        compMsgEl.textContent = `${comp.name}：${comp.conflictLines[game.mistakeCount % comp.conflictLines.length]}`;
+      } else if (digit > 0) {
+        const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        playSafeSound(() => audio.playMarimba(pentatonic[(digit - 1) % pentatonic.length], 0.34));
+        compMsgEl.textContent = `${comp.name}：${comp.fillLines[game.movesCount % comp.fillLines.length]}`;
+      } else {
+        playSafeSound(() => audio.playMarimba(493.88, 0.25));
+      }
+
+      updateHud();
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+
+      if (game.finished) {
+        onPuzzleSolved();
+      } else {
+        saveActiveGame();
+      }
+    }
+
+    // ==================== 棋盘点击、数字键盘与快捷键 ====================
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!game || bossBar.classList.contains("active") || winModal.classList.contains("open")) return;
+      const t0 = performance.now();
+      const r = canvas.getBoundingClientRect();
+      const lx = e.clientX - r.left;
+      const ly = e.clientY - r.top;
+      const col = Math.floor((lx - metrics.pad) / metrics.cell);
+      const row = Math.floor((ly - metrics.pad) / metrics.cell);
+      if (col < 0 || col >= game.size || row < 0 || row >= game.size) return;
+
+      game.selectedIdx = row * game.size + col;
+      requestDraw();
+      draw(performance.now());
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    });
+
+    for (const b of numBtns) {
+      b.addEventListener("click", () => {
+        const d = Number(b.dataset.digit);
+        applyDigitInput(d);
+      });
+    }
+
+    [btn6Easy, btn6Std, btn9Quick, btn9Classic, btnDaily].forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = btn.dataset.mode;
+        if (m && m !== playMode) {
+          playMode = m;
+          removeKey(SAVE_KEY);
+          loadPuzzleForCurrentMode(true);
+          playSafeSound(() => audio.playMarimba(659.25, 0.34));
+        }
+      });
+    });
+
+    btnPrevPuz.addEventListener("click", () => {
+      stepPuzzleCursor(-1);
+      playSafeSound(() => audio.playMarimba(587.33, 0.3));
+    });
+    btnNextPuz.addEventListener("click", () => {
+      stepPuzzleCursor(1);
+      playSafeSound(() => audio.playMarimba(659.25, 0.3));
+    });
+
+    btnNote.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      game.noteMode = !game.noteMode;
+      saveActiveGame();
+      updateHud();
+      const comp = getCompanion();
+      compMsgEl.textContent = game.noteMode
+        ? `${comp.name}：✏️ 已开启羽毛笔候选笔记模式，点数字可在格内记小字排除~`
+        : `${comp.name}：🖋️ 已切回正式落笔模式，点数字直接填入格中~`;
+      playSafeSound(() => audio.playMarimba(698.46, 0.28));
+      requestDraw();
+    });
+
+    btnHint.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const t0 = performance.now();
+      const h = getLogicalHint(game);
+      uxTelemetry.hintComputeSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      if (h) {
+        game.usedHintCount = (game.usedHintCount || 0) + 1;
+        game.selectedIdx = h.idx;
+        hintOverlay = {
+          idx: h.idx,
+          digit: h.digit,
+          unitCells: h.unitCells || [],
+          untilMs: performance.now() + 3400,
+        };
+        const comp = getCompanion();
+        compMsgEl.textContent = `${comp.name}：💡 ${h.reason}`;
+        playSafeSound(() => audio.playSparkle());
+        saveActiveGame();
+        requestDraw();
+      }
+    });
+
+    btnUndo.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const res = undoMove(game);
+      if (res.ok) {
+        hintOverlay = null;
+        saveActiveGame();
+        updateHud();
+        const comp = getCompanion();
+        compMsgEl.textContent = `${comp.name}：${comp.undoLines[game.history.length % comp.undoLines.length]}`;
+        playSafeSound(() => audio.playMarimba(523.25, 0.3));
+        requestDraw();
+      }
+    });
+
+    btnReset.addEventListener("click", () => {
+      if (!game) return;
+      resetPuzzle(game);
+      winModal.classList.remove("open");
+      roundSubmitted = false;
+      hintOverlay = null;
+      saveActiveGame();
+      updateHud();
+      const comp = getCompanion();
+      compMsgEl.textContent = `${comp.name}：🔄 已换上干净的书房新稿纸，重新从容推演吧~`;
+      playSafeSound(() => audio.playMarimba(587.33, 0.32));
+      requestDraw();
+    });
+
+    btnNextWin.addEventListener("click", () => {
+      if (playMode === "daily") {
+        playMode = "6x6_standard";
+      } else {
+        const list = getPuzzlesByTier(playMode);
+        if (list.length > 0 && game) {
+          const curPos = Math.max(0, list.findIndex((p) => p.id === game.puzzleId));
+          meta.tierCursor[playMode] = (curPos + 1) % list.length;
+        }
+      }
+      removeKey(SAVE_KEY);
+      loadPuzzleForCurrentMode(true);
+      playSafeSound(() => audio.playMarimba(698.46, 0.36));
+    });
+
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) playSafeSound(() => audio.playMarimba(659.25, 0.34));
+    });
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) bridge.toggleBossKey();
+        return;
+      }
+      if (!game || bossBar.classList.contains("active") || winModal.classList.contains("open")) return;
+
+      if (e.key >= "1" && e.key <= "9") {
+        const d = Number(e.key);
+        if (d <= game.size) {
+          e.preventDefault();
+          applyDigitInput(d);
+        }
+      } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
+        e.preventDefault();
+        applyDigitInput(0);
+      } else if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        btnNote.click();
+      } else if (e.key === "z" || e.key === "Z") {
+        e.preventDefault();
+        if (!btnUndo.disabled) btnUndo.click();
+      } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        const N = game.size;
+        const cur = game.selectedIdx >= 0 ? game.selectedIdx : 0;
+        let r = Math.floor(cur / N);
+        let c = cur % N;
+        if (e.key === "ArrowUp") r = (r + N - 1) % N;
+        if (e.key === "ArrowDown") r = (r + 1) % N;
+        if (e.key === "ArrowLeft") c = (c + N - 1) % N;
+        if (e.key === "ArrowRight") c = (c + 1) % N;
+        game.selectedIdx = r * N + c;
+        requestDraw();
+      }
+    });
+
+    // ==================== 6x6 / 9x9 暖纸书房自适应与绘制 ====================
+    function roundRect(x, y, w, h, rad) {
+      const r = Math.max(0, Math.min(rad, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateCanvasMetrics() {
+      const N = game ? game.size : 6;
+      const rect = workspaceEl.getBoundingClientRect();
+      const isCompact = window.innerWidth <= 460 && window.innerHeight <= 490;
+      const isTallMobile = window.innerWidth <= 460 && window.innerHeight > 490;
+
+      let pad;
+      let innerGrid;
+      if (isCompact) {
+        // 380x420 紧凑视口硬门保障：
+        // N=9 时 innerGrid = 288 (9 * 32px => 单格严格 32.0x32.0px >= 30px!), pad = 6 => boardPx = 300x300
+        // N=6 时 innerGrid = 288 (6 * 48px => 单格 48.0x48.0px!), pad = 6 => boardPx = 300x300
+        pad = 6;
+        const availH = Math.max(294, Math.floor(rect.height - 72));
+        const availW = Math.max(300, Math.floor(rect.width - 10));
+        const rawSide = Math.min(306, availH, availW) - pad * 2;
+        const cellFloor = Math.max(N === 9 ? 31 : 46, Math.floor(rawSide / N));
+        innerGrid = cellFloor * N;
+      } else if (isTallMobile) {
+        pad = 10;
+        const rawSide = Math.min(368, Math.floor(rect.width - 16)) - pad * 2;
+        const cellFloor = Math.max(N === 9 ? 36 : 54, Math.floor(rawSide / N));
+        innerGrid = cellFloor * N;
+      } else {
+        // 600x448 宽桌：N=9 时 cell=38px => innerGrid=342, pad=10 => boardPx=362x362
+        pad = 10;
+        const maxSide = Math.min(368, Math.floor(Math.min(rect.height - 14, rect.width - 224)));
+        const cellFloor = Math.max(N === 9 ? 36 : 54, Math.floor((maxSide - pad * 2) / N));
+        innerGrid = cellFloor * N;
+      }
+
+      const cell = innerGrid / N;
+      const boardPx = innerGrid + pad * 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.style.width = `${boardPx}px`;
+      canvas.style.height = `${boardPx}px`;
+      canvas.width = Math.max(1, Math.round(boardPx * dpr));
+      canvas.height = Math.max(1, Math.round(boardPx * dpr));
+
+      metrics = { boardPx, pad, cell, dpr };
+      updateHud();
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        sparkles.length > 0 ||
+        Boolean(popCell && now - popCell.startMs < popCell.durationMs) ||
+        Boolean(hintOverlay && now < hintOverlay.untilMs)
+      );
+    }
+
+    function draw(now) {
+      if (!game || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const m = metrics;
+      const N = game.size;
+      const { boxRows, boxCols } = boxDimsForSize(N);
+
+      ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+      ctx.clearRect(0, 0, m.boardPx, m.boardPx);
+
+      // 1. 书房胡桃木镇纸外框 (#361F15) + 暖羊皮纸底衬
+      ctx.fillStyle = "#361F15";
+      roundRect(0, 0, m.boardPx, m.boardPx, 11);
+      ctx.fill();
+
+      const sel = game.selectedIdx;
+      const selRow = sel >= 0 ? Math.floor(sel / N) : -1;
+      const selCol = sel >= 0 ? sel % N : -1;
+      const selBox = sel >= 0 ? boxIndexAt(N, selRow, selCol) : -1;
+      const selVal = sel >= 0 ? game.grid[sel] : 0;
+
+      if (hintOverlay && now >= hintOverlay.untilMs) hintOverlay = null;
+      const hintUnitSet = new Set(hintOverlay ? hintOverlay.unitCells : []);
+
+      // 2. 逐格绘制交替宫底色、同行同列同宫柔光、同数字琥珀高亮与冲突粉底
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const idx = r * N + c;
+          const x = m.pad + c * m.cell;
+          const y = m.pad + r * m.cell;
+          const br = Math.floor(r / boxRows);
+          const bc = Math.floor(c / boxCols);
+          const altBox = (br + bc) % 2 === 1;
+          const bIdx = boxIndexAt(N, r, c);
+          const val = game.grid[idx];
+
+          let bg = altBox ? "#F5E8D3" : "#FFFDF8";
+          if (sel >= 0 && (r === selRow || c === selCol || bIdx === selBox)) {
+            bg = altBox ? "#FBE6BE" : "#FEF2D6";
+          }
+          if (hintUnitSet.has(idx)) {
+            bg = "#E0F2FE";
+          }
+          if (selVal > 0 && val === selVal && idx !== sel) {
+            bg = "#FDE68A";
+          }
+          if (game.conflicts[idx]) {
+            bg = "#FFE4E6";
+          }
+          if (idx === sel) {
+            bg = "#FCD34D";
+          }
+
+          ctx.fillStyle = bg;
+          ctx.fillRect(x, y, m.cell, m.cell);
+        }
+      }
+
+      // 3. 细格线与宫分界粗胡桃木墨线
+      const gStart = m.pad;
+      const gEnd = m.pad + N * m.cell;
+      for (let i = 0; i <= N; i++) {
+        const p = m.pad + i * m.cell;
+        const isMajorRow = i % boxRows === 0;
+        ctx.strokeStyle = isMajorRow ? "#2C160D" : "rgba(132, 92, 62, 0.45)";
+        ctx.lineWidth = isMajorRow ? 2.3 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(gStart, p);
+        ctx.lineTo(gEnd, p);
+        ctx.stroke();
+
+        const isMajorCol = i % boxCols === 0;
+        ctx.strokeStyle = isMajorCol ? "#2C160D" : "rgba(132, 92, 62, 0.45)";
+        ctx.lineWidth = isMajorCol ? 2.3 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(p, gStart);
+        ctx.lineTo(p, gEnd);
+        ctx.stroke();
+      }
+
+      if (popCell && now - popCell.startMs >= popCell.durationMs) popCell = null;
+
+      // 4. 绘制正式数字与高对比度候选笔记小字
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const mainFontPx = Math.round(m.cell * 0.58);
+      const noteCols = N === 6 ? 3 : 3;
+      const noteRows = N === 6 ? 2 : 3;
+      const noteFontPx = Math.max(9, Math.round(m.cell * (N === 6 ? 0.28 : 0.275)));
+
+      for (let idx = 0; idx < N * N; idx++) {
+        const r = Math.floor(idx / N);
+        const c = idx % N;
+        const x = m.pad + c * m.cell;
+        const y = m.pad + r * m.cell;
+        const cx = x + m.cell * 0.5;
+        const cy = y + m.cell * 0.5;
+        const val = game.grid[idx];
+
+        if (val > 0) {
+          let scale = 1.0;
+          if (popCell && popCell.idx === idx) {
+            const p = (now - popCell.startMs) / popCell.durationMs;
+            scale = 1.0 + 0.16 * Math.sin(Math.PI * p);
+          }
+          ctx.save();
+          if (scale !== 1.0) {
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+            ctx.translate(-cx, -cy);
+          }
+          // 给定墨字 #1C100A (对比度 15.6:1)、玩家钢笔深宝蓝 #1E3A8A (对比度 8.9:1)、温柔冲突深莓红 #9F1239 (对比度 7.4:1)
+          ctx.fillStyle = game.conflicts[idx]
+            ? "#9F1239"
+            : game.fixed[idx]
+            ? "#1C100A"
+            : "#1E3A8A";
+          ctx.font = `${game.fixed[idx] ? "900" : "800"} ${mainFontPx}px -apple-system, "PingFang SC", sans-serif`;
+          ctx.fillText(String(val), cx, cy + 0.8);
+          ctx.restore();
+        } else if (game.notes[idx] > 0) {
+          const mask = game.notes[idx];
+          ctx.fillStyle = "#2E1A10";
+          ctx.font = `800 ${noteFontPx}px -apple-system, "PingFang SC", sans-serif`;
+          for (let d = 1; d <= N; d++) {
+            if ((mask & (1 << d)) === 0) continue;
+            const nr = Math.floor((d - 1) / noteCols);
+            const nc = (d - 1) % noteCols;
+            const nx = x + ((nc + 0.5) / noteCols) * m.cell;
+            const ny = y + ((nr + 0.52) / noteRows) * m.cell;
+            ctx.fillText(String(d), nx, ny);
+          }
+        }
+      }
+
+      // 5. 选中框与逻辑提示翠绿脉冲框
+      if (sel >= 0) {
+        const sr = Math.floor(sel / N);
+        const sc = sel % N;
+        ctx.strokeStyle = "#B45309";
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(m.pad + sc * m.cell + 1.2, m.pad + sr * m.cell + 1.2, m.cell - 2.4, m.cell - 2.4);
+      }
+
+      if (hintOverlay) {
+        const hr = Math.floor(hintOverlay.idx / N);
+        const hc = hintOverlay.idx % N;
+        const pulse = 0.65 + 0.35 * Math.sin(now * 0.012);
+        ctx.save();
+        ctx.strokeStyle = `rgba(5, 150, 105, ${pulse})`;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(m.pad + hc * m.cell + 1.5, m.pad + hr * m.cell + 1.5, m.cell - 3, m.cell - 3);
+        ctx.restore();
+      }
+
+      // 6. 通关星光粒子
+      sparkles = sparkles.filter((s) => now - s.startMs < 550);
+      for (const s of sparkles) {
+        const t = (now - s.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.55);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 38 * t * t, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateCanvasMetrics).observe(workspaceEl);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveActiveGame();
+      else requestDraw();
+    });
+    window.addEventListener("pagehide", saveActiveGame);
+
+    // ==================== 无头 Chrome E2E 与督导稳定性探针钩子 ====================
+    function getBoardSignature() {
+      if (!game) return [];
+      return [
+        String(game.puzzleId),
+        ...game.grid.map(String),
+        ...game.notes.map(String),
+      ];
+    }
+
+    window.__PAW_SUDOKU_TEST__ = {
+      getState: () => ({
+        mode: playMode,
+        puzzleId: game?.puzzleId,
+        size: game?.size,
+        tier: game?.tier,
+        dateKey: game?.dateKey,
+        grid: game ? [...game.grid] : [],
+        notes: game ? [...game.notes] : [],
+        fixed: game ? [...game.fixed] : [],
+        conflicts: game ? [...game.conflicts] : [],
+        noteMode: Boolean(game?.noteMode),
+        selectedIdx: game?.selectedIdx,
+        historyLen: game ? game.history.length : 0,
+        movesCount: game?.movesCount,
+        mistakeCount: game?.mistakeCount,
+        finished: Boolean(game?.finished),
+        cellPx: Number(metrics.cell.toFixed(2)),
+        boardPx: metrics.boardPx,
+        totalPuzzlesLoaded: SUDOKU_PUZZLES.length,
+        drawCalls,
+        bossHidden: bossBar.classList.contains("active"),
+        meta,
+        uxTelemetry,
+      }),
+      getCellScreenCenter: (idx) => {
+        if (!game) return null;
+        const r = canvas.getBoundingClientRect();
+        const row = Math.floor(idx / game.size);
+        const col = idx % game.size;
+        return {
+          x: r.left + metrics.pad + (col + 0.5) * metrics.cell,
+          y: r.top + metrics.pad + (row + 0.5) * metrics.cell,
+        };
+      },
+      getLogicalHint: () => (game ? getLogicalHint(game) : null),
+      loadPuzzleByIdForTest: (puzzleId) => {
+        const puz = SUDOKU_PUZZLES.find((p) => p.id === puzzleId) || SUDOKU_PUZZLES[0];
+        playMode = puz.tier;
+        removeKey(SAVE_KEY);
+        loadPuzzleForCurrentMode(true, puz);
+      },
+      loadDailyForTest: (dateStr) => {
+        playMode = "daily";
+        removeKey(SAVE_KEY);
+        loadPuzzleForCurrentMode(true, null, dateStr);
+      },
+      toggleNoteDirectForTest: (idx, digit) => {
+        if (!game) return null;
+        const r = toggleNoteBit(game, idx, digit);
+        saveActiveGame();
+        updateHud();
+        requestDraw();
+        return r;
+      },
+    };
+
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignature() }],
+      }),
+    };
+
+    setTimeout(() => {
+      updateCanvasMetrics();
+      loadPuzzleForCurrentMode(false);
+      setTimeout(loadSpritesDeferred, 35);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>

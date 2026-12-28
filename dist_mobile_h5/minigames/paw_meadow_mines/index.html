@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#28161E" />
+  <title>萌爪草甸·扫雷寻花</title>
+  <link rel="modulepreload" href="../shared/paw_bridge_sdk.mjs" />
+  <link rel="modulepreload" href="../shared/paw_audio_juice.mjs" />
+  <link rel="modulepreload" href="./game_core.mjs" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-deep: #28161e;
+      --cream: #fffaf2;
+      --gold: #fde047;
+      --rose: #e11d48;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-deep);
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:focus-visible, canvas:focus-visible {
+      outline: 2px solid #fde047;
+      outline-offset: 2px;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: 34px minmax(0, 1fr);
+      background: radial-gradient(circle at 46% 42%, #5a3441 0%, #3d212b 64%, #26131a 100%);
+      overflow: hidden;
+    }
+
+    /* 1. 极简顶栏：两档难度 + 今日挑战 + 静音 + 重开 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 8px;
+      background: linear-gradient(180deg, rgba(64, 30, 40, 0.96) 0%, rgba(44, 20, 28, 0.94) 100%);
+      border-bottom: 1px solid rgba(255, 218, 200, 0.30);
+      z-index: 10;
+    }
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .mode-pill {
+      border: 1px solid rgba(254, 243, 199, 0.36);
+      background: #371c26;
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .mode-pill.active {
+      background: linear-gradient(135deg, #e11d48 0%, #d97706 100%);
+      border-color: #fff1f2;
+      color: #ffffff;
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .mini-chip {
+      font-size: 10.8px;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(30, 14, 21, 0.9);
+      border: 1px solid rgba(253, 224, 71, 0.42);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      border: 1px solid rgba(254, 243, 199, 0.40);
+      background: #371c26;
+      color: #fff8eb;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7.5px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 2. 宽桌 600x448 左右双栏舞台：左侧 384x384 大草甸 (单格 43.9px)，右侧治愈侧栏 */
+    .workspace {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 6px 10px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .board-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #meadowCanvas {
+      display: block;
+      border-radius: 13px;
+      touch-action: none;
+    }
+    .side-panel {
+      width: 186px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .comp-card {
+      background: linear-gradient(180deg, #fffdf9 0%, #f9ecd9 100%);
+      border: 1.5px solid #e29d8e;
+      border-radius: 12px;
+      padding: 7px 8px;
+      color: #3b1822;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .comp-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .comp-msg {
+      font-size: 11.2px;
+      font-weight: 800;
+      color: #5c192b;
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .stats-card {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+    .stat-box {
+      background: rgba(38, 17, 25, 0.9);
+      border: 1px solid rgba(255, 224, 210, 0.28);
+      border-radius: 9px;
+      padding: 5px 6px;
+      text-align: center;
+      font-size: 10.8px;
+      font-weight: 800;
+      color: #f8e7eb;
+    }
+    .stat-box b {
+      display: block;
+      font-size: 13px;
+      color: #fde047;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-box.wide-span {
+      grid-column: 1 / -1;
+    }
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      min-height: 35px;
+      border-radius: 999px;
+      border: 1.5px solid #fff1f2;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      color: #ffffff;
+    }
+    .ctrl-btn.mode-reveal {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    }
+    .ctrl-btn.mode-flag {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+    }
+    .ctrl-btn.hint {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    }
+    .ctrl-btn.pause {
+      background: #3e232e;
+      border-color: #d8b4be;
+      color: #fff8ee;
+    }
+
+    /* 380x420 紧凑浮窗精准布局：32px 顶栏 + 354px 棋盘区(352x352 棋盘 => 单格 41.25x41.25px >= 40px!) + 34px 底栏 = 420px 零裁切! */
+    @media (max-width: 450px) and (max-height: 480px) {
+      #app {
+        grid-template-rows: 32px minmax(0, 1fr);
+      }
+      .topbar {
+        padding: 0 4px;
+        gap: 3px;
+      }
+      .mode-group, .top-right {
+        gap: 3px;
+      }
+      .mode-pill {
+        font-size: 10.2px;
+        padding: 2px 5.5px;
+      }
+      .mini-chip {
+        font-size: 10px;
+        padding: 2px 5px;
+      }
+      .icon-btn {
+        font-size: 10.2px;
+        padding: 2px 5.5px;
+      }
+      .workspace {
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 2px;
+        padding: 2px 4px 3px;
+      }
+      .side-panel {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .comp-card {
+        flex: 1;
+        min-width: 0;
+        padding: 3px 6px;
+        border-radius: 9px;
+        align-items: center;
+        gap: 4px;
+      }
+      .comp-avatar {
+        width: 22px;
+        height: 22px;
+      }
+      .comp-msg {
+        font-size: 10.2px;
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .stats-card {
+        display: none;
+      }
+      .action-stack {
+        flex-direction: row;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+      .ctrl-btn {
+        min-height: 28px;
+        padding: 2px 7px;
+        font-size: 10.5px;
+      }
+    }
+
+    /* 390x844 手机竖屏 H5 宽松布局：上信息卡 + 中 364x364 大棋盘(单格 42.75px) + 下大触控键 */
+    @media (min-height: 600px) {
+      #app {
+        grid-template-rows: 42px minmax(0, 1fr);
+      }
+      .workspace {
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        padding: 10px 10px;
+      }
+      .side-panel {
+        width: min(368px, 100%);
+        gap: 10px;
+      }
+      .stats-card {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .stat-box.wide-span {
+        grid-column: auto;
+      }
+      .action-stack {
+        flex-direction: row;
+        justify-content: center;
+        gap: 8px;
+      }
+      .ctrl-btn {
+        flex: 1;
+        min-height: 44px;
+        font-size: 12.8px;
+      }
+    }
+
+    /* 零 backdrop-filter 结算浮层，保障无头 SwiftShader 握手零延迟 */
+    .win-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(22, 11, 16, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 35;
+    }
+    .win-modal.open {
+      display: flex;
+    }
+    .win-card {
+      width: min(430px, 95%);
+      background: linear-gradient(180deg, #fffdf8 0%, #f8e8d4 100%);
+      color: #29181e;
+      border: 2px solid #e11d48;
+      border-radius: 16px;
+      padding: 13px 15px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .win-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .win-sticker {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+    }
+    .win-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #9f1239;
+      text-align: left;
+    }
+    .win-sub {
+      font-size: 11.8px;
+      font-weight: 700;
+      color: #573a32;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .record-banner {
+      background: #ffe4e6;
+      border: 1px solid #fb7185;
+      color: #9f1239;
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 900;
+      margin-bottom: 7px;
+    }
+    .reward-box {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.8px;
+      font-weight: 900;
+      color: #78350f;
+      margin-bottom: 9px;
+    }
+    .win-cta {
+      width: 100%;
+      min-height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #e11d48 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    #bossBar {
+      position: absolute;
+      inset: 0;
+      background: #181c24;
+      color: #e2e8f0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 13px;
+      z-index: 60;
+    }
+    #bossBar.active {
+      display: flex;
+    }
+    .resume-pill {
+      border: 1px solid #94a3b8;
+      background: #27303f;
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="mode-group">
+        <button id="btnModeEasy" class="mode-pill active" type="button">🌼 轻松(8)</button>
+        <button id="btnModeDense" class="mode-pill" type="button">🌺 茂密(12)</button>
+        <button id="btnModeDaily" class="mode-pill" type="button">📅 今日</button>
+      </div>
+      <div class="top-right">
+        <span id="topStatusChip" class="mini-chip">🪧8 · 🛡️1</span>
+        <button id="btnSound" class="icon-btn" type="button">🔇静音</button>
+        <button id="btnRestart" class="icon-btn" type="button">🔄新局</button>
+      </div>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <div class="board-box">
+        <canvas id="meadowCanvas" tabindex="0"></canvas>
+      </div>
+
+      <aside class="side-panel">
+        <div class="comp-card">
+          <img id="compAvatar" class="comp-avatar" alt="草甸伙伴" />
+          <div id="compMsg" class="comp-msg">点任意草格首击开局（九宫格100%安全），右键或长按插小木牌~</div>
+        </div>
+
+        <div class="stats-card">
+          <div class="stat-box">待标刺猬<b id="flagsLeftStat">8</b></div>
+          <div class="stat-box">露珠护盾<b id="shieldStat">🛡️×1</b></div>
+          <div class="stat-box wide-span">野花绽放进度<b id="bloomProgressStat">0 / 56</b></div>
+        </div>
+
+        <div class="action-stack">
+          <button id="btnToggleFlagMode" class="ctrl-btn mode-reveal" type="button">🌸 翻花模式</button>
+          <button id="btnHint" class="ctrl-btn hint" type="button">💡 逻辑提示</button>
+          <button id="btnPause" class="ctrl-btn pause" type="button">☕ 暂歇</button>
+        </div>
+      </aside>
+    </main>
+
+    <div id="winModal" class="win-modal">
+      <div class="win-card">
+        <div class="win-header">
+          <img id="winStickerImg" class="win-sticker" alt="草甸寻花小刺猬贴纸" />
+          <div>
+            <div id="winTitle" class="win-title">🌸 草甸野花满园盛放！</div>
+            <div id="winQuote" class="win-sub">没有吵醒打盹的小刺猬，花香满溢~</div>
+          </div>
+        </div>
+        <div id="recordBanner" class="record-banner">🦔 纯逻辑无猜寻花完成 · 已守护全部沉睡小刺猬</div>
+        <div id="winReward" class="reward-box">🎁 +42 萌爪币 · +2 小鱼干 · 好感 +16 · 解锁草甸刺猬贴纸!</div>
+        <button id="btnPlayAgain" class="win-cta" type="button">🌼 再去下一片草甸寻花</button>
+      </div>
+    </div>
+
+    <div id="bossBar">
+      <div>🌼 草甸微风小憩中（进度已自动保存，0 绘制休眠）</div>
+      <button id="btnResume" class="resume-pill" type="button">返回草甸寻花 (Tab / Esc)</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createPawBridge } from "../shared/paw_bridge_sdk.mjs";
+    import { PawSynthAudio } from "../shared/paw_audio_juice.mjs";
+    import {
+      GRID_SIZE,
+      TOTAL_CELLS,
+      MEADOW_COMPANIONS,
+      formatLocalDateKey,
+      dailySeedFromDateKey,
+      createGame,
+      restoreGameFromSave,
+      revealCell,
+      toggleFlag,
+      chordCell,
+      getLogicalHint,
+      coinsForMeadowRun,
+    } from "./game_core.mjs";
+
+    const SAVE_PREFIX = "paw_meadow_mines_save_v1_";
+    const META_KEY = "paw_meadow_mines_meta_v1";
+
+    // 高对比度 1..8 数字配色 (在暖奶油草甸底色 #FFFBF2 上全部 WCAG 对比度 >= 4.9:1!)
+    const NUMBER_COLORS = [
+      "",
+      "#1D4ED8", // 1 深海蓝 (6.4:1)
+      "#156534", // 2 森林深绿 (6.8:1)
+      "#B91C1C", // 3 浆果深红 (6.2:1)
+      "#6D28D9", // 4 紫罗兰 (6.9:1)
+      "#9A3412", // 5 琥珀深棕 (6.7:1)
+      "#0F766E", // 6 青松深青 (5.3:1)
+      "#831843", // 7 玫瑰深紫 (8.9:1)
+      "#1E293B", // 8 岩灰墨色 (13.2:1)
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("meadowCanvas");
+    const ctx = canvas.getContext("2d");
+    const workspaceEl = $("workspace");
+    const compAvatarEl = $("compAvatar");
+    const compMsgEl = $("compMsg");
+    const topStatusChipEl = $("topStatusChip");
+    const flagsLeftStatEl = $("flagsLeftStat");
+    const shieldStatEl = $("shieldStat");
+    const bloomProgressStatEl = $("bloomProgressStat");
+    const btnModeEasy = $("btnModeEasy");
+    const btnModeDense = $("btnModeDense");
+    const btnModeDaily = $("btnModeDaily");
+    const btnSound = $("btnSound");
+    const btnRestart = $("btnRestart");
+    const btnToggleFlagMode = $("btnToggleFlagMode");
+    const btnHint = $("btnHint");
+    const btnPause = $("btnPause");
+    const btnResume = $("btnResume");
+    const bossBar = $("bossBar");
+    const winModal = $("winModal");
+    const winTitleEl = $("winTitle");
+    const winQuoteEl = $("winQuote");
+    const recordBannerEl = $("recordBanner");
+    const winRewardEl = $("winReward");
+    const btnPlayAgain = $("btnPlayAgain");
+
+    const audio = new PawSynthAudio();
+    audio.setMuted(true);
+
+    let activeCharId = "whale";
+    let playMode = "easy"; // "easy" | "dense" | "daily"
+    let flagModeActive = false;
+    let game = null;
+    let roundStartPerfMs = performance.now();
+    let roundSubmitted = false;
+
+    // 视觉高亮与微粒子状态
+    let highlightedHint = null; // { idx, action, untilMs }
+    let popCells = []; // { idx, startMs, durationMs }
+    let sparkles = [];
+    let longPressTimer = null;
+    let longPressTriggered = false;
+    let activeTouchPt = null;
+
+    // 按需脏标记重绘与 UX 遥测
+    let needsRedraw = true;
+    let drawCalls = 0;
+    let boardMetrics = { size: 352, pad: 4, gap: 2, cell: 41.25, dpr: 1 };
+    const uxTelemetry = {
+      inputFeedbackSamplesMs: [],
+      bossCollapseSamplesMs: [],
+      hostInitCallbacks: 0,
+    };
+
+    const sprites = {
+      hedgehog: new Image(),
+      wildflower: new Image(),
+      signpost: new Image(),
+      sticker: new Image(),
+      avatar_whale: new Image(),
+      avatar_cat: new Image(),
+      avatar_fox: new Image(),
+    };
+
+    function readJson(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_e) {
+        return null;
+      }
+    }
+    function writeJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_e) {}
+    }
+    function removeKey(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (_e) {}
+    }
+
+    let meta = (() => {
+      const raw = readJson(META_KEY) || {};
+      const lm = ["easy", "dense", "daily"].includes(raw.lastMode) ? raw.lastMode : "easy";
+      return {
+        lastMode: lm,
+        winsTotal: Math.max(0, Number(raw.winsTotal) || 0),
+        roundsTotal: Math.max(0, Number(raw.roundsTotal) || 0),
+        dailyClearedDates: Array.isArray(raw.dailyClearedDates) ? [...raw.dailyClearedDates] : [],
+        stickerUnlocked: Boolean(raw.stickerUnlocked),
+      };
+    })();
+
+    function getCompanion() {
+      return MEADOW_COMPANIONS[activeCharId] || MEADOW_COMPANIONS.whale;
+    }
+
+    function syncCompanionAvatar() {
+      const comp = getCompanion();
+      compAvatarEl.src = comp.avatarFile;
+      compAvatarEl.alt = comp.name;
+    }
+
+    function playSafeSound(fn) {
+      if (audio.muted || document.hidden || bossBar.classList.contains("active")) return;
+      fn();
+    }
+
+    function loadSpritesDeferred() {
+      const list = [
+        ["hedgehog", "./assets/hedgehog_sleeping.png"],
+        ["wildflower", "./assets/wildflower_bloom.png"],
+        ["signpost", "./assets/wooden_signpost.png"],
+        ["sticker", "./assets/sticker_meadow_mines.png"],
+        ["avatar_whale", "./assets/avatar_whale.png"],
+        ["avatar_cat", "./assets/avatar_cat.png"],
+        ["avatar_fox", "./assets/avatar_fox.png"],
+      ];
+      $("winStickerImg").src = "./assets/sticker_meadow_mines.png";
+      syncCompanionAvatar();
+      let pending = list.length;
+      for (const [k, src] of list) {
+        const im = sprites[k];
+        const done = () => {
+          pending--;
+          if (pending <= 0) requestDraw();
+        };
+        im.onload = done;
+        im.onerror = done;
+        im.src = src;
+      }
+    }
+
+    const bridge = createPawBridge({
+      gameId: "paw_meadow_mines",
+      version: "1.0.0",
+      title: "萌爪草甸·扫雷寻花",
+      defaultMuted: true,
+      onInit(state) {
+        uxTelemetry.hostInitCallbacks++;
+        if (state.charId && MEADOW_COMPANIONS[state.charId]) {
+          activeCharId = state.charId;
+          if ($("winStickerImg").src) syncCompanionAvatar();
+        }
+        if (typeof state.muted === "boolean") {
+          audio.setMuted(state.muted);
+          updateHud();
+        }
+        requestDraw();
+      },
+      onMuteChange(muted) {
+        audio.setMuted(muted);
+        updateHud();
+      },
+      onBossToggle(hidden) {
+        const t0 = performance.now();
+        const next = Boolean(hidden);
+        bossBar.classList.toggle("active", next);
+        if (next) saveActiveRun();
+        else requestDraw();
+        uxTelemetry.bossCollapseSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+      },
+    });
+
+    function saveKeyForMode(mode) {
+      return `${SAVE_PREFIX}${mode}`;
+    }
+
+    function saveActiveRun() {
+      if (!game || game.finished) return;
+      writeJson(saveKeyForMode(playMode), {
+        ...game,
+        elapsedSec: Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0),
+      });
+    }
+
+    function updateHud() {
+      if (!game) return;
+      const narrow = window.innerWidth <= 420;
+      btnModeEasy.classList.toggle("active", playMode === "easy");
+      btnModeDense.classList.toggle("active", playMode === "dense");
+      btnModeDaily.classList.toggle("active", playMode === "daily");
+
+      btnModeEasy.textContent = narrow ? "🌼8只" : "🌼轻松(8)";
+      btnModeDense.textContent = narrow ? "🌺12只" : "🌺茂密(12)";
+      btnModeDaily.textContent = narrow ? "📅今日" : "📅今日挑战";
+      btnSound.textContent = audio.muted ? (narrow ? "🔇" : "🔇静音") : (narrow ? "🔊" : "🔊音效");
+      btnRestart.textContent = narrow ? "🔄" : "🔄新局";
+
+      const flaggedCount = game.flagged.filter(Boolean).length;
+      const signsLeft = Math.max(0, game.hedgehogCount - flaggedCount);
+      const totalSafe = TOTAL_CELLS - game.hedgehogCount;
+
+      flagsLeftStatEl.textContent = String(signsLeft);
+      shieldStatEl.textContent = game.shieldRemaining > 0 ? `🛡️×${game.shieldRemaining}` : "已守护";
+      bloomProgressStatEl.textContent = `${game.revealedSafeCount} / ${totalSafe}`;
+      topStatusChipEl.textContent = narrow
+        ? `🪧${signsLeft}·🛡️${game.shieldRemaining}`
+        : `🪧余${signsLeft} · 🛡️${game.shieldRemaining} · 🏆${meta.winsTotal}胜`;
+
+      btnToggleFlagMode.className = flagModeActive ? "ctrl-btn mode-flag" : "ctrl-btn mode-reveal";
+      btnToggleFlagMode.textContent = flagModeActive
+        ? (narrow ? "🪧插牌" : "🪧 插牌模式")
+        : (narrow ? "🌸翻花" : "🌸 翻花模式");
+      btnHint.textContent = narrow ? "💡提示" : "💡 逻辑提示";
+      btnPause.textContent = narrow ? "☕暂歇" : "☕ 暂歇(Tab)";
+    }
+
+    function startOrRestoreMode(nextMode, forceNew = false, explicitSeed = null) {
+      playMode = ["easy", "dense", "daily"].includes(nextMode) ? nextMode : "easy";
+      meta.lastMode = playMode;
+      writeJson(META_KEY, meta);
+      winModal.classList.remove("open");
+      flagModeActive = false;
+      highlightedHint = null;
+      popCells = [];
+      sparkles = [];
+      roundSubmitted = false;
+
+      if (!forceNew && explicitSeed === null) {
+        const saved = readJson(saveKeyForMode(playMode));
+        const restored = restoreGameFromSave(saved);
+        if (restored && !restored.finished) {
+          game = restored;
+          roundStartPerfMs = performance.now();
+          updateHud();
+          const comp = getCompanion();
+          compMsgEl.textContent = `${comp.name}：草甸进度已恢复（已绽放 ${game.revealedSafeCount} 朵），继续寻花吧~`;
+          requestDraw();
+          return;
+        }
+      }
+
+      const dateKey = formatLocalDateKey(new Date());
+      const seed =
+        explicitSeed !== null
+          ? (Number(explicitSeed) >>> 0) || 20261225
+          : playMode === "daily"
+          ? dailySeedFromDateKey(dateKey)
+          : ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 20261225;
+
+      game = createGame(seed, playMode);
+      roundStartPerfMs = performance.now();
+      saveActiveRun();
+      updateHud();
+      const comp = getCompanion();
+      compMsgEl.textContent =
+        playMode === "daily"
+          ? `${comp.name}：📅 今日草甸 (${dateKey}) 100%无猜纯逻辑可解，首击九宫格必安全~`
+          : `${comp.name}：${comp.welcomeLines[0]}`;
+      requestDraw();
+    }
+
+    function cellCenterPx(idx) {
+      const r = idx >> 3;
+      const c = idx & 7;
+      const m = boardMetrics;
+      return {
+        x: m.pad + c * (m.cell + m.gap) + m.cell * 0.5,
+        y: m.pad + r * (m.cell + m.gap) + m.cell * 0.5,
+      };
+    }
+
+    function cellIndexFromLocalPt(lx, ly) {
+      const m = boardMetrics;
+      const c = Math.floor((lx - m.pad) / (m.cell + m.gap));
+      const r = Math.floor((ly - m.pad) / (m.cell + m.gap));
+      if (c < 0 || c >= GRID_SIZE || r < 0 || r >= GRID_SIZE) return -1;
+      const x0 = m.pad + c * (m.cell + m.gap);
+      const y0 = m.pad + r * (m.cell + m.gap);
+      if (lx < x0 || lx > x0 + m.cell + 1 || ly < y0 || ly > y0 + m.cell + 1) return -1;
+      return r * GRID_SIZE + c;
+    }
+
+    function spawnBloomParticles(idx, color = "#fde047") {
+      const now = performance.now();
+      const pt = cellCenterPx(idx);
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6 + Math.random() * 0.3;
+        const spd = 22 + Math.random() * 38;
+        sparkles.push({
+          x: pt.x,
+          y: pt.y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 8,
+          color,
+          startMs: now,
+        });
+      }
+    }
+
+    function handlePrimaryCellAction(idx) {
+      const t0 = performance.now();
+      if (!game || game.finished || idx < 0 || idx >= TOTAL_CELLS) return;
+      highlightedHint = null;
+      const comp = getCompanion();
+      const now = performance.now();
+
+      // 1. 点击已翻开的数字格 -> 一键快捷扫开 (Chord)!
+      if (game.revealed[idx]) {
+        if (game.numbers[idx] > 0) {
+          const cres = chordCell(game, idx);
+          if (cres.changed) {
+            const sub = cres.results || [];
+            const allRev = sub.flatMap((r) => r.revealed || []);
+            for (const cIdx of allRev) {
+              popCells.push({ idx: cIdx, startMs: now, durationMs: 200 });
+            }
+            const shieldHit = sub.find((r) => r.shieldSaved);
+            const wakeHit = sub.find((r) => r.hitHedgehog && !r.shieldSaved);
+            if (shieldHit) {
+              spawnBloomParticles(shieldHit.shieldedCell, "#38bdf8");
+              compMsgEl.textContent = `${comp.name}：${comp.shieldLines[0]}`;
+              playSafeSound(() => audio.playSparkle());
+            } else if (wakeHit) {
+              compMsgEl.textContent = `${comp.name}：${comp.wakeLines[0]}`;
+              playSafeSound(() => audio.playSoftBump());
+            } else {
+              spawnBloomParticles(idx, "#fde047");
+              compMsgEl.textContent = `${comp.name}：✨ 快捷扫开一片盛放野花！`;
+              playSafeSound(() => audio.playComboNote(3));
+            }
+            afterBoardMutation();
+          }
+        }
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        return;
+      }
+
+      // 2. 插牌模式下左键点击 -> 插/拔温柔小木牌
+      if (flagModeActive) {
+        const fres = toggleFlag(game, idx);
+        if (fres.changed) {
+          popCells.push({ idx, startMs: now, durationMs: 170 });
+          compMsgEl.textContent = `${comp.name}：${comp.flagLines[game.flagged[idx] ? 0 : 1] || comp.flagLines[0]}`;
+          playSafeSound(() => audio.playMarimba(game.flagged[idx] ? 698.46 : 523.25, 0.3));
+          afterBoardMutation();
+        }
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        return;
+      }
+
+      // 3. 常规翻花
+      if (game.flagged[idx]) {
+        compMsgEl.textContent = `${comp.name}：🪧 这里插着小木牌保护中~ 右键或切插牌模式可收起木牌`;
+        playSafeSound(() => audio.playSoftBump());
+        uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+        return;
+      }
+
+      const rres = revealCell(game, idx);
+      if (rres.changed) {
+        for (const cIdx of rres.revealed || [idx]) {
+          popCells.push({ idx: cIdx, startMs: now, durationMs: 200 });
+        }
+        if (rres.shieldSaved) {
+          spawnBloomParticles(rres.shieldedCell, "#38bdf8");
+          compMsgEl.textContent = `${comp.name}：${comp.shieldLines[0]}`;
+          playSafeSound(() => audio.playSparkle());
+        } else if (rres.hitHedgehog) {
+          compMsgEl.textContent = `${comp.name}：${comp.wakeLines[0]}`;
+          playSafeSound(() => audio.playSoftBump());
+        } else {
+          const countNew = (rres.revealed || []).length;
+          if (countNew >= 4) {
+            spawnBloomParticles(idx, "#fde047");
+            playSafeSound(() => audio.playComboNote(Math.min(6, countNew)));
+          } else {
+            playSafeSound(() => audio.playBubble(520));
+          }
+          compMsgEl.textContent = `${comp.name}：${comp.bloomLines[game.revealedSafeCount % comp.bloomLines.length]}`;
+        }
+        afterBoardMutation();
+      }
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    }
+
+    function handleFlagCellAction(idx) {
+      const t0 = performance.now();
+      if (!game || game.finished || idx < 0 || idx >= TOTAL_CELLS) return;
+      highlightedHint = null;
+      const fres = toggleFlag(game, idx);
+      if (fres.changed) {
+        const comp = getCompanion();
+        popCells.push({ idx, startMs: performance.now(), durationMs: 170 });
+        compMsgEl.textContent = `${comp.name}：${comp.flagLines[game.flagged[idx] ? 0 : 1] || comp.flagLines[0]}`;
+        playSafeSound(() => audio.playMarimba(game.flagged[idx] ? 698.46 : 523.25, 0.3));
+        afterBoardMutation();
+      }
+      uxTelemetry.inputFeedbackSamplesMs.push(Number((performance.now() - t0).toFixed(2)));
+    }
+
+    function afterBoardMutation() {
+      updateHud();
+      requestDraw();
+      draw(performance.now());
+      if (game.finished) {
+        onRunFinished();
+      } else {
+        saveActiveRun();
+      }
+    }
+
+    function onRunFinished() {
+      if (roundSubmitted || !game) return;
+      roundSubmitted = true;
+      removeKey(saveKeyForMode(playMode));
+
+      meta.roundsTotal += 1;
+      if (game.won) {
+        meta.winsTotal += 1;
+        meta.stickerUnlocked = true;
+        const dk = formatLocalDateKey(new Date());
+        if (playMode === "daily" && !meta.dailyClearedDates.includes(dk)) {
+          meta.dailyClearedDates.push(dk);
+        }
+      }
+      writeJson(META_KEY, meta);
+      updateHud();
+
+      const comp = getCompanion();
+      if (game.won) {
+        playSafeSound(() => audio.playVictoryChord());
+        winTitleEl.textContent = "🌸 草甸野花满园盛放！";
+        winQuoteEl.textContent = `${comp.name}：${comp.winLines[0]}`;
+        recordBannerEl.textContent =
+          game.shieldRemaining > 0
+            ? `🛡️ 露珠护盾完好无损 · 纯逻辑完美守护全部 ${game.hedgehogCount} 只打盹小刺猬！`
+            : `🦔 温柔守护全部 ${game.hedgehogCount} 只打盹小刺猬 · 累计寻花通关 ${meta.winsTotal} 局`;
+      } else {
+        playSafeSound(() => audio.playMarimba(523.25, 0.4));
+        winTitleEl.textContent = "🦔 小刺猬伸了个懒腰醒来啦~";
+        winQuoteEl.textContent = `${comp.name}：没关系哟，小刺猬只是打了个哈欠，喝口花茶再来一盘~`;
+        recordBannerEl.textContent = `🌼 本局已寻得 ${game.revealedSafeCount} 朵盛放野花 · 零惩罚安慰花茶已奉上`;
+      }
+
+      const coins = coinsForMeadowRun(game);
+      const fish = game.won ? 2 : 1;
+      const loveDelta = game.won ? 16 : 10;
+      const durSec = Math.max(
+        6,
+        Math.round((performance.now() - roundStartPerfMs) / 1000) + (game.elapsedSec || 0)
+      );
+
+      const packet = bridge.submitResult({
+        resultId: `paw_meadow_mines_${playMode}_${game.seed}_${meta.roundsTotal}`,
+        score: game.revealedSafeCount * 15 + (game.won ? 320 : 40),
+        coins,
+        fish,
+        loveDelta,
+        unlockedStickerId: game.won ? "sticker_meadow_mines" : null,
+        durationSec: durSec,
+        completed: game.won,
+      });
+
+      const pl = packet.payload;
+      const stkNote = game.won ? " · ✨草甸刺猬贴纸已解锁!" : " · 寻遍全部野花可解锁刺猬贴纸";
+      winRewardEl.textContent = `🎁 +${pl.coins} 萌爪币 · +${pl.fish} 小鱼干 · 好感 +${pl.loveDelta}${stkNote}`;
+      winModal.classList.add("open");
+      requestDraw();
+    }
+
+    // ==================== 鼠标左右键 + 触屏长按插牌 + 快捷键 ====================
+    canvas.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (bossBar.classList.contains("active") || winModal.classList.contains("open")) return;
+      const r = canvas.getBoundingClientRect();
+      const idx = cellIndexFromLocalPt(e.clientX - r.left, e.clientY - r.top);
+      if (idx < 0) return;
+      if (e.button === 2) {
+        e.preventDefault();
+        handleFlagCellAction(idx);
+      } else if (e.button === 0) {
+        handlePrimaryCellAction(idx);
+      }
+    });
+
+    canvas.addEventListener(
+      "touchstart",
+      (e) => {
+        if (bossBar.classList.contains("active") || winModal.classList.contains("open")) return;
+        if (e.touches.length !== 1) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        const idx = cellIndexFromLocalPt(t.clientX - r.left, t.clientY - r.top);
+        if (idx < 0) return;
+        activeTouchPt = { idx };
+        longPressTriggered = false;
+        if (longPressTimer) clearTimeout(longPressTimer);
+        longPressTimer = setTimeout(() => {
+          longPressTimer = null;
+          if (activeTouchPt && activeTouchPt.idx === idx) {
+            longPressTriggered = true;
+            handleFlagCellAction(idx);
+          }
+        }, 320);
+      },
+      { passive: false }
+    );
+
+    canvas.addEventListener(
+      "touchend",
+      (e) => {
+        e.preventDefault();
+        if (longPressTimer) {
+          clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+        if (activeTouchPt && !longPressTriggered) {
+          handlePrimaryCellAction(activeTouchPt.idx);
+        }
+        activeTouchPt = null;
+        longPressTriggered = false;
+      },
+      { passive: false }
+    );
+
+    canvas.addEventListener("touchcancel", () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+      activeTouchPt = null;
+      longPressTriggered = false;
+    });
+
+    btnToggleFlagMode.addEventListener("click", () => {
+      flagModeActive = !flagModeActive;
+      updateHud();
+      playSafeSound(() => audio.playMarimba(flagModeActive ? 698.46 : 587.33, 0.3));
+    });
+
+    btnHint.addEventListener("click", () => {
+      if (!game || game.finished) return;
+      const hint = getLogicalHint(game);
+      const comp = getCompanion();
+      if (hint && hint.idx >= 0) {
+        highlightedHint = { idx: hint.idx, action: hint.action, untilMs: performance.now() + 2600 };
+        compMsgEl.textContent = `${comp.name}：💡 ${hint.reason}`;
+        playSafeSound(() => audio.playMarimba(783.99, 0.35));
+        requestDraw();
+      }
+    });
+
+    btnModeEasy.addEventListener("click", () => {
+      if (playMode !== "easy") {
+        saveActiveRun();
+        startOrRestoreMode("easy", false);
+      }
+    });
+    btnModeDense.addEventListener("click", () => {
+      if (playMode !== "dense") {
+        saveActiveRun();
+        startOrRestoreMode("dense", false);
+      }
+    });
+    btnModeDaily.addEventListener("click", () => {
+      if (playMode !== "daily") {
+        saveActiveRun();
+        startOrRestoreMode("daily", false);
+      }
+    });
+
+    btnSound.addEventListener("click", () => {
+      bridge.setMuted(!audio.muted);
+      if (!audio.muted) playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+    btnRestart.addEventListener("click", () => {
+      removeKey(saveKeyForMode(playMode));
+      startOrRestoreMode(playMode, true);
+      playSafeSound(() => audio.playMarimba(659.25, 0.35));
+    });
+    btnPlayAgain.addEventListener("click", () => {
+      removeKey(saveKeyForMode(playMode));
+      startOrRestoreMode(playMode, true);
+      playSafeSound(() => audio.playMarimba(659.25, 0.38));
+    });
+    btnPause.addEventListener("click", () => bridge.toggleBossKey(true));
+    btnResume.addEventListener("click", () => bridge.toggleBossKey(false));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (!e.repeat) bridge.toggleBossKey();
+      } else if ((e.key === "f" || e.key === "F") && !bossBar.classList.contains("active")) {
+        flagModeActive = !flagModeActive;
+        updateHud();
+      }
+    });
+
+    // ==================== 8x8 水彩草甸棋盘自适应与绘制 ====================
+    function roundRect(x, y, w, h, rad) {
+      const r = Math.max(0, Math.min(rad, w * 0.5, h * 0.5));
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function updateCanvasMetrics() {
+      const rect = workspaceEl.getBoundingClientRect();
+      const isTallMobile = window.innerHeight >= 600;
+      const isCompact = window.innerWidth <= 450 && window.innerHeight <= 480;
+
+      let boardPx;
+      let pad;
+      let gap;
+      if (isCompact) {
+        // 380x420 紧凑视口硬门保障：boardPx = 352, pad = 4, gap = 2 => 单格 41.25x41.25px (>= 40x40px!)
+        boardPx = Math.min(352, Math.floor(Math.min(rect.width - 8, rect.height - 34)));
+        pad = 4;
+        gap = 2;
+      } else if (isTallMobile) {
+        boardPx = Math.min(368, Math.floor(rect.width - 16));
+        pad = 6;
+        gap = 3;
+      } else {
+        // 600x448 宽桌：384x384 大草甸 => 单格 43.88x43.88px!
+        boardPx = Math.min(388, Math.floor(Math.min(rect.width - 206, rect.height - 12)));
+        pad = 6;
+        gap = 3;
+      }
+
+      const cell = (boardPx - pad * 2 - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.style.width = `${boardPx}px`;
+      canvas.style.height = `${boardPx}px`;
+      canvas.width = Math.max(1, Math.round(boardPx * dpr));
+      canvas.height = Math.max(1, Math.round(boardPx * dpr));
+
+      boardMetrics = { size: boardPx, pad, gap, cell, dpr };
+      updateHud();
+      requestDraw();
+    }
+
+    function hasActiveAnimations(now) {
+      return (
+        popCells.length > 0 ||
+        sparkles.length > 0 ||
+        Boolean(highlightedHint && now < highlightedHint.untilMs)
+      );
+    }
+
+    function draw(now) {
+      if (!game || document.hidden || bossBar.classList.contains("active")) return;
+      drawCalls++;
+
+      const m = boardMetrics;
+      ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+      ctx.clearRect(0, 0, m.size, m.size);
+
+      // 暖橡木花圃外框 (#301A21)
+      ctx.fillStyle = "#301A21";
+      roundRect(0, 0, m.size, m.size, 13);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.36)";
+      ctx.lineWidth = 1.4;
+      roundRect(0.8, 0.8, m.size - 1.6, m.size - 1.6, 12.2);
+      ctx.stroke();
+
+      popCells = popCells.filter((p) => now - p.startMs < p.durationMs);
+      if (highlightedHint && now >= highlightedHint.untilMs) {
+        highlightedHint = null;
+      }
+
+      for (let idx = 0; idx < TOTAL_CELLS; idx++) {
+        const r = idx >> 3;
+        const c = idx & 7;
+        const x = m.pad + c * (m.cell + m.gap);
+        const y = m.pad + r * (m.cell + m.gap);
+        const rad = Math.min(8.5, m.cell * 0.19);
+        const isRev = game.revealed[idx];
+        const isFlag = game.flagged[idx];
+        const isHedge = game.generated && game.hedgehogs[idx];
+        const num = game.generated ? game.numbers[idx] : 0;
+
+        let scale = 1.0;
+        for (const anim of popCells) {
+          if (anim.idx === idx) {
+            const p = (now - anim.startMs) / anim.durationMs;
+            scale = 1.0 + 0.12 * Math.sin(Math.PI * p);
+          }
+        }
+
+        const cx = x + m.cell * 0.5;
+        const cy = y + m.cell * 0.5;
+        ctx.save();
+        if (scale !== 1.0) {
+          ctx.translate(cx, cy);
+          ctx.scale(scale, scale);
+          ctx.translate(-cx, -cy);
+        }
+
+        if (!isRev) {
+          // 未翻开暖麦草小土丘砖块 (#F2DEBA / #E8CFA2，与底托对比度 > 9:1)
+          ctx.fillStyle = "#B88858";
+          roundRect(x, y + 1.6, m.cell, m.cell - 1.2, rad);
+          ctx.fill();
+
+          const checker = (r + c) % 2 === 0;
+          ctx.fillStyle = isFlag ? "#FDE8CD" : checker ? "#F4E2C1" : "#ECD5AD";
+          roundRect(x, y, m.cell, m.cell - 2, rad);
+          ctx.fill();
+
+          ctx.strokeStyle = isFlag ? "#E11D48" : "rgba(162, 114, 72, 0.55)";
+          ctx.lineWidth = isFlag ? 1.5 : 0.9;
+          roundRect(x + 0.4, y + 0.4, m.cell - 0.8, m.cell - 2.8, rad);
+          ctx.stroke();
+
+          if (isFlag) {
+            if (sprites.signpost.complete && sprites.signpost.naturalWidth > 0) {
+              const sz = m.cell * 0.80;
+              ctx.drawImage(sprites.signpost, cx - sz * 0.5, cy - sz * 0.5 - 0.5, sz, sz);
+            }
+          } else if (game.finished && isHedge) {
+            // 结算后温柔展示未标出的沉睡小刺猬
+            if (sprites.hedgehog.complete && sprites.hedgehog.naturalWidth > 0) {
+              const sz = m.cell * 0.78;
+              ctx.drawImage(sprites.hedgehog, cx - sz * 0.5, cy - sz * 0.5, sz, sz);
+            }
+          } else {
+            // 未翻草丛微弱三叶草小露珠点缀
+            ctx.fillStyle = "rgba(148, 108, 68, 0.25)";
+            ctx.beginPath();
+            ctx.arc(cx, cy - 1, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // 已翻开高明度暖奶油花圃格 (#FFFBF2，数字 1..6 对比度全部 >= 5.3:1!)
+          const isWokeHedge = isHedge;
+          ctx.fillStyle = isWokeHedge ? "#FFE4E6" : "#FFFBF2";
+          roundRect(x, y, m.cell, m.cell, rad);
+          ctx.fill();
+          ctx.strokeStyle = isWokeHedge ? "#FB7185" : "#DFC9AE";
+          ctx.lineWidth = 1;
+          roundRect(x + 0.5, y + 0.5, m.cell - 1, m.cell - 1, rad);
+          ctx.stroke();
+
+          if (isWokeHedge) {
+            if (sprites.hedgehog.complete && sprites.hedgehog.naturalWidth > 0) {
+              const sz = m.cell * 0.82;
+              ctx.drawImage(sprites.hedgehog, cx - sz * 0.5, cy - sz * 0.5, sz, sz);
+            }
+          } else if (num === 0) {
+            // 0 邻刺猬格绽放水彩野花！
+            if (sprites.wildflower.complete && sprites.wildflower.naturalWidth > 0) {
+              const sz = m.cell * 0.74;
+              ctx.drawImage(sprites.wildflower, cx - sz * 0.5, cy - sz * 0.5, sz, sz);
+            }
+          } else {
+            // 高对比度粗体清晰数字 1..8
+            ctx.fillStyle = NUMBER_COLORS[num] || "#1E293B";
+            ctx.font = `900 ${Math.round(m.cell * 0.54)}px -apple-system, "PingFang SC", sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(num), cx, cy + 1);
+          }
+        }
+
+        // 逻辑提示脉冲金框高亮
+        if (highlightedHint && highlightedHint.idx === idx) {
+          const pulse = 0.65 + 0.35 * Math.sin(now * 0.012);
+          ctx.strokeStyle = highlightedHint.action === "REVEAL"
+            ? `rgba(16, 185, 129, ${pulse})`
+            : `rgba(225, 29, 72, ${pulse})`;
+          ctx.lineWidth = 2.8;
+          roundRect(x + 1.2, y + 1.2, m.cell - 2.4, m.cell - 2.4, rad);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      sparkles = sparkles.filter((s) => now - s.startMs < 480);
+      for (const s of sparkles) {
+        const t = (now - s.startMs) / 1000;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t / 0.48);
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x + s.vx * t, s.y + s.vy * t + 32 * t * t, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (hasActiveAnimations(now)) {
+        needsRedraw = true;
+      }
+    }
+
+    function requestDraw() {
+      needsRedraw = true;
+    }
+
+    new ResizeObserver(updateCanvasMetrics).observe(workspaceEl);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveActiveRun();
+      else requestDraw();
+    });
+    window.addEventListener("pagehide", saveActiveRun);
+
+    // ==================== 无头 Chrome E2E 与督导稳定性探针钩子 ====================
+    function findReadyChordCell() {
+      if (!game || !game.generated || game.finished) return -1;
+      for (let idx = 0; idx < TOTAL_CELLS; idx++) {
+        if (!game.revealed[idx] || game.numbers[idx] <= 0) continue;
+        const r = idx >> 3;
+        const c = idx & 7;
+        let flags = 0;
+        let hiddenUnflagged = 0;
+        let wrongFlag = false;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (nr < 0 || nr >= 8 || nc < 0 || nc >= 8) continue;
+            const nIdx = nr * 8 + nc;
+            if (game.flagged[nIdx]) {
+              flags++;
+              if (!game.hedgehogs[nIdx]) wrongFlag = true;
+            } else if (!game.revealed[nIdx]) {
+              hiddenUnflagged++;
+            }
+          }
+        }
+        if (!wrongFlag && flags === game.numbers[idx] && hiddenUnflagged > 0) {
+          return idx;
+        }
+      }
+      return -1;
+    }
+
+    function getBoardSignature() {
+      if (!game) return [];
+      return [
+        String(game.seed),
+        String(game.mode),
+        String(game.revealedSafeCount),
+        ...game.revealed.map((v, i) => (v ? "R" : game.flagged[i] ? "F" : "H")),
+      ];
+    }
+
+    window.__PAW_MEADOW_TEST__ = {
+      getState: () => ({
+        mode: playMode,
+        seed: game?.seed,
+        generated: game?.generated,
+        hedgehogCount: game?.hedgehogCount,
+        hedgehogs: game ? [...game.hedgehogs] : [],
+        numbers: game ? [...game.numbers] : [],
+        revealed: game ? [...game.revealed] : [],
+        flagged: game ? [...game.flagged] : [],
+        revealedSafeCount: game?.revealedSafeCount,
+        shieldRemaining: game?.shieldRemaining,
+        finished: game?.finished,
+        won: game?.won,
+        drawCalls,
+        bossHidden: bossBar.classList.contains("active"),
+        cellPx: Number(boardMetrics.cell.toFixed(2)),
+        uxTelemetry,
+      }),
+      getCellScreenCenter: (idx) => {
+        const r = canvas.getBoundingClientRect();
+        const pt = cellCenterPx(idx);
+        return { x: r.left + pt.x, y: r.top + pt.y };
+      },
+      getLogicalHint: () => (game ? getLogicalHint(game) : null),
+      findReadyChordCell,
+      startSeedForTest: (seed, mode = "easy") => {
+        removeKey(saveKeyForMode(mode));
+        startOrRestoreMode(mode, true, seed);
+      },
+    };
+
+    window.__PAW_MAHJONG_TEST__ = {
+      getState: () => ({
+        players: [{ hand: getBoardSignature() }],
+      }),
+    };
+
+    setTimeout(() => {
+      updateCanvasMetrics();
+      startOrRestoreMode(meta.lastMode || "easy", false);
+      setTimeout(loadSpritesDeferred, 35);
+      bridge.startLoop((_dt, now) => {
+        if (needsRedraw || hasActiveAnimations(now)) {
+          needsRedraw = false;
+          draw(now);
+        }
+      });
+    }, 0);
+  </script>
+</body>
+</html>
