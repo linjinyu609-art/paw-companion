@@ -1,0 +1,110 @@
+<view class="room">
+  <block wx:if="{{!table}}">
+    <view class="welcome">
+      <image class="cover" mode="aspectFit" src="/assets/covers/paw_northeast_hongshi.png"/>
+      <view class="heading">东北红十</view>
+      <view class="sub">亮牌找朋友 · 2 到 4 人好友房</view>
+    </view>
+    <view wx:if="{{setup}}" class="panel note">{{setup}}</view>
+    <view wx:else class="panel">
+      <button wx:if="{{last}}" class="soft wide" disabled="{{busy}}" bindtap="resume">回到上桌 · {{last}}</button>
+      <button class="primary wide" disabled="{{busy}}" bindtap="create">创建好友房</button>
+      <view class="divider">已有朋友开桌</view>
+      <view class="line">
+        <input type="number" class="code" placeholder="六位房号" maxlength="6" value="{{code}}" bindinput="onInput" confirm-type="done" bindconfirm="join"/>
+        <button class="soft join" disabled="{{busy || code.length !== 6}}" bindtap="join">加入</button>
+      </view>
+    </view>
+    <view class="note">两人就能开局，空位由 AI 补齐。
+      只记本局积分，不影响单机存档。</view>
+  </block>
+  <block wx:else>
+    <view class="line bar">
+      <view class="number" bindtap="copy">房号 {{table.code}} <text class="small">复制</text></view>
+      <button wx:if="{{table.phase === 'WAIT' || table.phase === 'ROUND_END'}}" class="plain" bindtap="action" data-type="leave" disabled="{{busy}}">离开房间</button>
+      <view wx:else class="gold">第 {{table.round}} 局 · ×{{table.multiplier}}</view>
+    </view>
+    <block wx:if="{{table.phase === 'WAIT'}}">
+      <view class="welcome short">
+        <image class="cover" mode="aspectFit" src="../../assets/red_ten_ruby_crown.png"/>
+        <view class="heading">好友就座 · {{count}} / 4</view>
+        <view class="sub">把房号发给已加入体验版的朋友</view>
+      </view>
+      <view class="panel">
+        <view wx:for="{{seats}}" wx:key="i" class="line member {{item.human ? '' : 'empty'}}">
+          <image class="avatar" mode="aspectFit" src="{{item.icon}}"/>
+          <view class="identity">{{item.i + 1}} 号 · {{item.name}}</view>
+          <text wx:if="{{item.i === table.host}}" class="badge">房主</text>
+          <text class="gold">{{item.human ? item.badge : '等待加入'}}</text>
+        </view>
+      </view>
+      <button class="soft wide" open-type="share" wx:if="{{4 > count}}">邀请微信好友</button>
+      <button wx:if="{{isHost}}" class="primary wide" bindtap="action" data-type="start" disabled="{{busy || 2 > count}}">{{count === 1 ? '等一位朋友加入' : count === 4 ? '四人开局' : '开局 · AI 补 ' + (4-count) + ' 位'}}</button>
+      <view wx:else class="note">已入座，等房主开始</view>
+    </block>
+    <block wx:elif="{{table.phase === 'ROUND_END'}}">
+      <view class="welcome short">
+        <image class="cover" mode="aspectFit" src="../../assets/red_ten_ruby_crown.png"/>
+        <view class="heading">{{title}} · {{mine.points}} 分</view>
+        <view class="sub">第 {{table.round}} 局 · {{table.mode}} · 倍率 ×{{table.multiplier}}</view>
+      </view>
+      <view class="panel">
+        <view class="line member" wx:for="{{seats}}" wx:key="i">
+          <view class="identity">{{item.name}} · {{item.badge}}</view>
+          <text class="{{item.red ? 'rose' : 'sub'}}">{{item.role}}</text>
+          <text class="score">{{item.points}}</text>
+        </view>
+      </view>
+      <button wx:if="{{isHost}}" class="primary wide" bindtap="action" data-type="again" disabled="{{busy}}">回到等候室 · 再来一局</button>
+      <view wx:else class="note">等待房主重新开桌，也可以离开房间。</view>
+    </block>
+    <block wx:else>
+      <view class="line players">
+        <view wx:for="{{seats}}" wx:key="i" class="player {{item.i === table.turn ? 'active' : ''}}">
+          <image class="avatar" src="{{item.icon}}" mode="aspectFit"/>
+          <view class="name">{{item.name}} · {{item.badge}}</view>
+          <view class="sub">{{item.detail}}</view>
+          <view class="rose marks">{{item.shownCards}}</view>
+        </view>
+      </view>
+      <view class="felt">
+        <view class="line status"><text>{{title}}</text><text class="timer {{10 > seconds ? 'rose' : ''}}">{{seconds}} 秒</text></view>
+        <block wx:if="{{table.phase === 'REVEAL_PHASE'}}">
+          <view class="prompt">{{table.reveal ? '每亮一家，整桌倍率翻倍' : '选择完成后，统一公开亮牌'}}</view>
+          <view class="sub">超时默认暗打</view>
+        </block>
+        <block wx:elif="{{lead.length}}">
+          <view class="sub">{{leader}} 出的牌</view>
+          <view class="trick">
+            <view wx:for="{{lead}}" wx:key="id" class="mini {{item.red ? 'ink' : ''}}">{{item.rank}}<text>{{item.suit}}</text></view>
+          </view>
+        </block>
+        <view wx:else class="prompt">{{table.first ? '首手须带 ♥3' : '新一轮 · 自由领出'}}</view>
+      </view>
+      <view class="history">
+        <view wx:for="{{recent}}" wx:key="i" class="history-item">{{item.text}}</view>
+      </view>
+      <view class="line hand-heading"><text>{{mine.name}} · 我的手牌</text><text class="sub">{{selected.length ? '已选 ' + selected.length + ' 张' : mine.detail}}</text></view>
+      <view class="hand">
+        <view wx:for="{{hand}}" wx:key="id" class="slot" data-id="{{item.id}}" bindtap="tapCard">
+          <view class="face {{item.picked ? 'picked' : ''}} {{item.red ? 'ink' : ''}} {{item.ten ? 'ruby' : ''}}">
+            <view class="rank">{{item.rank}}</view>
+            <view class="suit">{{item.suit}}</view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{table.reveal}}" class="line controls">
+        <button class="soft" data-choice="HIDE" bindtap="reveal" disabled="{{busy}}">暗打</button>
+        <button class="primary" data-choice="REVEAL" bindtap="reveal" disabled="{{busy}}">亮红十 ×2</button>
+      </view>
+      <view wx:elif="{{myTurn}}" class="line controls">
+        <button class="soft" data-type="pass" bindtap="action" disabled="{{busy || !table.lead}}">不出</button>
+        <button class="soft" bindtap="hint" disabled="{{busy}}">提示</button>
+        <button class="primary" bindtap="play" disabled="{{busy || !selected.length}}">出牌</button>
+      </view>
+      <view wx:else class="note">{{mine.rank ? '你已出完，等本局结算' : '请等候其他玩家'}}</view>
+      <view class="small foot">超时由 AI 代打一步 · 返回后可在好友房重新入座</view>
+    </block>
+  </block>
+  <view class="notice" wx:if="{{error}}">{{error}}</view>
+</view>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14293b">
+  <title>喵爪游戏厅</title>
+  <link rel="icon" href="./solo/minigames/paw_northeast_hongshi/assets/avatar_cat.png">
+  <link rel="preload" as="image" href="./teahouse.webp">
+  <link rel="stylesheet" href="./party.css">
+  <link rel="stylesheet" href="./table.css">
+</head>
+<body>
+  <svg width="0" height="0" class="symbols" aria-hidden="true"><defs>
+    <symbol id="paw" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="5" cy="10" rx="2.4" ry="3" transform="rotate(-25 5 10)"/><ellipse cx="9" cy="5.5" rx="2.25" ry="3"/><ellipse cx="15" cy="5.5" rx="2.25" ry="3"/><ellipse cx="19" cy="10" rx="2.4" ry="3" transform="rotate(25 19 10)"/><path d="M12 10c3 0 4 3 6 5 3 4 .5 8-4 6-1-.5-3-.5-4 0-4.5 2-7-2-4-6 2-2 3-5 6-5"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 20q-5-3-10-1V5q5-2 10 1 5-3 10-1v14q-5-2-10 1V6"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m16 4 4 4M4 20l5-1L21 7q1-1 0-2l-2-2q-1-1-2 0L5 15z"/></symbol>
+    <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3m4-3v3m-7 4h2m4 0h1"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="door" viewBox="0 0 24 24"><path d="M11 4h9v16h-9M3 12h12m-5-5 5 5-5 5"/></symbol>
+    <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20q0-6 7-6t7 6m0-15c4 0 4 6 0 6m2 3q4 1 4 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  </defs></svg>
+  <div class="scene"></div>
+  <div id="shell">
+    <nav id="nav">
+      <button id="backBtn" class="glass" hidden aria-label="返回"><svg><use href="#back"/></svg><span>返回</span></button>
+      <span id="connection" role="status">连接中</span>
+      <button id="qrBtn" class="glass" hidden><svg><use href="#qr"/></svg>手机扫码</button>
+      <button id="rulesBtn" class="glass" hidden><svg><use href="#book"/></svg>玩法</button>
+      <button id="soundBtn" class="glass" aria-label="静音"></button>
+    </nav>
+    <header id="brand"><h1>喵爪<em>游戏厅</em></h1><div>围炉小聚　<svg><use href="#paw"/></svg>　好友同乐</div></header>
+    <main id="main"><div class="paper" id="loading">正在准备游戏厅…</div></main>
+  </div>
+  <section id="solo" hidden>
+    <header><button id="soloBack" class="glass"><svg><use href="#back"/></svg>回大厅</button><b id="soloTitle"></b><span id="soloTime"></span></header>
+    <div id="frame"></div>
+  </section>
+  <dialog id="popup" class="paper">
+    <button id="close" aria-label="关闭">×</button>
+    <h2 id="dialogTitle"></h2><div id="content"></div>
+  </dialog>
+  <div id="toast" hidden role="status"></div>
+  <noscript>请使用支持 JavaScript 的浏览器打开游戏厅。</noscript>
+  <script type="module" src="./lobby.mjs"></script>
+</body>
+</html>
